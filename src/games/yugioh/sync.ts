@@ -2,7 +2,6 @@ import type { Card } from '../types';
 
 const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
 const EXTRA_FRAMES = new Set(['fusion', 'synchro', 'xyz', 'link']);
-const LIMITS: Record<string, number> = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
 
 interface ApiCard {
   id: number;
@@ -15,8 +14,15 @@ interface ApiCard {
   attribute?: string;
   level?: number;
   linkval?: number;
-  banlist_info?: { ban_tcg?: string };
   card_images?: { id: number; image_url_small: string }[];
+}
+
+/** "Pendulum Tuner Effect Monster" -> [Pendulum, Tuner, Effect]; "Quick-Play Spell" -> [Quick-Play]. */
+export function subtypesFromTypeLine(typeLine: string): string[] {
+  return typeLine
+    .replace(/\s+(Monster|Spell|Trap)(\s+Card)?$/i, '')
+    .split(/\s+/)
+    .filter((w) => w && !/^(Monster|Spell|Trap|Card)$/i.test(w));
 }
 
 export function toCard(c: ApiCard): Card | null {
@@ -24,21 +30,21 @@ export function toCard(c: ApiCard): Card | null {
   const base = c.frameType.split('_')[0];
   const category = c.frameType === 'spell' ? 'Spell' : c.frameType === 'trap' ? 'Trap' : 'Monster';
   const images = c.card_images ?? [];
-  const ban = c.banlist_info?.ban_tcg ?? 'Unlimited';
   const levelValue = c.level ?? c.linkval;
-  const attrs: Record<string, string> = { category, race: c.race ?? '', ban };
+  const attrs: Record<string, string> = { category, race: c.race ?? '' };
   if (c.attribute) attrs.attribute = c.attribute;
   if (levelValue !== undefined) attrs.level = String(levelValue);
+  const typeLine = c.humanReadableCardType ?? c.type;
   return {
     id: c.name,
     name: c.name,
     category,
-    typeLine: c.humanReadableCardType ?? c.type,
+    typeLine,
     text: c.desc,
     imageUrl: images[0]?.image_url_small ?? `https://images.ygoprodeck.com/images/cards_small/${c.id}.jpg`,
     attrs,
     passcodes: images.length ? images.map((i) => i.id) : [c.id],
-    limit: LIMITS[ban] ?? 3,
+    subtypes: subtypesFromTypeLine(typeLine),
     section: EXTRA_FRAMES.has(base) ? 'extra' : 'main',
   };
 }

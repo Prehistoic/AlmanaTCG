@@ -85,6 +85,8 @@ export const useStore = create<AppStore>((set, get) => ({
     try {
       const stored = await getKV().get<{ cards: Card[]; syncedAt: number }>(cardsKey(game));
       if (stored) {
+        const enrich = getGame(game).enrich;
+        if (enrich && stored.cards.length && !Array.isArray(stored.cards[0].subtypes)) stored.cards = stored.cards.map(enrich);
         set((s) => ({
           cards: {
             ...s.cards,

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { useStore } from './store/store';
+import { useStore, type Route } from './store/store';
 import { Home } from './ui/Home';
 import { Hub } from './ui/Hub';
 import { Decks } from './ui/Decks';
 import { DeckBuilder } from './ui/DeckBuilder';
 import { Collection } from './ui/Collection';
 import { BuyList } from './ui/BuyList';
+import { TitleBar } from './ui/TitleBar';
 
 export default function App() {
   const route = useStore((s) => s.route);
@@ -15,7 +16,16 @@ export default function App() {
     void init();
   }, [init]);
 
-  if (!loaded) return <div className="center">Loading…</div>;
+  const desktop = '__TAURI_INTERNALS__' in window;
+  return (
+    <div className="shell">
+      {desktop && <TitleBar />}
+      <div className="shell-body">{loaded ? screen(route) : <div className="center">Loading…</div>}</div>
+    </div>
+  );
+}
+
+function screen(route: Route) {
   switch (route.name) {
     case 'home':
       return <Home />;

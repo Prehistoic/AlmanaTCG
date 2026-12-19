@@ -21,7 +21,15 @@ h1, h2, h3 { margin: 0; }
 .grow { flex: 1; min-width: 0; }
 
 /* shell */
+.shell { display: flex; flex-direction: column; height: 100%; }
+.shell-body { flex: 1; min-height: 0; }
 .app { display: flex; flex-direction: column; height: 100%; }
+.titlebar { display: flex; align-items: center; height: 32px; background: #0a0d14; border-bottom: 1px solid var(--line); user-select: none; flex: none; }
+.titlebar-name { flex: 1; padding-left: 12px; font-size: 12px; color: var(--muted); }
+.titlebar-buttons { display: flex; height: 100%; }
+.titlebar-buttons button { width: 46px; height: 100%; border: 0; border-radius: 0; background: transparent; font-size: 14px; }
+.titlebar-buttons button:hover { background: var(--panel2); }
+.titlebar-buttons .close:hover { background: var(--bad); }
 .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .brand { font-weight: 700; letter-spacing: .5px; cursor: pointer; }
 .tabs { display: flex; gap: 4px; }
@@ -34,17 +42,18 @@ h1, h2, h3 { margin: 0; }
 
 /* home / hub */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
-.game-tile { position: relative; height: 300px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); cursor: pointer;
+.game-tile { position: relative; height: 300px; background-size: cover; background-position: center; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); cursor: pointer;
   display: flex; flex-direction: column; justify-content: flex-end; padding: 22px; transition: transform .15s, box-shadow .15s; }
 .game-tile:hover:not(.disabled) { transform: translateY(-4px); box-shadow: 0 12px 30px #0008; border-color: var(--accent2); }
-.game-tile.disabled { filter: grayscale(.8) brightness(.55); cursor: default; }
-.game-tile .glyph { position: absolute; top: 14px; right: 22px; font-size: 110px; opacity: .25; line-height: 1; }
+.game-tile.disabled { filter: grayscale(.5) brightness(.75); cursor: default; }
 .game-tile h2 { font-size: 26px; text-shadow: 0 2px 8px #000a; }
 .soon { position: absolute; top: 16px; left: 16px; background: #000a; border-radius: 99px; padding: 3px 10px; font-size: 12px; }
-.hub-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; cursor: pointer; display: grid; gap: 6px; }
+.hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.hub-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 36px; min-height: 220px; cursor: pointer; display: grid; align-content: center; justify-items: start; gap: 10px; }
 .hub-tile:hover { border-color: var(--accent); background: var(--panel2); }
-.hub-tile h3 { font-size: 20px; }
-.hub-tile .ico { font-size: 34px; }
+.hub-tile h3 { font-size: 26px; }
+.hub-tile .ico { color: var(--accent); }
+.hub-tile:hover .ico { color: var(--accent2); }
 
 /* badges */
 .rar { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #11131a; line-height: 16px; white-space: nowrap; }
@@ -63,7 +72,9 @@ h1, h2, h3 { margin: 0; }
 .menu .pop { position: absolute; right: 0; z-index: 20; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; gap: 4px; min-width: 190px; }
 
 /* builder */
-.builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px; height: 100%; }
+.builder { display: grid; gap: 0; padding: 16px; height: 100%; }
+.builder > .col:first-child { padding-right: 8px; } .builder > .col:last-child { padding-left: 8px; }
+.splitter { cursor: col-resize; border-radius: 4px; background: var(--line); opacity: .5; } .splitter:hover { background: var(--accent); opacity: 1; }
 .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .scroll { overflow: auto; min-height: 0; }

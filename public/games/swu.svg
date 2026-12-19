@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="g" cx="50%" cy="45%" r="80%"><stop offset="0" stop-color="#7a1d19"/><stop offset=".6" stop-color="#1a0e1c"/><stop offset="1" stop-color="#05050c"/></radialGradient></defs>
+<rect width="800" height="600" fill="url(#g)"/>
+<g fill="#fff"><circle cx="90" cy="80" r="2"/><circle cx="210" cy="160" r="1.5"/><circle cx="330" cy="60" r="2"/><circle cx="600" cy="90" r="2.5"/><circle cx="720" cy="190" r="1.5"/><circle cx="640" cy="330" r="2"/><circle cx="130" cy="380" r="2"/><circle cx="260" cy="520" r="1.5"/><circle cx="560" cy="540" r="2"/><circle cx="700" cy="470" r="1.5"/></g>
+<g transform="translate(400 260)" fill="none" stroke="#f2c94c" stroke-width="7"><circle r="135"/><circle r="95" stroke-width="3" stroke-opacity=".6"/>
+<path d="M0 -120L26 -34L118 -34L44 20L72 108L0 56L-72 108L-44 20L-118 -34L-26 -34Z" fill="#c8352b" stroke="#f2c94c" stroke-linejoin="round" stroke-width="5"/></g>
+<path d="M0 600L400 420L800 600Z" fill="#000" opacity=".35"/>
+</svg>

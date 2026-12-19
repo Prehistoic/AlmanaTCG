@@ -31,13 +31,11 @@ export function Home() {
               <div
                 key={g.id}
                 className={`game-tile ${g.available ? '' : 'disabled'}`}
-                style={{ background: g.artwork }}
+                style={{ backgroundImage: `linear-gradient(to top, #000c 0%, #0000 55%), url(${g.image})` }}
                 onClick={() => g.available && navigate({ name: 'hub', game: g.id })}
               >
-                <span className="glyph">{g.glyph}</span>
                 {!g.available && <span className="soon">Coming soon</span>}
                 <h2>{g.name}</h2>
-                <span>{g.tagline}</span>
               </div>
             ))}
           </div>

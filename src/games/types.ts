@@ -12,8 +12,8 @@ export interface Card {
   attrs: Record<string, string>;
   /** Alternative numeric ids used by import/export formats (YGO passcodes). */
   passcodes: number[];
-  /** Max copies allowed in a deck. */
-  limit: number;
+  /** Finer classification within the category (e.g. Fusion, Quick-Play). */
+  subtypes: string[];
   /** Deck section this card goes to by default. */
   section: string;
 }
@@ -62,12 +62,14 @@ export interface DeckFormat {
 export interface GameModule {
   id: string;
   name: string;
-  tagline: string;
-  /** CSS background used for the home tile artwork. */
-  artwork: string;
-  glyph: string;
+  /** Artwork shown on the home tile (served from /public). */
+  image: string;
   available: boolean;
   sections: SectionDef[];
+  /** Max copies of one card in a deck. */
+  copyLimit: number;
+  /** Recomputes derived fields on cards cached by an older version. */
+  enrich?: (card: Card) => Card;
   /** Ordered from lowest to highest. */
   rarities: RarityDef[];
   defaultTarget: string;

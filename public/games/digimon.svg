@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b7be0"/><stop offset="1" stop-color="#071433"/></linearGradient></defs>
+<rect width="800" height="600" fill="url(#g)"/>
+<g stroke="#7fd0ff" stroke-opacity=".35" stroke-width="2" fill="none"><path d="M0 120H220L260 160H520M0 300H140L190 350H400M800 200H600L560 240H420M800 430H650L600 380H460M200 600V470L250 420"/></g>
+<g fill="#7fd0ff"><circle cx="220" cy="120" r="6"/><circle cx="520" cy="160" r="6"/><circle cx="400" cy="350" r="6"/><circle cx="420" cy="240" r="6"/><circle cx="460" cy="380" r="6"/></g>
+<g transform="translate(400 255)"><polygon points="0,-130 113,-65 113,65 0,130 -113,65 -113,-65" fill="#0a2a66" stroke="#9fe0ff" stroke-width="8"/>
+<polygon points="0,-70 61,-35 61,35 0,70 -61,35 -61,-35" fill="none" stroke="#9fe0ff" stroke-width="5"/><circle r="22" fill="#ffb347"/></g>
+</svg>

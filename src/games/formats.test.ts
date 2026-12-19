@@ -13,7 +13,7 @@ const mk = (name: string, passcodes: number[], section = 'main'): Card => ({
   imageUrl: '',
   attrs: {},
   passcodes,
-  limit: 3,
+  subtypes: [],
   section,
 });
 const index = buildIndex([mk('Ash', [1, 11]), mk('Dragon', [2], 'extra'), mk('Side Card', [3])]);
@@ -56,10 +56,9 @@ describe('toCard', () => {
       type: 'XYZ Monster',
       frameType: 'xyz_pendulum',
       desc: '',
-      banlist_info: { ban_tcg: 'Limited' },
       level: 4,
     })!;
-    expect(c).toMatchObject({ section: 'extra', limit: 1, category: 'Monster', passcodes: [5] });
+    expect(c).toMatchObject({ section: 'extra', category: 'Monster', passcodes: [5] });
     expect(c.attrs.level).toBe('4');
     expect(toCard({ id: 1, name: 'S', type: 'Skill Card', frameType: 'skill', desc: '' })).toBeNull();
   });

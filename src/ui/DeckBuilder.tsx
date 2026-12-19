@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { copiesOf, sectionCount, validateDeck } from '../core/deck';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
-import { filterOptions, searchCards } from '../games/search';
+import { filterOptions, searchCards, subtypeOptions } from '../games/search';
 
 const PAGE = 120;
 const CATEGORY_ORDER = ['Monster', 'Spell', 'Trap'];
 
 function CardTile(props: {
-  card: Card; qty: number; selected?: boolean;
+  card: Card; qty: number; limit: number; selected?: boolean;
   onAdd(): void; onRemove(): void; onHover(): void; onDragStart?(e: React.DragEvent): void; onShiftAdd?(): void;
 }) {
   const { card, qty, selected } = props;
@@ -27,7 +27,7 @@ function CardTile(props: {
       onContextMenu={(e) => { e.preventDefault(); props.onRemove(); }}
     >
       <img src={card.imageUrl} alt={card.name} loading="lazy" />
-      {qty > 0 && <span className={`qty ${qty >= card.limit ? 'full' : ''}`}>{qty}</span>}
+      {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
     </div>
   );
 }
@@ -56,20 +56,36 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const [sections, setSections] = useState<DeckSections>(() => structuredClone(stored?.sections ?? {}));
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
-  const [inText, setInText] = useState(false);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [shown, setShown] = useState(PAGE);
-  const [cursor, setCursor] = useState(0);
+  const [cursor, setCursor] = useState<number | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [msg, setMsg] = useState('');
   const [dropOver, setDropOver] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const builderRef = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useState(() => Number(localStorage.getItem('builder.split')) || 62);
 
-  const results = useMemo(() => searchCards(cards, q, inText, filters), [cards, q, inText, filters]);
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const rect = builderRef.current!.getBoundingClientRect();
+    const onMove = (ev: PointerEvent) => setSplit(Math.max(30, Math.min(80, ((ev.clientX - rect.left) / rect.width) * 100)));
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      setSplit((v) => { localStorage.setItem('builder.split', String(Math.round(v))); return v; });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const searching = q.trim() !== '' || Object.values(filters).some(Boolean);
+  const results = useMemo(() => (searching ? searchCards(cards, q, true, filters) : []), [cards, q, filters, searching]);
+  const subtypes = useMemo(() => (filters.category ? subtypeOptions(cards, filters.category) : []), [cards, filters.category]);
   const options = useMemo(() => filterOptions(cards, game.filters.map((f) => f.key)), [cards, game]);
-  const report = validateDeck(sections, game.sections, index.byId);
+  const report = validateDeck(sections, game.sections, game.copyLimit);
   const visible = results.slice(0, shown);
 
   const edit = (next: DeckSections) => { setSections(next); setDirty(true); };
@@ -77,7 +93,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const add = (card: Card, section = card.section) => {
     const def = game.sections.find((s) => s.id === section);
     if (!def) return;
-    if (copiesOf(sections, card.id) >= card.limit) return setMsg(`${card.name}: limit is ${card.limit} cop${card.limit === 1 ? 'y' : 'ies'}`);
+    if (copiesOf(sections, card.id) >= game.copyLimit) return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
     if (sectionCount(sections, section) >= def.max) return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
     edit({ ...sections, [section]: { ...sections[section], [card.id]: (sections[section]?.[card.id] ?? 0) + 1 } });
@@ -119,15 +135,15 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
       if (e.key === '/' && !typing) { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); return; }
       if (typing && !inSearch) return;
       const cols = gridRef.current ? getComputedStyle(gridRef.current).gridTemplateColumns.split(' ').length : 1;
-      const move = (d: number) => { e.preventDefault(); setCursor((c) => Math.max(0, Math.min(k.visible.length - 1, c + d))); };
-      const current = k.visible[k.cursor];
+      const move = (d: number) => { e.preventDefault(); setCursor((c) => Math.max(0, Math.min(k.visible.length - 1, (c ?? -1) + d))); };
+      const current = k.visible[k.cursor ?? 0];
       if (e.key === 'ArrowDown') move(cols);
       else if (e.key === 'ArrowUp') move(-cols);
       else if (!inSearch && e.key === 'ArrowRight') move(1);
       else if (!inSearch && e.key === 'ArrowLeft') move(-1);
       else if (e.key === 'Enter' && current) { e.preventDefault(); k.add(current); }
-      else if (!typing && (e.key === '+' || e.key === '=') && current) k.add(current);
-      else if (!typing && (e.key === '-' || e.key === '_') && current) k.remove(current);
+      else if (!typing && (e.key === '+' || e.key === '=') && k.cursor !== null && current) k.add(current);
+      else if (!typing && (e.key === '-' || e.key === '_') && k.cursor !== null && current) k.remove(current);
       else if (e.key === 'Escape' && inSearch) searchRef.current?.blur();
     };
     window.addEventListener('keydown', onKey);
@@ -135,6 +151,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   }, []);
 
     useEffect(() => {
+    if (cursor === null) return;
     gridRef.current?.querySelector<HTMLElement>(`[data-index="${cursor}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
 
@@ -166,7 +183,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const target = preview ? (targets?.[preview.id] ?? game.defaultTarget) : '';
 
   return (
-    <div className="builder">
+    <div className="builder" ref={builderRef} style={{ gridTemplateColumns: `minmax(0, ${split}fr) 8px minmax(0, ${100 - split}fr)` }}>
       {/* DECK (left) */}
       <div className="col">
         <div className="box">
@@ -218,7 +235,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                 </div>
                 <div className="cards">
                   {list.map((c) => (
-                    <CardTile key={c.id} card={c} qty={sections[s.id][c.id]}
+                    <CardTile key={c.id} card={c} qty={sections[s.id][c.id]} limit={game.copyLimit}
                       onAdd={() => add(c, s.id)} onRemove={() => remove(c, s.id)} onHover={() => setPreview(c)} />
                   ))}
                   {list.length === 0 && <span className="hint">Click or drag cards here</span>}
@@ -232,38 +249,48 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
         </div>
       </div>
 
+      <div className="splitter" onPointerDown={startResize} onDoubleClick={() => setSplit(62)} title="Drag to resize (double-click to reset)" />
       {/* SEARCH (right) */}
       <div className="col">
         <div className="box">
           <div className="filters">
-            <input ref={searchRef} className="wide" placeholder="Search cards…  ( / )" value={q} onChange={(e) => { setQ(e.target.value); setCursor(0); setShown(PAGE); }} />
+            <input ref={searchRef} className="wide" placeholder="Search name or card text…  ( / )" value={q} onChange={(e) => { setQ(e.target.value); setCursor(null); setShown(PAGE); }} />
             {game.filters.map((f) => (
-              <select key={f.key} aria-label={f.label} value={filters[f.key] ?? ''} onChange={(e) => { setFilters({ ...filters, [f.key]: e.target.value }); setCursor(0); setShown(PAGE); }}>
+              <Fragment key={f.key}>
+              <select aria-label={f.label} value={filters[f.key] ?? ''} onChange={(e) => { setFilters({ ...filters, [f.key]: e.target.value, ...(f.key === 'category' ? { subtype: '' } : {}) }); setCursor(null); setShown(PAGE); }}>
                 <option value="">{f.label}: any</option>
                 {(options[f.key] ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
+              {f.key === 'category' && (
+                <select aria-label="Subcategory" value={filters.subtype ?? ''} disabled={!filters.category}
+                  onChange={(e) => { setFilters({ ...filters, subtype: e.target.value }); setCursor(null); setShown(PAGE); }}>
+                  <option value="">{filters.category ? `${filters.category} kind: any` : 'Subcategory'}</option>
+                  {subtypes.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              )}
+              </Fragment>
             ))}
-            <label className="row hint"><input type="checkbox" checked={inText} onChange={(e) => setInText(e.target.checked)} /> Search card text</label>
-            <button className="ghost" onClick={() => { setQ(''); setFilters({}); setCursor(0); }}>Reset</button>
+            <button className="ghost" onClick={() => { setQ(''); setFilters({}); setCursor(null); }}>Reset</button>
           </div>
         </div>
         <div className="box scroll grow">
           <div className="section-head">
-            <span>Results <span className="muted">{results.length}</span></span>
-            <span className="hint">click +1 · right-click −1 · shift-click → side · drag to deck</span>
+            <span>Results {searching && <span className="muted">{results.length}</span>}</span>
+            <span className="hint">click / right-click add · shift-click → side · drag to deck</span>
           </div>
           <div className="cards" ref={gridRef}>
             {visible.map((c, i) => (
               <div key={c.id} data-index={i}>
-                <CardTile card={c} qty={copiesOf(sections, c.id)} selected={i === cursor}
-                  onAdd={() => { setCursor(i); add(c); }} onRemove={() => remove(c)}
+                <CardTile card={c} qty={copiesOf(sections, c.id)} limit={game.copyLimit} selected={i === cursor}
+                  onAdd={() => add(c)} onRemove={() => add(c)}
                   onShiftAdd={() => add(c, game.sections.find((s) => s.id === 'side') ? 'side' : c.section)}
                   onHover={() => setPreview(c)} onDragStart={(e) => e.dataTransfer.setData('text/card', c.id)} />
               </div>
             ))}
           </div>
           {results.length > shown && <button style={{ marginTop: 10 }} onClick={() => setShown(shown + PAGE)}>Show more</button>}
-          {results.length === 0 && <p className="muted">No card matches.</p>}
+          {!searching && <p className="muted">Type a name or card text, or pick a filter, to see cards.</p>}
+          {searching && results.length === 0 && <p className="muted">No card matches.</p>}
         </div>
         <div className="box preview">
           {preview ? (
@@ -274,7 +301,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                 <div className="row" style={{ margin: '4px 0' }}>
                   <span>Owned: <b>{ownedTotal(preview)}</b></span>
                   <span>Target: <RarityBadge game={game} code={target} /></span>
-                  <span className="muted">Limit {preview.limit}</span>
+                  <span className="muted">Limit {game.copyLimit}</span>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>{preview.text}</div>
               </div>

@@ -1,4 +1,4 @@
-import type { Card, DeckSections, SectionDef } from '../games/types';
+import type { DeckSections, SectionDef } from '../games/types';
 
 export interface DeckReport {
   counts: Record<string, number>;
@@ -20,7 +20,7 @@ export function copiesOf(deck: DeckSections, cardId: string): number {
 export function validateDeck(
   deck: DeckSections,
   sections: readonly SectionDef[],
-  cards: ReadonlyMap<string, Card>,
+  copyLimit: number,
 ): DeckReport {
   const counts: Record<string, number> = {};
   const sectionIssues: Record<string, string> = {};
@@ -35,7 +35,7 @@ export function validateDeck(
     for (const [id, q] of Object.entries(section)) totals.set(id, (totals.get(id) ?? 0) + q);
   }
   const overLimit = [...totals]
-    .filter(([id, q]) => q > (cards.get(id)?.limit ?? 3))
+    .filter(([, q]) => q > copyLimit)
     .map(([id]) => id);
   return {
     counts,

@@ -1,6 +1,6 @@
 import { createTextListFormat } from '../textlist';
 import type { GameModule, SectionDef } from '../types';
-import { syncYugioh } from './sync';
+import { subtypesFromTypeLine, syncYugioh } from './sync';
 import { ydkFormat } from './ydk';
 
 const sections: SectionDef[] = [
@@ -12,11 +12,11 @@ const sections: SectionDef[] = [
 export const yugioh: GameModule = {
   id: 'yugioh',
   name: 'Yu-Gi-Oh!',
-  tagline: 'Duel Monsters',
-  artwork: 'radial-gradient(circle at 30% 20%, #f5b83d 0%, #8a3ffc 45%, #1a1040 100%)',
-  glyph: '𓂀',
+  image: '/games/yugioh.svg',
   available: true,
   sections,
+  copyLimit: 3,
+  enrich: (card) => ({ ...card, subtypes: subtypesFromTypeLine(card.typeLine) }),
   rarities: [
     { code: 'C', name: 'Common', color: '#8b93a1' },
     { code: 'SP', name: 'Short Print', color: '#a3acb9' },
@@ -39,8 +39,7 @@ export const yugioh: GameModule = {
     { key: 'category', label: 'Category' },
     { key: 'attribute', label: 'Attribute' },
     { key: 'race', label: 'Type' },
-    { key: 'level', label: 'Level / Rank / Link' },
-    { key: 'ban', label: 'Banlist' },
+    { key: 'level', label: 'Level / Rank' },
   ],
   formats: [ydkFormat, createTextListFormat(sections)],
   syncCards: syncYugioh,

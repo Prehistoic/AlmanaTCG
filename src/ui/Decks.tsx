@@ -11,7 +11,7 @@ function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: 
   const game = getGame(gameId);
   const { navigate, deleteDeck, saveDeck } = useStore.getState();
   const groups = useStore((s) => s.data.groups).filter((g) => g.game === gameId);
-  const report = validateDeck(deck.sections, game.sections, index.byId);
+  const report = validateDeck(deck.sections, game.sections, game.copyLimit);
   const first = Object.keys(deck.sections.main ?? deck.sections[game.sections[0]?.id] ?? {})[0];
   const cover = first ? index.byId.get(first)?.imageUrl : undefined;
   const fmt = game.formats[0];
