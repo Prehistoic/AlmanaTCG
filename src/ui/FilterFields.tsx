@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Select } from './Select';
 import { filterOptions, subtypeOptions } from '../games/search';
 import type { Card, GameModule } from '../games/types';
 
@@ -40,7 +41,7 @@ export function FilterFields({
           onChange(f.key === primary ? { [f.key]: value } : { ...filters, [f.key]: value });
         return (
           <div key={f.key} style={{ display: 'contents' }}>
-            <label className={`field ${f.key === primary ? 'span3' : 'span2'}`}>
+            <div className={`field ${f.key === primary ? 'span3' : 'span2'}`}>
               <span>{f.label}</span>
               {f.kind === 'text' ? (
                 <input
@@ -51,38 +52,32 @@ export function FilterFields({
                   onChange={(e) => change(e.target.value)}
                 />
               ) : (
-                <select
-                  aria-label={f.label}
+                <Select
+                  ariaLabel={f.label}
                   value={filters[f.key] ?? ''}
                   disabled={gated}
-                  onChange={(e) => change(e.target.value)}
-                >
-                  <option value="">(All)</option>
-                  {(options[f.key] ?? []).map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
+                  onChange={change}
+                  options={[
+                    { value: '', label: '(All)' },
+                    ...(options[f.key] ?? []).map((o) => ({ value: o, label: o })),
+                  ]}
+                />
               )}
-            </label>
+            </div>
             {f.key === primary && (
-              <label className="field span3">
+              <div className="field span3">
                 <span>Subcategory</span>
-                <select
-                  aria-label="Subcategory"
+                <Select
+                  ariaLabel="Subcategory"
                   value={filters.subtype ?? ''}
                   disabled={!primaryValue}
-                  onChange={(e) => onChange({ ...filters, subtype: e.target.value })}
-                >
-                  <option value="">(All)</option>
-                  {subtypes.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(value) => onChange({ ...filters, subtype: value })}
+                  options={[
+                    { value: '', label: '(All)' },
+                    ...subtypes.map((o) => ({ value: o, label: o })),
+                  ]}
+                />
+              </div>
             )}
           </div>
         );

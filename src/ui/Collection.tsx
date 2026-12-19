@@ -8,6 +8,7 @@ import { useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { hasActiveFilters, matchesFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
+import { Select } from './Select';
 
 const NONE = {};
 
@@ -70,17 +71,13 @@ const OwnedRow = memo(function OwnedRow({
       </td>
       <td className="narrow">{total}</td>
       <td className="narrow">
-        <select
+        <Select
+          inline
           value={target}
-          onChange={(e) => setTarget(game.id, id, e.target.value)}
-          aria-label="Target rarity"
-        >
-          {game.rarities.map((x) => (
-            <option key={x.code} value={x.code}>
-              {x.code}
-            </option>
-          ))}
-        </select>
+          onChange={(code) => setTarget(game.id, id, code)}
+          ariaLabel="Target rarity"
+          options={game.rarities.map((x) => ({ value: x.code, label: x.code }))}
+        />
       </td>
     </tr>
   );
@@ -245,18 +242,15 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               <FilterFields game={game} cards={cards} filters={filters} onChange={setFilters} />
             </div>
             <hr className="sep" />
-            <select
+            <Select
               value={rarityFilter}
-              onChange={(e) => setRarityFilter(e.target.value)}
-              aria-label="Rarity filter"
-            >
-              <option value="">Any rarity</option>
-              {game.rarities.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.code} – {r.name}
-                </option>
-              ))}
-            </select>
+              onChange={setRarityFilter}
+              ariaLabel="Rarity filter"
+              options={[
+                { value: '', label: 'Any rarity' },
+                ...game.rarities.map((r) => ({ value: r.code, label: `${r.code} – ${r.name}` })),
+              ]}
+            />
             <label className="row">
               <input
                 type="checkbox"

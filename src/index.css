@@ -909,3 +909,45 @@ td.narrow {
 .card-link:hover {
   text-decoration: underline;
 }
+
+/* custom select: scrollable list, opens upward when there is no room below */
+.dropdown-pop {
+  overflow-y: auto;
+}
+.dropdown-pop.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.select {
+  display: block;
+  width: 100%;
+}
+.select.inline {
+  display: inline-block;
+  width: auto;
+}
+.select > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.select > button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.select .dropdown-pop {
+  min-width: 100%;
+}
+.dropdown-pop > button.on {
+  color: var(--accent2);
+}
+.caret {
+  color: var(--muted);
+  font-size: 11px;
+}
