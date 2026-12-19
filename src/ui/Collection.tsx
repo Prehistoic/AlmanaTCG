@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { sumQty } from '../core/deck';
 import { computeCardStatus } from '../core/rarity';
 import { compareText } from '../core/sort';
@@ -20,6 +20,7 @@ const OwnedRow = memo(function OwnedRow({
   total,
   target,
   below,
+  onPick,
 }: {
   game: GameModule;
   order: string[];
@@ -29,6 +30,7 @@ const OwnedRow = memo(function OwnedRow({
   total: number;
   target: string;
   below: number;
+  onPick(name: string): void;
 }) {
   const { setOwned, setTarget } = useStore.getState();
   return (
@@ -37,36 +39,44 @@ const OwnedRow = memo(function OwnedRow({
         <CardThumb card={card} />
       </td>
       <td>
-        {id}
+        <span
+          className="card-link"
+          title="Add another copy of this card"
+          onClick={() => onPick(id)}
+        >
+          {id}
+        </span>
         {below > 0 && (
           <span className="badge-bad" style={{ marginLeft: 8 }} title="Copies below target rarity">
             {below} below target
           </span>
         )}
       </td>
-      <td>
-        {order
-          .filter((c) => byRarity[c])
-          .map((c) => (
-            <span key={c} className="chip">
-              <button
-                onClick={() => setOwned(game.id, id, c, byRarity[c] - 1)}
-                aria-label={`remove ${c}`}
-              >
-                −
-              </button>
-              <RarityBadge game={game} code={c} /> ×{byRarity[c]}
-              <button
-                onClick={() => setOwned(game.id, id, c, byRarity[c] + 1)}
-                aria-label={`add ${c}`}
-              >
-                +
-              </button>
-            </span>
-          ))}
+      <td className="narrow">
+        <div className="chips">
+          {order
+            .filter((c) => byRarity[c])
+            .map((c) => (
+              <span key={c} className="chip">
+                <button
+                  onClick={() => setOwned(game.id, id, c, byRarity[c] - 1)}
+                  aria-label={`remove ${c}`}
+                >
+                  −
+                </button>
+                <RarityBadge game={game} code={c} /> ×{byRarity[c]}
+                <button
+                  onClick={() => setOwned(game.id, id, c, byRarity[c] + 1)}
+                  aria-label={`add ${c}`}
+                >
+                  +
+                </button>
+              </span>
+            ))}
+        </div>
       </td>
-      <td>{total}</td>
-      <td>
+      <td className="narrow">{total}</td>
+      <td className="narrow">
         <select
           value={target}
           onChange={(e) => setTarget(game.id, id, e.target.value)}
@@ -106,6 +116,14 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [flash, setFlash] = useState('');
+
+  const addInput = useRef<HTMLInputElement>(null);
+  /** Puts a card of the list into the add box, so another rarity of it can be added. */
+  const pickCard = useCallback((name: string) => {
+    setAddQ(name);
+    addInput.current?.focus();
+    addInput.current?.select();
+  }, []);
 
   const addResults = useMemo(
     () => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, 8) : []),
@@ -160,9 +178,9 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 <tr>
                   <th />
                   <th>Card</th>
-                  <th>Owned</th>
-                  <th>Total</th>
-                  <th>Target</th>
+                  <th className="narrow">Owned</th>
+                  <th className="narrow">Total</th>
+                  <th className="narrow">Target</th>
                 </tr>
               </thead>
               <tbody>
@@ -177,6 +195,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                     total={r.total}
                     target={r.target}
                     below={r.below}
+                    onPick={pickCard}
                   />
                 ))}
               </tbody>
@@ -205,6 +224,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               ))}
             </div>
             <input
+              ref={addInput}
               className="add-search"
               placeholder="Search a card, Enter adds the first"
               value={addQ}

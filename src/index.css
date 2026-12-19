@@ -888,3 +888,25 @@ input[type='checkbox'],
 input[type='radio'] {
   cursor: default;
 }
+
+/* collection: the card name gets the free space; the other columns shrink to their content */
+th.narrow,
+td.narrow {
+  width: 1%;
+  white-space: nowrap;
+}
+.chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.chips .chip {
+  margin-right: 0;
+}
+.card-link {
+  cursor: pointer;
+}
+.card-link:hover {
+  text-decoration: underline;
+}
