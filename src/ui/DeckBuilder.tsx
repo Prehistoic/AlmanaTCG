@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { copiesOf, sectionCount, validateDeck } from '../core/deck';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections, ImportResult } from '../games/types';
@@ -7,8 +7,9 @@ import { GameShell, RarityBadge } from './common';
 import { download } from './download';
 import { dialogs } from './dialog';
 import { Dropdown } from './Dropdown';
+import { FilterFields } from './FilterFields';
 import { ImportDialog } from './ImportDialog';
-import { filterOptions, searchCards, subtypeOptions } from '../games/search';
+import { searchCards } from '../games/search';
 
 const PAGE = 120;
 const CATEGORY_ORDER = ['Monster', 'Spell', 'Trap'];
@@ -133,18 +134,6 @@ function Builder({
   const results = useMemo(
     () => (searching ? searchCards(cards, q, true, filters) : []),
     [cards, q, filters, searching],
-  );
-  const subtypes = useMemo(
-    () => (filters.category ? subtypeOptions(cards, filters.category) : []),
-    [cards, filters.category],
-  );
-  const options = useMemo(
-    () =>
-      filterOptions(
-        cards,
-        game.filters.map((f) => f.key),
-      ),
-    [cards, game],
   );
   const report = validateDeck(sections, game.sections, game.copyLimit);
   const visible = results.slice(0, shown);
@@ -450,68 +439,16 @@ function Builder({
                 setShown(PAGE);
               }}
             />
-            {game.filters.map((f, i) => {
-              const gated = i > 0 && !filters[game.filters[0].key];
-              const change = (value: string) => {
-                setFilters(i === 0 ? { [f.key]: value } : { ...filters, [f.key]: value });
+            <FilterFields
+              game={game}
+              cards={cards}
+              filters={filters}
+              onChange={(next) => {
+                setFilters(next);
                 setCursor(null);
                 setShown(PAGE);
-              };
-              const field =
-                f.kind === 'text' ? (
-                  <input
-                    aria-label={f.label}
-                    placeholder="any"
-                    disabled={gated}
-                    value={filters[f.key] ?? ''}
-                    onChange={(e) => change(e.target.value)}
-                  />
-                ) : (
-                  <select
-                    aria-label={f.label}
-                    value={filters[f.key] ?? ''}
-                    disabled={gated}
-                    onChange={(e) => change(e.target.value)}
-                  >
-                    <option value="">(All)</option>
-                    {(options[f.key] ?? []).map((o) => (
-                      <option key={o} value={o}>
-                        {o}
-                      </option>
-                    ))}
-                  </select>
-                );
-              return (
-                <Fragment key={f.key}>
-                  <label className={`field ${i === 0 ? 'span3' : 'span2'}`}>
-                    <span>{f.label}</span>
-                    {field}
-                  </label>
-                  {i === 0 && (
-                    <label className="field span3">
-                      <span>Subcategory</span>
-                      <select
-                        aria-label="Subcategory"
-                        value={filters.subtype ?? ''}
-                        disabled={!filters.category}
-                        onChange={(e) => {
-                          setFilters({ ...filters, subtype: e.target.value });
-                          setCursor(null);
-                          setShown(PAGE);
-                        }}
-                      >
-                        <option value="">(All)</option>
-                        {subtypes.map((o) => (
-                          <option key={o} value={o}>
-                            {o}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </Fragment>
-              );
-            })}
+              }}
+            />
           </div>
           <div className="filter-actions">
             <button

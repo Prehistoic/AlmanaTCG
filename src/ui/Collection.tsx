@@ -4,7 +4,8 @@ import { getGame } from '../games/registry';
 import type { Card } from '../games/types';
 import { useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
-import { searchCards } from '../games/search';
+import { matchesFilters, searchCards } from '../games/search';
+import { FilterFields } from './FilterFields';
 
 export function Collection({ gameId }: { gameId: string }) {
   return (
@@ -27,6 +28,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [addQ, setAddQ] = useState('');
   const [text, setText] = useState('');
   const [rarityFilter, setRarityFilter] = useState('');
+  const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [flash, setFlash] = useState('');
 
@@ -43,6 +45,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
 
   const rows = useMemo(() => {
     const t = text.trim().toLowerCase();
+    const cardFiltered = Object.values(filters).some((v) => v.trim() !== '');
     return Object.entries(owned)
       .map(([id, byRarity]) => {
         const card = index.byId.get(id);
@@ -54,11 +57,12 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
       .filter(
         (r) =>
           (!t || r.id.toLowerCase().includes(t)) &&
+          (!cardFiltered || (r.card !== undefined && matchesFilters(r.card, filters))) &&
           (!rarityFilter || (r.byRarity[rarityFilter] ?? 0) > 0) &&
           (!belowOnly || r.below > 0),
       )
       .sort((a, b) => a.id.localeCompare(b.id));
-  }, [owned, targets, index, text, rarityFilter, belowOnly, game]);
+  }, [owned, targets, index, text, filters, rarityFilter, belowOnly, game]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
 
@@ -150,15 +154,21 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="box" style={{ display: 'grid', gap: 8 }}>
             <h3>Add cards</h3>
-            <div className="pills">
-              {game.rarities.map((r) => (
-                <span
-                  key={r.code}
-                  className={`pill ${rarity === r.code ? 'on' : ''}`}
-                  onClick={() => setRarity(r.code)}
-                >
-                  <RarityBadge game={game} code={r.code} />
-                </span>
+            <div className="rarity-rows">
+              {(game.rarityRows ?? [game.rarities.map((r) => r.code)]).map((row, i) => (
+                <div key={i} className="rarity-row">
+                  {row.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`pill ${rarity === code ? 'on' : ''}`}
+                      onClick={() => setRarity(code)}
+                      title={game.rarities.find((r) => r.code === code)?.name}
+                    >
+                      <RarityBadge game={game} code={code} />
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
             <input
@@ -190,11 +200,15 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
           </div>
           <div className="box" style={{ display: 'grid', gap: 8 }}>
             <h3>Filters</h3>
-            <input
-              placeholder="Name contains…"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
+            <div className="filters compact">
+              <input
+                className="wide"
+                placeholder="Name contains…"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <FilterFields game={game} cards={cards} filters={filters} onChange={setFilters} />
+            </div>
             <select
               value={rarityFilter}
               onChange={(e) => setRarityFilter(e.target.value)}
@@ -215,6 +229,16 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               />{' '}
               Only cards below target rarity
             </label>
+            <button
+              onClick={() => {
+                setText('');
+                setFilters({});
+                setRarityFilter('');
+                setBelowOnly(false);
+              }}
+            >
+              Reset filters
+            </button>
           </div>
         </div>
       </div>

@@ -575,15 +575,6 @@ th {
   flex-wrap: wrap;
   gap: 4px;
 }
-.pill {
-  cursor: pointer;
-  opacity: 0.5;
-  border: 2px solid transparent;
-}
-.pill.on {
-  opacity: 1;
-  border-color: #fff;
-}
 .stat {
   display: inline-block;
   margin-right: 24px;
@@ -859,4 +850,38 @@ button.danger-fill {
 .row-item .qty {
   left: 4px;
   right: auto;
+}
+
+/* rarity picker: rows spread over the full width */
+.rarity-rows {
+  display: grid;
+  gap: 6px;
+}
+.rarity-row {
+  display: flex;
+  gap: 6px;
+}
+.pill {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding: 5px 2px;
+  cursor: pointer;
+  opacity: 0.55;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.pill:hover {
+  opacity: 0.9;
+  border-color: var(--line);
+}
+.pill.on {
+  opacity: 1;
+  border-color: #fff;
+}
+.filters.compact .span2,
+.filters.compact .span3 {
+  grid-column: span 3;
 }

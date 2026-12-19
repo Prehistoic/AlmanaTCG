@@ -76,6 +76,10 @@ export interface GameModule {
   enrich?: (card: Card) => Card;
   /** Ordered from lowest to highest. */
   rarities: RarityDef[];
+  /** How the rarity pickers are laid out, row by row (codes from `rarities`). */
+  rarityRows?: string[][];
+  /** Old rarity code -> current one, applied to saved data. */
+  legacyRarities?: Record<string, string>;
   defaultTarget: string;
   filters: FilterDef[];
   formats: DeckFormat[];

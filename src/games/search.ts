@@ -1,5 +1,14 @@
 import type { Card } from './types';
 
+/** True when the card satisfies every non-empty filter (select filters match exactly, subtype by membership). */
+export function matchesFilters(card: Card, filters: Record<string, string>): boolean {
+  return Object.entries(filters).every(([name, raw]) => {
+    const value = raw.trim();
+    if (!value) return true;
+    return name === 'subtype' ? card.subtypes.includes(value) : card.attrs[name] === value;
+  });
+}
+
 export function searchCards(
   cards: readonly Card[],
   q: string,
@@ -7,15 +16,9 @@ export function searchCards(
   filters: Record<string, string>,
 ): Card[] {
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const active = Object.entries(filters)
-    .map(([k, v]) => [k, v.trim()] as const)
-    .filter(([, v]) => v);
   const matched: { card: Card; rank: number }[] = [];
   for (const card of cards) {
-    if (
-      active.some(([k, v]) => (k === 'subtype' ? !card.subtypes.includes(v) : card.attrs[k] !== v))
-    )
-      continue;
+    if (!matchesFilters(card, filters)) continue;
     let rank = 0;
     if (tokens.length) {
       const name = card.name.toLowerCase();

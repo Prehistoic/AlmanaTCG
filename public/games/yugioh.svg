@@ -5,6 +5,4 @@
 <g opacity=".25" fill="none" stroke="#f5c24a" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
 <g transform="translate(400 250)"><polygon points="0,-150 140,110 -140,110" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
 <path d="M-85 20 Q0 -55 85 20 Q0 95 -85 20Z" fill="#14092f" stroke="url(#gold)" stroke-width="8"/><circle cx="0" cy="20" r="26" fill="url(#gold)"/><circle cx="0" cy="20" r="10" fill="#14092f"/></g>
-<g transform="rotate(-14 170 470)"><rect x="110" y="380" width="120" height="175" rx="10" fill="#c9852a" stroke="#ffe9a3" stroke-width="4"/><rect x="124" y="394" width="92" height="92" fill="#3b2476"/></g>
-<g transform="rotate(12 640 470)"><rect x="580" y="380" width="120" height="175" rx="10" fill="#4a3aa8" stroke="#ffe9a3" stroke-width="4"/><rect x="594" y="394" width="92" height="92" fill="#8a3ffc"/></g>
 </svg>

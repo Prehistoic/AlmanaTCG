@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
+import { migrateRarities } from './migrate';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,
@@ -80,7 +81,10 @@ export const useStore = create<AppStore>((set, get) => ({
 
   async init() {
     const stored = await getKV().get<unknown>(STATE_KEY);
-    set({ data: isPersistedState(stored) ? stored : emptyState(), loaded: true });
+    set({
+      data: isPersistedState(stored) ? migrateRarities(stored) : emptyState(),
+      loaded: true,
+    });
   },
 
   async loadCards(game) {
@@ -172,7 +176,8 @@ export const useStore = create<AppStore>((set, get) => ({
     scheduleSave(data);
   },
 
-  replaceAll(data) {
+  replaceAll(raw) {
+    const data = migrateRarities(raw);
     set({ data });
     scheduleSave(data);
   },
