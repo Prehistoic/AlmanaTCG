@@ -885,3 +885,22 @@ button.danger-fill {
 .filters.compact .span3 {
   grid-column: span 3;
 }
+
+.add-search {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+.filters-box {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+.sep {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+  width: 100%;
+}
+.reset-filters {
+  margin-top: 12px;
+}

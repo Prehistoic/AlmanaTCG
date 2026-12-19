@@ -172,6 +172,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               ))}
             </div>
             <input
+              className="add-search"
               placeholder="Search a card, Enter adds the first"
               value={addQ}
               onChange={(e) => setAddQ(e.target.value)}
@@ -198,7 +199,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             ))}
             <span className="msg">{flash}</span>
           </div>
-          <div className="box" style={{ display: 'grid', gap: 8 }}>
+          <div className="box filters-box">
             <h3>Filters</h3>
             <div className="filters compact">
               <input
@@ -209,6 +210,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               />
               <FilterFields game={game} cards={cards} filters={filters} onChange={setFilters} />
             </div>
+            <hr className="sep" />
             <select
               value={rarityFilter}
               onChange={(e) => setRarityFilter(e.target.value)}
@@ -221,6 +223,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 </option>
               ))}
             </select>
+            <hr className="sep" />
             <label className="row">
               <input
                 type="checkbox"
@@ -230,6 +233,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               Only cards below target rarity
             </label>
             <button
+              className="reset-filters"
               onClick={() => {
                 setText('');
                 setFilters({});

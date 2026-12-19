@@ -36,9 +36,9 @@ export const yugioh: GameModule = {
     { code: 'GMR', name: 'Grand Master Rare', color: '#ff8fc0' },
   ],
   rarityRows: [
-    ['C', 'R', 'SR', 'UR', 'UTR', 'SCR', 'GR'],
-    ['SFR', 'PR', 'GLR', 'CR'],
-    ['PLSR', 'QCSR', 'STR', 'GMR'],
+    ['C', 'R', 'SR', 'UR', 'SCR'],
+    ['UTR', 'GR', 'SFR', 'PR', 'GLR'],
+    ['CR', 'PLSR', 'QCSR', 'STR', 'GMR'],
   ],
   // Rarities that existed in earlier versions of the app.
   legacyRarities: { SP: 'C', PSCR: 'SCR' },
