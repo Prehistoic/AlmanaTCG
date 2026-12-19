@@ -28,7 +28,9 @@ describe('computeNeeds', () => {
   });
 
   it('any N larger than deck count behaves like all', () => {
-    expect(computeNeeds(decks, { kind: 'any', n: 99 })).toEqual(computeNeeds(decks, { kind: 'all' }));
+    expect(computeNeeds(decks, { kind: 'any', n: 99 })).toEqual(
+      computeNeeds(decks, { kind: 'all' }),
+    );
   });
 
   it('perGroup: top N inside each group, summed across groups', () => {

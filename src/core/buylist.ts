@@ -59,9 +59,17 @@ export function summarize(rows: readonly BuyRow[]) {
 
 export function toCsv(rows: readonly BuyRow[]): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const lines = [['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in'].map(esc).join(',')];
+  const lines = [
+    ['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in']
+      .map(esc)
+      .join(','),
+  ];
   for (const r of rows) {
-    lines.push([r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')].map(esc).join(','));
+    lines.push(
+      [r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')]
+        .map(esc)
+        .join(','),
+    );
   }
   return lines.join('\n') + '\n';
 }

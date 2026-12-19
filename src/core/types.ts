@@ -10,6 +10,4 @@ export interface DeckNeed {
 }
 
 export type BuildMode =
-  | { kind: 'all' }
-  | { kind: 'any'; n: number }
-  | { kind: 'perGroup'; n: number };
+  { kind: 'all' } | { kind: 'any'; n: number } | { kind: 'perGroup'; n: number };

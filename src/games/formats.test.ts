@@ -22,7 +22,11 @@ describe('ydk', () => {
   const text = '#created by x\n#main\n1\n1\n11\n#extra\n2\n!side\n3\n999\n';
   it('imports sections and reports unknown passcodes', () => {
     const r = ydkFormat.import(text, index);
-    expect(r.sections).toEqual({ main: { Ash: 3 }, extra: { Dragon: 1 }, side: { 'Side Card': 1 } });
+    expect(r.sections).toEqual({
+      main: { Ash: 3 },
+      extra: { Dragon: 1 },
+      side: { 'Side Card': 1 },
+    });
     expect(r.unknown).toEqual(['Unknown passcode 999']);
   });
   it('round-trips quantities', () => {
@@ -60,6 +64,8 @@ describe('toCard', () => {
     })!;
     expect(c).toMatchObject({ section: 'extra', category: 'Monster', passcodes: [5] });
     expect(c.attrs.level).toBe('4');
-    expect(toCard({ id: 1, name: 'S', type: 'Skill Card', frameType: 'skill', desc: '' })).toBeNull();
+    expect(
+      toCard({ id: 1, name: 'S', type: 'Skill Card', frameType: 'skill', desc: '' }),
+    ).toBeNull();
   });
 });

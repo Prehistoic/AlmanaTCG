@@ -9,12 +9,16 @@ export class SqliteKV implements KV {
   });
 
   async get<T>(key: string): Promise<T | undefined> {
-    const rows = await (await this.db).select<{ value: string }[]>('SELECT value FROM kv WHERE key = $1', [key]);
+    const rows = await (
+      await this.db
+    ).select<{ value: string }[]>('SELECT value FROM kv WHERE key = $1', [key]);
     return rows.length ? (JSON.parse(rows[0].value) as T) : undefined;
   }
 
   async set(key: string, value: unknown): Promise<void> {
-    await (await this.db).execute(
+    await (
+      await this.db
+    ).execute(
       'INSERT INTO kv (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
       [key, JSON.stringify(value)],
     );

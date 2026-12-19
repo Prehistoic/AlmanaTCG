@@ -30,7 +30,10 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [belowOnly, setBelowOnly] = useState(false);
   const [flash, setFlash] = useState('');
 
-  const addResults = useMemo(() => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, 8) : []), [cards, addQ]);
+  const addResults = useMemo(
+    () => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, 8) : []),
+    [cards, addQ],
+  );
   const addCopy = (card: Card) => {
     const current = owned[card.id]?.[rarity] ?? 0;
     setOwned(gameId, card.id, rarity, current + 1);
@@ -48,9 +51,13 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
         const below = computeCardStatus(total, byRarity, target, order).belowTarget;
         return { id, card, byRarity, total, target, below };
       })
-      .filter((r) => (!t || r.id.toLowerCase().includes(t)) && (!rarityFilter || (r.byRarity[rarityFilter] ?? 0) > 0) && (!belowOnly || r.below > 0))
+      .filter(
+        (r) =>
+          (!t || r.id.toLowerCase().includes(t)) &&
+          (!rarityFilter || (r.byRarity[rarityFilter] ?? 0) > 0) &&
+          (!belowOnly || r.below > 0),
+      )
       .sort((a, b) => a.id.localeCompare(b.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owned, targets, index, text, rarityFilter, belowOnly, game]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
@@ -59,33 +66,78 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
     <div className="page">
       <div className="row" style={{ marginBottom: 16 }}>
         <h1>Collection</h1>
-        <span className="muted">{rows.length} cards · {totalCopies} copies</span>
+        <span className="muted">
+          {rows.length} cards · {totalCopies} copies
+        </span>
       </div>
       <div className="split">
         <div className="box">
           {rows.length === 0 ? (
-            <p className="muted">Nothing here yet. Use “Add cards” on the right to record the cards you own.</p>
+            <p className="muted">
+              Nothing here yet. Use “Add cards” on the right to record the cards you own.
+            </p>
           ) : (
             <table>
-              <thead><tr><th /><th>Card</th><th>Owned</th><th>Total</th><th>Target</th></tr></thead>
+              <thead>
+                <tr>
+                  <th />
+                  <th>Card</th>
+                  <th>Owned</th>
+                  <th>Total</th>
+                  <th>Target</th>
+                </tr>
+              </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td><CardThumb card={r.card} /></td>
-                    <td>{r.id}{r.below > 0 && <span className="badge-bad" style={{ marginLeft: 8 }} title="Copies below target rarity">{r.below} below target</span>}</td>
                     <td>
-                      {order.filter((c) => r.byRarity[c]).map((c) => (
-                        <span key={c} className="chip">
-                          <button onClick={() => setOwned(gameId, r.id, c, r.byRarity[c] - 1)} aria-label={`remove ${c}`}>−</button>
-                          <RarityBadge game={game} code={c} /> ×{r.byRarity[c]}
-                          <button onClick={() => setOwned(gameId, r.id, c, r.byRarity[c] + 1)} aria-label={`add ${c}`}>+</button>
+                      <CardThumb card={r.card} />
+                    </td>
+                    <td>
+                      {r.id}
+                      {r.below > 0 && (
+                        <span
+                          className="badge-bad"
+                          style={{ marginLeft: 8 }}
+                          title="Copies below target rarity"
+                        >
+                          {r.below} below target
                         </span>
-                      ))}
+                      )}
+                    </td>
+                    <td>
+                      {order
+                        .filter((c) => r.byRarity[c])
+                        .map((c) => (
+                          <span key={c} className="chip">
+                            <button
+                              onClick={() => setOwned(gameId, r.id, c, r.byRarity[c] - 1)}
+                              aria-label={`remove ${c}`}
+                            >
+                              −
+                            </button>
+                            <RarityBadge game={game} code={c} /> ×{r.byRarity[c]}
+                            <button
+                              onClick={() => setOwned(gameId, r.id, c, r.byRarity[c] + 1)}
+                              aria-label={`add ${c}`}
+                            >
+                              +
+                            </button>
+                          </span>
+                        ))}
                     </td>
                     <td>{r.total}</td>
                     <td>
-                      <select value={r.target} onChange={(e) => setTarget(gameId, r.id, e.target.value)} aria-label="Target rarity">
-                        {game.rarities.map((x) => <option key={x.code} value={x.code}>{x.code}</option>)}
+                      <select
+                        value={r.target}
+                        onChange={(e) => setTarget(gameId, r.id, e.target.value)}
+                        aria-label="Target rarity"
+                      >
+                        {game.rarities.map((x) => (
+                          <option key={x.code} value={x.code}>
+                            {x.code}
+                          </option>
+                        ))}
                       </select>
                     </td>
                   </tr>
@@ -100,7 +152,11 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             <h3>Add cards</h3>
             <div className="pills">
               {game.rarities.map((r) => (
-                <span key={r.code} className={`pill ${rarity === r.code ? 'on' : ''}`} onClick={() => setRarity(r.code)}>
+                <span
+                  key={r.code}
+                  className={`pill ${rarity === r.code ? 'on' : ''}`}
+                  onClick={() => setRarity(r.code)}
+                >
                   <RarityBadge game={game} code={r.code} />
                 </span>
               ))}
@@ -109,25 +165,56 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               placeholder="Search a card, Enter adds the first"
               value={addQ}
               onChange={(e) => setAddQ(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]);
+              }}
             />
             {addResults.map((c) => (
               <div key={c.id} className="row">
                 <CardThumb card={c} />
-                <span className="grow">{c.name}{(owned[c.id]?.[rarity] ?? 0) > 0 && <span className="muted"> · have {owned[c.id][rarity]} {rarity}</span>}</span>
-                <button className="primary" onClick={() => addCopy(c)}>+1 {rarity}</button>
+                <span className="grow">
+                  {c.name}
+                  {(owned[c.id]?.[rarity] ?? 0) > 0 && (
+                    <span className="muted">
+                      {' '}
+                      · have {owned[c.id][rarity]} {rarity}
+                    </span>
+                  )}
+                </span>
+                <button className="primary" onClick={() => addCopy(c)}>
+                  +1 {rarity}
+                </button>
               </div>
             ))}
             <span className="msg">{flash}</span>
           </div>
           <div className="box" style={{ display: 'grid', gap: 8 }}>
             <h3>Filters</h3>
-            <input placeholder="Name contains…" value={text} onChange={(e) => setText(e.target.value)} />
-            <select value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value)} aria-label="Rarity filter">
+            <input
+              placeholder="Name contains…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <select
+              value={rarityFilter}
+              onChange={(e) => setRarityFilter(e.target.value)}
+              aria-label="Rarity filter"
+            >
               <option value="">Any rarity</option>
-              {game.rarities.map((r) => <option key={r.code} value={r.code}>{r.code} – {r.name}</option>)}
+              {game.rarities.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.code} – {r.name}
+                </option>
+              ))}
             </select>
-            <label className="row"><input type="checkbox" checked={belowOnly} onChange={(e) => setBelowOnly(e.target.checked)} /> Only cards below target rarity</label>
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={belowOnly}
+                onChange={(e) => setBelowOnly(e.target.checked)}
+              />{' '}
+              Only cards below target rarity
+            </label>
           </div>
         </div>
       </div>

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Button with a popup that closes on outside click, Escape, or after choosing an item. */
-export function Dropdown({ label, children, align = 'left', className = '' }: {
+export function Dropdown({
+  label,
+  children,
+  align = 'left',
+  className = '',
+}: {
   label: ReactNode;
   children: (close: () => void) => ReactNode;
   align?: 'left' | 'right';
@@ -26,8 +31,19 @@ export function Dropdown({ label, children, align = 'left', className = '' }: {
 
   return (
     <div className={`dropdown ${className}`} ref={ref}>
-      <button className={open ? 'open' : ''} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
-      {open && <div className={`dropdown-pop ${align}`} role="menu">{children(() => setOpen(false))}</div>}
+      <button
+        className={open ? 'open' : ''}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {label}
+      </button>
+      {open && (
+        <div className={`dropdown-pop ${align}`} role="menu">
+          {children(() => setOpen(false))}
+        </div>
+      )}
     </div>
   );
 }

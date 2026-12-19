@@ -19,7 +19,11 @@ export default function App() {
   }, [init]);
 
   const desktop = '__TAURI_INTERNALS__' in window;
-  return desktop ? <DesktopShell route={route} loaded={loaded} /> : <Shell route={route} loaded={loaded} maximized />;
+  return desktop ? (
+    <DesktopShell route={route} loaded={loaded} />
+  ) : (
+    <Shell route={route} loaded={loaded} maximized />
+  );
 }
 
 function DesktopShell(props: { route: Route; loaded: boolean }) {
@@ -27,12 +31,24 @@ function DesktopShell(props: { route: Route; loaded: boolean }) {
   return <Shell {...props} maximized={maximized} desktop />;
 }
 
-function Shell({ route, loaded, maximized, desktop = false }: { route: Route; loaded: boolean; maximized: boolean; desktop?: boolean }) {
+function Shell({
+  route,
+  loaded,
+  maximized,
+  desktop = false,
+}: {
+  route: Route;
+  loaded: boolean;
+  maximized: boolean;
+  desktop?: boolean;
+}) {
   return (
     <div className={`shell ${desktop ? 'desktop' : ''} ${maximized ? 'maximized' : ''}`}>
       {desktop && <TitleBar maximized={maximized} />}
       {route.name === 'home' && <MenuBar />}
-      <div className="shell-body">{loaded ? screen(route) : <div className="center">Loading…</div>}</div>
+      <div className="shell-body">
+        {loaded ? screen(route) : <div className="center">Loading…</div>}
+      </div>
       <DialogHost />
     </div>
   );

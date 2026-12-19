@@ -42,7 +42,8 @@ export function toCard(c: ApiCard): Card | null {
     category,
     typeLine,
     text: c.desc,
-    imageUrl: images[0]?.image_url_small ?? `https://images.ygoprodeck.com/images/cards_small/${c.id}.jpg`,
+    imageUrl:
+      images[0]?.image_url_small ?? `https://images.ygoprodeck.com/images/cards_small/${c.id}.jpg`,
     attrs,
     passcodes: images.length ? images.map((i) => i.id) : [c.id],
     subtypes: subtypesFromTypeLine(typeLine),

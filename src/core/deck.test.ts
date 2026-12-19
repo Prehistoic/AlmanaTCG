@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { validateDeck } from './deck';
 
-const sections = [{ id: 'main', label: 'Main', min: 3, max: 4 }, { id: 'side', label: 'Side', min: 0, max: 2 }];
+const sections = [
+  { id: 'main', label: 'Main', min: 3, max: 4 },
+  { id: 'side', label: 'Side', min: 0, max: 2 },
+];
 
 describe('validateDeck', () => {
   it('accepts a valid deck', () => {

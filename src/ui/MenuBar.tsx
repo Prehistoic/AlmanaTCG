@@ -20,13 +20,17 @@ export function MenuBar() {
       if (!isPersistedState(parsed)) throw new Error('This file is not an AlmanaTCG backup.');
       const ok = await dialogs.confirm({
         title: 'Restore backup',
-        message: 'This replaces all current decks, groups and collection with the content of the backup.',
+        message:
+          'This replaces all current decks, groups and collection with the content of the backup.',
         confirmLabel: 'Replace everything',
         danger: true,
       });
       if (ok) replaceAll({ ...emptyState(), ...parsed });
     } catch (e) {
-      await dialogs.alert({ title: 'Could not restore backup', message: e instanceof Error ? e.message : String(e) });
+      await dialogs.alert({
+        title: 'Could not restore backup',
+        message: e instanceof Error ? e.message : String(e),
+      });
     }
   };
 
@@ -35,27 +39,68 @@ export function MenuBar() {
       <Dropdown label="Backup ▾">
         {(close) => (
           <>
-            <button onClick={() => { close(); download('almanatcg-backup.json', JSON.stringify(data, null, 2), 'application/json'); }}>Export backup</button>
-            <button onClick={() => { close(); fileRef.current?.click(); }}>Restore backup…</button>
+            <button
+              onClick={() => {
+                close();
+                download(
+                  'almanatcg-backup.json',
+                  JSON.stringify(data, null, 2),
+                  'application/json',
+                );
+              }}
+            >
+              Export backup
+            </button>
+            <button
+              onClick={() => {
+                close();
+                fileRef.current?.click();
+              }}
+            >
+              Restore backup…
+            </button>
           </>
         )}
       </Dropdown>
       <button onClick={() => setAbout(true)}>About</button>
-      <input ref={fileRef} type="file" accept=".json,application/json" hidden
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ''; }} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void restore(f);
+          e.target.value = '';
+        }}
+      />
       {about && (
         <Modal title="About AlmanaTCG" onClose={() => setAbout(false)} width={440}>
           <p className="modal-message">
-            Build decks for several trading card games, track the cards you own with their rarities and see what you
-            still need to buy.
+            Build decks for several trading card games, track the cards you own with their rarities
+            and see what you still need to buy.
           </p>
           <div className="about-grid">
-            <span className="muted">Version</span><span>{__APP_VERSION__}</span>
+            <span className="muted">Version</span>
+            <span>{__APP_VERSION__}</span>
             <span className="muted">Repository</span>
-            <a href={REPO_URL} onClick={(e) => { e.preventDefault(); void openExternal(REPO_URL); }}>{REPO_URL.replace('https://', '')}</a>
-            <span className="muted">Card data</span><span>YGOPRODeck (Yu-Gi-Oh!)</span>
+            <a
+              href={REPO_URL}
+              onClick={(e) => {
+                e.preventDefault();
+                void openExternal(REPO_URL);
+              }}
+            >
+              {REPO_URL.replace('https://', '')}
+            </a>
+            <span className="muted">Card data</span>
+            <span>YGOPRODeck (Yu-Gi-Oh!)</span>
           </div>
-          <div className="modal-actions"><button className="primary" onClick={() => setAbout(false)}>Close</button></div>
+          <div className="modal-actions">
+            <button className="primary" onClick={() => setAbout(false)}>
+              Close
+            </button>
+          </div>
         </Modal>
       )}
     </div>

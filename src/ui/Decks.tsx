@@ -20,45 +20,88 @@ function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: 
   const fmt = game.formats[0];
 
   return (
-    <div className="deck-tile" draggable onDragStart={(e) => e.dataTransfer.setData('text/deck', deck.id)}>
+    <div
+      className="deck-tile"
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData('text/deck', deck.id)}
+    >
       <div className="cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined} />
       <div className="body">
         <b>{deck.name}</b>
         <div className="row">
-          <span className="muted">{game.sections.map((s) => sectionCount(deck.sections, s.id)).join(' / ')}</span>
-          <span className={report.valid ? 'badge-ok' : 'badge-bad'} title={Object.values(report.sectionIssues).join('\n')}>
+          <span className="muted">
+            {game.sections.map((s) => sectionCount(deck.sections, s.id)).join(' / ')}
+          </span>
+          <span
+            className={report.valid ? 'badge-ok' : 'badge-bad'}
+            title={Object.values(report.sectionIssues).join('\n')}
+          >
             {report.valid ? 'valid' : 'invalid'}
           </span>
           <div className="grow" />
           <span className="hint">{new Date(deck.updatedAt).toLocaleDateString()}</span>
         </div>
         <div className="row">
-          <button className="primary" onClick={() => navigate({ name: 'builder', game: gameId, deckId: deck.id })}>Edit</button>
+          <button
+            className="primary"
+            onClick={() => navigate({ name: 'builder', game: gameId, deckId: deck.id })}
+          >
+            Edit
+          </button>
           <div className="grow" />
           <Dropdown label="⋯" align="right">
             {(close) => (
               <>
-                <button onClick={() => { close(); saveDeck({ ...structuredClone(deck), id: newId(), name: `${deck.name} (copy)` }); }}>Duplicate</button>
+                <button
+                  onClick={() => {
+                    close();
+                    saveDeck({
+                      ...structuredClone(deck),
+                      id: newId(),
+                      name: `${deck.name} (copy)`,
+                    });
+                  }}
+                >
+                  Duplicate
+                </button>
                 {fmt && (
-                  <button onClick={() => { close(); download(`${deck.name}.${fmt.extension}`, fmt.export(deck.sections, index)); }}>
+                  <button
+                    onClick={() => {
+                      close();
+                      download(`${deck.name}.${fmt.extension}`, fmt.export(deck.sections, index));
+                    }}
+                  >
                     Export {fmt.extension.toUpperCase()}
                   </button>
                 )}
                 <select
                   value={deck.groupId ?? ''}
-                  onChange={(e) => { close(); saveDeck({ ...deck, groupId: e.target.value || null }); }}
+                  onChange={(e) => {
+                    close();
+                    saveDeck({ ...deck, groupId: e.target.value || null });
+                  }}
                   aria-label="Move to group"
                 >
                   <option value="">No group</option>
                   {groups.map((g) => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
                   ))}
                 </select>
                 <button
                   className="danger"
                   onClick={async () => {
                     close();
-                    if (await dialogs.confirm({ title: 'Delete deck', message: `Delete "${deck.name}"? This cannot be undone.`, confirmLabel: 'Delete', danger: true })) deleteDeck(deck.id);
+                    if (
+                      await dialogs.confirm({
+                        title: 'Delete deck',
+                        message: `Delete "${deck.name}"? This cannot be undone.`,
+                        confirmLabel: 'Delete',
+                        danger: true,
+                      })
+                    )
+                      deleteDeck(deck.id);
                   }}
                 >
                   Delete
@@ -113,7 +156,14 @@ export function Decks({ gameId }: { gameId: string }) {
         const index = cards.index.byId.size ? cards.index : buildIndex(cards.cards);
         const onImport = async (result: ImportResult, suggestedName?: string) => {
           setImporting(false);
-          saveDeck({ id: newId(), game: gameId, name: suggestedName || 'Imported deck', groupId: null, sections: result.sections, updatedAt: Date.now() });
+          saveDeck({
+            id: newId(),
+            game: gameId,
+            name: suggestedName || 'Imported deck',
+            groupId: null,
+            sections: result.sections,
+            updatedAt: Date.now(),
+          });
           if (result.unknown.length) {
             await dialogs.alert({
               title: 'Imported with warnings',
@@ -130,36 +180,96 @@ export function Decks({ gameId }: { gameId: string }) {
             <div className="row" style={{ marginBottom: 20 }}>
               <div>
                 <h1>Decks</h1>
-                {groups.length > 0 && <div className="hint" style={{ marginTop: 4 }}>Tip: drag a deck onto a group to move it.</div>}
+                {groups.length > 0 && (
+                  <div className="hint" style={{ marginTop: 4 }}>
+                    Tip: drag a deck onto a group to move it.
+                  </div>
+                )}
               </div>
               <div className="grow" />
               <button onClick={() => setImporting(true)}>Import…</button>
               <button onClick={() => void newGroup()}>+ New group</button>
-              <button className="primary" onClick={() => navigate({ name: 'builder', game: gameId, deckId: null })}>+ New deck</button>
+              <button
+                className="primary"
+                onClick={() => navigate({ name: 'builder', game: gameId, deckId: null })}
+              >
+                + New deck
+              </button>
             </div>
             {groups.length === 0 ? (
               <DeckGrid decks={decks} gameId={gameId} index={index} />
             ) : (
               <>
                 {groups.map((g) => (
-                  <div key={g.id} className={`group-panel ${over === g.id ? 'over' : ''}`} {...target(g.id)}>
+                  <div
+                    key={g.id}
+                    className={`group-panel ${over === g.id ? 'over' : ''}`}
+                    {...target(g.id)}
+                  >
                     <div className="group-head">
                       <h2>{g.name}</h2>
-                      <span className="muted">{decks.filter((d) => d.groupId === g.id).length} decks</span>
+                      <span className="muted">
+                        {decks.filter((d) => d.groupId === g.id).length} decks
+                      </span>
                       <div className="grow" />
-                      <button className="ghost" onClick={async () => { const n = await dialogs.prompt({ title: 'Rename group', label: 'Group name', defaultValue: g.name, confirmLabel: 'Rename' }); if (n) renameGroup(g.id, n); }}>Rename</button>
-                      <button className="ghost danger" onClick={async () => { if (await dialogs.confirm({ title: 'Delete group', message: `Delete group "${g.name}"? Its decks are kept and become ungrouped.`, confirmLabel: 'Delete', danger: true })) deleteGroup(g.id); }}>Delete</button>
+                      <button
+                        className="ghost"
+                        onClick={async () => {
+                          const n = await dialogs.prompt({
+                            title: 'Rename group',
+                            label: 'Group name',
+                            defaultValue: g.name,
+                            confirmLabel: 'Rename',
+                          });
+                          if (n) renameGroup(g.id, n);
+                        }}
+                      >
+                        Rename
+                      </button>
+                      <button
+                        className="ghost danger"
+                        onClick={async () => {
+                          if (
+                            await dialogs.confirm({
+                              title: 'Delete group',
+                              message: `Delete group "${g.name}"? Its decks are kept and become ungrouped.`,
+                              confirmLabel: 'Delete',
+                              danger: true,
+                            })
+                          )
+                            deleteGroup(g.id);
+                        }}
+                      >
+                        Delete
+                      </button>
                     </div>
-                    <DeckGrid decks={decks.filter((d) => d.groupId === g.id)} gameId={gameId} index={index} />
+                    <DeckGrid
+                      decks={decks.filter((d) => d.groupId === g.id)}
+                      gameId={gameId}
+                      index={index}
+                    />
                   </div>
                 ))}
-                <div className={`group-panel ${over === '__none' ? 'over' : ''}`} style={{ borderLeftColor: 'var(--muted)' }} {...target(null)}>
-                  <div className="group-head"><h2>Ungrouped</h2></div>
+                <div
+                  className={`group-panel ${over === '__none' ? 'over' : ''}`}
+                  style={{ borderLeftColor: 'var(--muted)' }}
+                  {...target(null)}
+                >
+                  <div className="group-head">
+                    <h2>Ungrouped</h2>
+                  </div>
                   <DeckGrid decks={decks.filter((d) => !d.groupId)} gameId={gameId} index={index} />
                 </div>
               </>
             )}
-            {importing && <ImportDialog game={game} index={index} onClose={() => setImporting(false)} onImport={(r, n) => void onImport(r, n)} />}
+            {importing && (
+              <ImportDialog
+                game={game}
+                index={index}
+                onClose={() => setImporting(false)}
+                onImport={(r, n) => void onImport(r, n)}
+              />
+            )}
           </div>
         );
       }}

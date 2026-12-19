@@ -8,13 +8,17 @@ export function Home() {
       <div className="content">
         <div className="page">
           <h1 style={{ marginBottom: 6 }}>AlmanaTCG</h1>
-          <p className="muted" style={{ marginBottom: 24 }}>Choose a game to build decks, track your collection and plan purchases.</p>
+          <p className="muted" style={{ marginBottom: 24 }}>
+            Choose a game to build decks, track your collection and plan purchases.
+          </p>
           <div className="tiles">
             {games.map((g) => (
               <div
                 key={g.id}
                 className={`game-tile ${g.available ? '' : 'disabled'}`}
-                style={{ backgroundImage: `linear-gradient(to top, #000c 0%, #0000 55%), url(${g.image})` }}
+                style={{
+                  backgroundImage: `linear-gradient(to top, #000c 0%, #0000 55%), url(${g.image})`,
+                }}
                 onClick={() => g.available && navigate({ name: 'hub', game: g.id })}
               >
                 {!g.available && <span className="soon">Coming soon</span>}

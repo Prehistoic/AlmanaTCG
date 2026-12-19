@@ -23,12 +23,22 @@ export function useGameCards(gameId: string): CardsState {
   useEffect(() => {
     void loadCards(gameId);
   }, [gameId, loadCards]);
-  return state ?? { status: 'idle', cards: [], index: { byId: new Map(), byName: new Map(), byPasscode: new Map() } };
+  return (
+    state ?? {
+      status: 'idle',
+      cards: [],
+      index: { byId: new Map(), byName: new Map(), byPasscode: new Map() },
+    }
+  );
 }
 
 const TABS: { label: string; make: (g: string) => Route; name: Route['name'] }[] = [
   { label: 'Decks', make: (g) => ({ name: 'decks', game: g }), name: 'decks' },
-  { label: 'Deck builder', make: (g) => ({ name: 'builder', game: g, deckId: null }), name: 'builder' },
+  {
+    label: 'Deck builder',
+    make: (g) => ({ name: 'builder', game: g, deckId: null }),
+    name: 'builder',
+  },
   { label: 'Collection', make: (g) => ({ name: 'collection', game: g }), name: 'collection' },
   { label: 'Buy list', make: (g) => ({ name: 'buylist', game: g }), name: 'buylist' },
 ];
@@ -56,21 +66,35 @@ export function GameShell({
   return (
     <div className="app">
       <div className="topbar">
-        <span className="brand" onClick={() => navigate({ name: 'home' })}>Home</span>
+        <span className="brand" onClick={() => navigate({ name: 'home' })}>
+          Home
+        </span>
         <span className="muted">›</span>
-        <b style={{ cursor: 'pointer' }} onClick={() => navigate({ name: 'hub', game: gameId })}>{game.name}</b>
+        <b style={{ cursor: 'pointer' }} onClick={() => navigate({ name: 'hub', game: gameId })}>
+          {game.name}
+        </b>
         <div className="tabs">
           {TABS.map((t) => (
-            <button key={t.label} className={`tab ${active === t.name ? 'active' : ''}`} onClick={() => navigate(t.make(gameId))}>
+            <button
+              key={t.label}
+              className={`tab ${active === t.name ? 'active' : ''}`}
+              onClick={() => navigate(t.make(gameId))}
+            >
               {t.label}
             </button>
           ))}
         </div>
         <div className="grow" />
         <span className="muted">
-          {busy ? 'Syncing card database…' : cards.syncedAt ? `Cards: ${cards.cards.length} · ${new Date(cards.syncedAt).toLocaleDateString()}` : ''}
+          {busy
+            ? 'Syncing card database…'
+            : cards.syncedAt
+              ? `Cards: ${cards.cards.length} · ${new Date(cards.syncedAt).toLocaleDateString()}`
+              : ''}
         </span>
-        <button disabled={busy} onClick={() => void syncCards(gameId)}>Update cards</button>
+        <button disabled={busy} onClick={() => void syncCards(gameId)}>
+          Update cards
+        </button>
       </div>
       <div className="content">
         {blocked ? (
@@ -78,13 +102,20 @@ export function GameShell({
             {busy ? (
               <>
                 <h2>Downloading card database…</h2>
-                <p className="muted">One-time download (about 20 MB). It is cached locally afterwards.</p>
+                <p className="muted">
+                  One-time download (about 20 MB). It is cached locally afterwards.
+                </p>
               </>
             ) : (
               <>
                 <h2>Card database unavailable</h2>
                 {cards.error && <p className="error">{cards.error}</p>}
-                <button className="primary" onClick={() => void (cards.status === 'error' ? loadCards(gameId) : syncCards(gameId))}>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    void (cards.status === 'error' ? loadCards(gameId) : syncCards(gameId))
+                  }
+                >
                   Retry
                 </button>
               </>

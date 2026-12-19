@@ -88,10 +88,13 @@ export const useStore = create<AppStore>((set, get) => ({
     if (current && current.status !== 'idle' && current.status !== 'error') return;
     set((s) => ({ cards: { ...s.cards, [game]: { ...emptyCards(), status: 'loading' } } }));
     try {
-      const stored = await getKV().get<{ cards: Card[]; syncedAt: number; version?: string }>(cardsKey(game));
+      const stored = await getKV().get<{ cards: Card[]; syncedAt: number; version?: string }>(
+        cardsKey(game),
+      );
       if (stored) {
         const enrich = getGame(game).enrich;
-        if (enrich && stored.cards.length && !Array.isArray(stored.cards[0].subtypes)) stored.cards = stored.cards.map(enrich);
+        if (enrich && stored.cards.length && !Array.isArray(stored.cards[0].subtypes))
+          stored.cards = stored.cards.map(enrich);
         set((s) => ({
           cards: {
             ...s.cards,
@@ -120,18 +123,30 @@ export const useStore = create<AppStore>((set, get) => ({
     const source = getGame(game).syncCards;
     if (!source) return;
     const previous = get().cards[game] ?? emptyCards();
-    set((s) => ({ cards: { ...s.cards, [game]: { ...previous, status: 'syncing', error: undefined } } }));
+    set((s) => ({
+      cards: { ...s.cards, [game]: { ...previous, status: 'syncing', error: undefined } },
+    }));
     try {
       const { cards, version } = await source();
       const syncedAt = Date.now();
       await getKV().set(cardsKey(game), { cards, syncedAt, version });
       lastChecked.set(game, Date.now());
       set((s) => ({
-        cards: { ...s.cards, [game]: { status: 'ready', cards, index: buildIndex(cards), syncedAt, version } },
+        cards: {
+          ...s.cards,
+          [game]: { status: 'ready', cards, index: buildIndex(cards), syncedAt, version },
+        },
       }));
     } catch (e) {
       set((s) => ({
-        cards: { ...s.cards, [game]: { ...previous, status: previous.cards.length ? 'ready' : 'error', error: String(e) } },
+        cards: {
+          ...s.cards,
+          [game]: {
+            ...previous,
+            status: previous.cards.length ? 'ready' : 'error',
+            error: String(e),
+          },
+        },
       }));
     }
   },
@@ -166,7 +181,10 @@ export const useStore = create<AppStore>((set, get) => ({
     get().update((d) => {
       const saved = { ...deck, updatedAt: Date.now() };
       const exists = d.decks.some((x) => x.id === deck.id);
-      return { ...d, decks: exists ? d.decks.map((x) => (x.id === deck.id ? saved : x)) : [...d.decks, saved] };
+      return {
+        ...d,
+        decks: exists ? d.decks.map((x) => (x.id === deck.id ? saved : x)) : [...d.decks, saved],
+      };
     });
   },
 
@@ -175,7 +193,10 @@ export const useStore = create<AppStore>((set, get) => ({
       ...d,
       decks: d.decks.filter((x) => x.id !== id),
       scenarios: Object.fromEntries(
-        Object.entries(d.scenarios).map(([g, s]) => [g, { ...s, disabledDeckIds: s.disabledDeckIds.filter((x) => x !== id) }]),
+        Object.entries(d.scenarios).map(([g, s]) => [
+          g,
+          { ...s, disabledDeckIds: s.disabledDeckIds.filter((x) => x !== id) },
+        ]),
       ),
     }));
   },
@@ -187,7 +208,10 @@ export const useStore = create<AppStore>((set, get) => ({
   },
 
   renameGroup(id, name) {
-    get().update((d) => ({ ...d, groups: d.groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+    get().update((d) => ({
+      ...d,
+      groups: d.groups.map((g) => (g.id === id ? { ...g, name } : g)),
+    }));
   },
 
   deleteGroup(id) {
@@ -220,7 +244,10 @@ export const useStore = create<AppStore>((set, get) => ({
   setScenario(game, patch) {
     get().update((d) => ({
       ...d,
-      scenarios: { ...d.scenarios, [game]: { ...(d.scenarios[game] ?? defaultScenario()), ...patch } },
+      scenarios: {
+        ...d.scenarios,
+        [game]: { ...(d.scenarios[game] ?? defaultScenario()), ...patch },
+      },
     }));
   },
 

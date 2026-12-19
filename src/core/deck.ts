@@ -34,9 +34,7 @@ export function validateDeck(
   for (const section of Object.values(deck)) {
     for (const [id, q] of Object.entries(section)) totals.set(id, (totals.get(id) ?? 0) + q);
   }
-  const overLimit = [...totals]
-    .filter(([, q]) => q > copyLimit)
-    .map(([id]) => id);
+  const overLimit = [...totals].filter(([, q]) => q > copyLimit).map(([id]) => id);
   return {
     counts,
     sectionIssues,

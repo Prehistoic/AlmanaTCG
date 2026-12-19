@@ -4,7 +4,12 @@ import type { CardIndex, GameModule, ImportResult } from '../games/types';
 import { Modal } from './dialog';
 
 /** Compact import dialog: paste a deck list or load a file (also accepts a dropped file). */
-export function ImportDialog({ game, index, onClose, onImport }: {
+export function ImportDialog({
+  game,
+  index,
+  onClose,
+  onImport,
+}: {
   game: GameModule;
   index: CardIndex;
   onClose(): void;
@@ -35,25 +40,49 @@ export function ImportDialog({ game, index, onClose, onImport }: {
     <Modal title="Import deck" onClose={onClose} width={460}>
       <div
         className={`drop-zone ${over ? 'over' : ''}`}
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) void loadFile(f); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const f = e.dataTransfer.files[0];
+          if (f) void loadFile(f);
+        }}
       >
         <textarea
           rows={7}
           placeholder="Paste a deck list here, or drop a .ydk / .txt file"
           value={text}
-          onChange={(e) => { setText(e.target.value); setFilename(undefined); setError(''); }}
+          onChange={(e) => {
+            setText(e.target.value);
+            setFilename(undefined);
+            setError('');
+          }}
         />
       </div>
       {filename && <span className="hint">Loaded {filename}</span>}
       {error && <span className="error">{error}</span>}
       <div className="modal-actions">
         <button onClick={() => fileRef.current?.click()}>Open file…</button>
-        <input ref={fileRef} type="file" accept=".ydk,.txt" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadFile(f); e.target.value = ''; }} />
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".ydk,.txt"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void loadFile(f);
+            e.target.value = '';
+          }}
+        />
         <div className="grow" />
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!text.trim()} onClick={submit}>Import</button>
+        <button className="primary" disabled={!text.trim()} onClick={submit}>
+          Import
+        </button>
       </div>
     </Modal>
   );

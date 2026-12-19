@@ -14,8 +14,15 @@ const PAGE = 120;
 const CATEGORY_ORDER = ['Monster', 'Spell', 'Trap'];
 
 function CardTile(props: {
-  card: Card; qty: number; limit: number; selected?: boolean;
-  onAdd(): void; onRemove(): void; onHover(): void; onDragStart?(e: React.DragEvent): void; onShiftAdd?(): void;
+  card: Card;
+  qty: number;
+  limit: number;
+  selected?: boolean;
+  onAdd(): void;
+  onRemove(): void;
+  onHover(): void;
+  onDragStart?(e: React.DragEvent): void;
+  onShiftAdd?(): void;
 }) {
   const { card, qty, selected } = props;
   return (
@@ -27,7 +34,10 @@ function CardTile(props: {
       onDragStart={props.onDragStart}
       onMouseEnter={props.onHover}
       onClick={(e) => (e.shiftKey && props.onShiftAdd ? props.onShiftAdd() : props.onAdd())}
-      onContextMenu={(e) => { e.preventDefault(); props.onRemove(); }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        props.onRemove();
+      }}
     >
       <img src={card.imageUrl} alt={card.name} loading="lazy" />
       {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
@@ -43,7 +53,15 @@ export function DeckBuilder({ gameId, deckId }: { gameId: string; deckId: string
   );
 }
 
-function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: string | null; cardsState: CardsState }) {
+function Builder({
+  gameId,
+  deckId,
+  cardsState,
+}: {
+  gameId: string;
+  deckId: string | null;
+  cardsState: CardsState;
+}) {
   const game = getGame(gameId);
   const { cards, index } = cardsState;
   const stored = useStore((s) => s.data.decks.find((d) => d.id === deckId));
@@ -56,7 +74,9 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const [id] = useState(() => stored?.id ?? newId());
   const [name, setName] = useState(stored?.name ?? '');
   const [groupId, setGroupId] = useState<string | null>(stored?.groupId ?? null);
-  const [sections, setSections] = useState<DeckSections>(() => structuredClone(stored?.sections ?? {}));
+  const [sections, setSections] = useState<DeckSections>(() =>
+    structuredClone(stored?.sections ?? {}),
+  );
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -69,25 +89,50 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const gridRef = useRef<HTMLDivElement>(null);
   const [importing, setImporting] = useState(false);
   const searching = q.trim() !== '' || Object.values(filters).some((v) => v.trim() !== '');
-  const results = useMemo(() => (searching ? searchCards(cards, q, true, filters) : []), [cards, q, filters, searching]);
-  const subtypes = useMemo(() => (filters.category ? subtypeOptions(cards, filters.category) : []), [cards, filters.category]);
-  const options = useMemo(() => filterOptions(cards, game.filters.map((f) => f.key)), [cards, game]);
+  const results = useMemo(
+    () => (searching ? searchCards(cards, q, true, filters) : []),
+    [cards, q, filters, searching],
+  );
+  const subtypes = useMemo(
+    () => (filters.category ? subtypeOptions(cards, filters.category) : []),
+    [cards, filters.category],
+  );
+  const options = useMemo(
+    () =>
+      filterOptions(
+        cards,
+        game.filters.map((f) => f.key),
+      ),
+    [cards, game],
+  );
   const report = validateDeck(sections, game.sections, game.copyLimit);
   const visible = results.slice(0, shown);
 
-  const edit = (next: DeckSections) => { setSections(next); setDirty(true); };
+  const edit = (next: DeckSections) => {
+    setSections(next);
+    setDirty(true);
+  };
 
   const add = (card: Card, section = card.section) => {
     const def = game.sections.find((s) => s.id === section);
     if (!def) return;
-    if (copiesOf(sections, card.id) >= game.copyLimit) return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
-    if (sectionCount(sections, section) >= def.max) return setMsg(`${def.label} is full (${def.max})`);
+    if (copiesOf(sections, card.id) >= game.copyLimit)
+      return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
+    if (sectionCount(sections, section) >= def.max)
+      return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
-    edit({ ...sections, [section]: { ...sections[section], [card.id]: (sections[section]?.[card.id] ?? 0) + 1 } });
+    edit({
+      ...sections,
+      [section]: { ...sections[section], [card.id]: (sections[section]?.[card.id] ?? 0) + 1 },
+    });
   };
 
   const remove = (card: Card, section?: string) => {
-    const from = section ?? [card.section, ...game.sections.map((s) => s.id)].find((s) => (sections[s]?.[card.id] ?? 0) > 0);
+    const from =
+      section ??
+      [card.section, ...game.sections.map((s) => s.id)].find(
+        (s) => (sections[s]?.[card.id] ?? 0) > 0,
+      );
     if (!from) return;
     const next = { ...sections[from] };
     if ((next[card.id] ?? 0) <= 1) delete next[card.id];
@@ -97,7 +142,14 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   };
 
   const save = () => {
-    saveDeck({ id, game: gameId, name: name.trim() || 'New deck', groupId, sections, updatedAt: Date.now() });
+    saveDeck({
+      id,
+      game: gameId,
+      name: name.trim() || 'New deck',
+      groupId,
+      sections,
+      updatedAt: Date.now(),
+    });
     setDirty(false);
     setMsg('Saved');
   };
@@ -105,7 +157,12 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const close = () => {
     if (!dirty) return navigate({ name: 'decks', game: gameId });
     void dialogs
-      .confirm({ title: 'Unsaved changes', message: 'This deck has changes that were not saved. Leave without saving?', confirmLabel: 'Discard changes', danger: true })
+      .confirm({
+        title: 'Unsaved changes',
+        message: 'This deck has changes that were not saved. Leave without saving?',
+        confirmLabel: 'Discard changes',
+        danger: true,
+      })
       .then((ok) => ok && navigate({ name: 'decks', game: gameId }));
   };
 
@@ -119,30 +176,53 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
       const k = keyState.current;
       if (document.querySelector('.modal-overlay')) return;
       const el = e.target as HTMLElement;
-      const typing = el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement;
+      const typing =
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement;
       const inSearch = el === searchRef.current;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); k.save(); return; }
-      if (e.key === '/' && !typing) { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        k.save();
+        return;
+      }
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
       if (typing && !inSearch) return;
-      const cols = gridRef.current ? getComputedStyle(gridRef.current).gridTemplateColumns.split(' ').length : 1;
-      const move = (d: number) => { e.preventDefault(); setCursor((c) => Math.max(0, Math.min(k.visible.length - 1, (c ?? -1) + d))); };
+      const cols = gridRef.current
+        ? getComputedStyle(gridRef.current).gridTemplateColumns.split(' ').length
+        : 1;
+      const move = (d: number) => {
+        e.preventDefault();
+        setCursor((c) => Math.max(0, Math.min(k.visible.length - 1, (c ?? -1) + d)));
+      };
       const current = k.visible[k.cursor ?? 0];
       if (e.key === 'ArrowDown') move(cols);
       else if (e.key === 'ArrowUp') move(-cols);
       else if (!inSearch && e.key === 'ArrowRight') move(1);
       else if (!inSearch && e.key === 'ArrowLeft') move(-1);
-      else if (e.key === 'Enter' && current && (inSearch || el === document.body)) { e.preventDefault(); k.add(current); }
-      else if (!typing && (e.key === '+' || e.key === '=') && k.cursor !== null && current) k.add(current);
-      else if (!typing && (e.key === '-' || e.key === '_') && k.cursor !== null && current) k.remove(current);
+      else if (e.key === 'Enter' && current && (inSearch || el === document.body)) {
+        e.preventDefault();
+        k.add(current);
+      } else if (!typing && (e.key === '+' || e.key === '=') && k.cursor !== null && current)
+        k.add(current);
+      else if (!typing && (e.key === '-' || e.key === '_') && k.cursor !== null && current)
+        k.remove(current);
       else if (e.key === 'Escape' && inSearch) searchRef.current?.blur();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-    useEffect(() => {
+  useEffect(() => {
     if (cursor === null) return;
-    gridRef.current?.querySelector<HTMLElement>(`[data-index="${cursor}"]`)?.scrollIntoView({ block: 'nearest' });
+    gridRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${cursor}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
 
   const ownedTotal = (c: Card) => Object.values(owned?.[c.id] ?? {}).reduce((n, v) => n + v, 0);
@@ -150,17 +230,30 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
     Object.keys(sections[sid] ?? {})
       .map((cid) => index.byId.get(cid))
       .filter((c): c is Card => !!c)
-      .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.name.localeCompare(b.name));
+      .sort(
+        (a, b) =>
+          CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
+          a.name.localeCompare(b.name),
+      );
 
   const onImport = async (result: ImportResult, suggestedName?: string) => {
     setImporting(false);
     if (Object.keys(sections).length) {
-      const ok = await dialogs.confirm({ title: 'Replace deck contents', message: 'The imported deck replaces the cards currently in this deck.', confirmLabel: 'Replace', danger: true });
+      const ok = await dialogs.confirm({
+        title: 'Replace deck contents',
+        message: 'The imported deck replaces the cards currently in this deck.',
+        confirmLabel: 'Replace',
+        danger: true,
+      });
       if (!ok) return;
     }
     edit(result.sections);
     if (!name.trim() && suggestedName) setName(suggestedName);
-    setMsg(result.unknown.length ? `Imported; ${result.unknown.length} unknown entries skipped` : 'Imported');
+    setMsg(
+      result.unknown.length
+        ? `Imported; ${result.unknown.length} unknown entries skipped`
+        : 'Imported',
+    );
   };
 
   const dropOn = (e: React.DragEvent, section: string) => {
@@ -178,7 +271,16 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
       <div className="col">
         <div className="box">
           <div className="row">
-            <input className="grow" value={name} placeholder="New deck" aria-label="Deck name" onChange={(e) => { setName(e.target.value); setDirty(true); }} />
+            <input
+              className="grow"
+              value={name}
+              placeholder="New deck"
+              aria-label="Deck name"
+              onChange={(e) => {
+                setName(e.target.value);
+                setDirty(true);
+              }}
+            />
             <select
               value={groupId ?? ''}
               aria-label="Group"
@@ -186,7 +288,10 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                 const value = e.target.value;
                 if (value === '__new') {
                   void dialogs.prompt({ title: 'New group', label: 'Group name' }).then((n) => {
-                    if (n) { setGroupId(addGroup(gameId, n)); setDirty(true); }
+                    if (n) {
+                      setGroupId(addGroup(gameId, n));
+                      setDirty(true);
+                    }
                   });
                   return;
                 }
@@ -195,17 +300,36 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
               }}
             >
               <option value="">No group</option>
-              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
               <option value="__new">+ New group…</option>
             </select>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="primary" onClick={save} disabled={!dirty}>{dirty ? 'Save (Ctrl+S)' : 'Saved'}</button>
+            <button className="primary" onClick={save} disabled={!dirty}>
+              {dirty ? 'Save (Ctrl+S)' : 'Saved'}
+            </button>
             <button onClick={() => setImporting(true)}>Import…</button>
             <Dropdown label="Export ▾">
-              {(closeMenu) => game.formats.map((f) => (
-                <button key={f.id} onClick={() => { closeMenu(); download(`${name.trim() || 'deck'}.${f.extension}`, f.export(sections, index)); }}>{f.label}</button>
-              ))}
+              {(closeMenu) =>
+                game.formats.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => {
+                      closeMenu();
+                      download(
+                        `${name.trim() || 'deck'}.${f.extension}`,
+                        f.export(sections, index),
+                      );
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))
+              }
             </Dropdown>
             <div className="grow" />
             <span className="msg">{msg}</span>
@@ -217,16 +341,36 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
             const issue = report.sectionIssues[s.id];
             const list = sortedSection(s.id);
             return (
-              <div key={s.id} className={`drop sec-${s.id} ${dropOver === s.id ? 'over' : ''}`}
-                onDragOver={(e) => { e.preventDefault(); setDropOver(s.id); }} onDragLeave={() => setDropOver(null)} onDrop={(e) => dropOn(e, s.id)}>
+              <div
+                key={s.id}
+                className={`drop sec-${s.id} ${dropOver === s.id ? 'over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDropOver(s.id);
+                }}
+                onDragLeave={() => setDropOver(null)}
+                onDrop={(e) => dropOn(e, s.id)}
+              >
                 <div className="section-head">
-                  <span>{s.label} <span className="muted">{report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}</span></span>
+                  <span>
+                    {s.label}{' '}
+                    <span className="muted">
+                      {report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}
+                    </span>
+                  </span>
                   {issue && <span className="badge-bad">{issue}</span>}
                 </div>
                 <div className="cards deck-cards">
                   {list.map((c) => (
-                    <CardTile key={c.id} card={c} qty={sections[s.id][c.id]} limit={game.copyLimit}
-                      onAdd={() => add(c, s.id)} onRemove={() => remove(c, s.id)} onHover={() => setPreview(c)} />
+                    <CardTile
+                      key={c.id}
+                      card={c}
+                      qty={sections[s.id][c.id]}
+                      limit={game.copyLimit}
+                      onAdd={() => add(c, s.id)}
+                      onRemove={() => remove(c, s.id)}
+                      onHover={() => setPreview(c)}
+                    />
                   ))}
                   {list.length === 0 && <span className="hint">Click or drag cards here</span>}
                 </div>
@@ -243,31 +387,73 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
       <div className="col">
         <div className="box filter-box">
           <div className="filters">
-            <input ref={searchRef} className="wide" placeholder="Search cards…" value={q} onChange={(e) => { setQ(e.target.value); setCursor(null); setShown(PAGE); }} />
+            <input
+              ref={searchRef}
+              className="wide"
+              placeholder="Search cards…"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setCursor(null);
+                setShown(PAGE);
+              }}
+            />
             {game.filters.map((f, i) => {
               const gated = i > 0 && !filters[game.filters[0].key];
               const change = (value: string) => {
-                setFilters(i === 0 ? { [f.key]: value } : { ...filters, [f.key]: value, });
+                setFilters(i === 0 ? { [f.key]: value } : { ...filters, [f.key]: value });
                 setCursor(null);
                 setShown(PAGE);
               };
-              const field = f.kind === 'text' ? (
-                <input aria-label={f.label} placeholder="any" disabled={gated} value={filters[f.key] ?? ''} onChange={(e) => change(e.target.value)} />
-              ) : (
-                <select aria-label={f.label} value={filters[f.key] ?? ''} disabled={gated} onChange={(e) => change(e.target.value)}>
-                  <option value="">(All)</option>
-                  {(options[f.key] ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              );
+              const field =
+                f.kind === 'text' ? (
+                  <input
+                    aria-label={f.label}
+                    placeholder="any"
+                    disabled={gated}
+                    value={filters[f.key] ?? ''}
+                    onChange={(e) => change(e.target.value)}
+                  />
+                ) : (
+                  <select
+                    aria-label={f.label}
+                    value={filters[f.key] ?? ''}
+                    disabled={gated}
+                    onChange={(e) => change(e.target.value)}
+                  >
+                    <option value="">(All)</option>
+                    {(options[f.key] ?? []).map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                );
               return (
                 <Fragment key={f.key}>
-                  <label className={`field ${i === 0 ? 'span3' : 'span2'}`}><span>{f.label}</span>{field}</label>
+                  <label className={`field ${i === 0 ? 'span3' : 'span2'}`}>
+                    <span>{f.label}</span>
+                    {field}
+                  </label>
                   {i === 0 && (
-                    <label className="field span3"><span>Subcategory</span>
-                      <select aria-label="Subcategory" value={filters.subtype ?? ''} disabled={!filters.category}
-                        onChange={(e) => { setFilters({ ...filters, subtype: e.target.value }); setCursor(null); setShown(PAGE); }}>
+                    <label className="field span3">
+                      <span>Subcategory</span>
+                      <select
+                        aria-label="Subcategory"
+                        value={filters.subtype ?? ''}
+                        disabled={!filters.category}
+                        onChange={(e) => {
+                          setFilters({ ...filters, subtype: e.target.value });
+                          setCursor(null);
+                          setShown(PAGE);
+                        }}
+                      >
                         <option value="">(All)</option>
-                        {subtypes.map((o) => <option key={o} value={o}>{o}</option>)}
+                        {subtypes.map((o) => (
+                          <option key={o} value={o}>
+                            {o}
+                          </option>
+                        ))}
                       </select>
                     </label>
                   )}
@@ -276,8 +462,26 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
             })}
           </div>
           <div className="filter-actions">
-            <button className="primary" onClick={() => { setCursor(null); setShown(PAGE); if (!q) searchRef.current?.focus(); }}>Search</button>
-            <button onClick={() => { setQ(''); setFilters({}); setCursor(null); setShown(PAGE); }}>Reset</button>
+            <button
+              className="primary"
+              onClick={() => {
+                setCursor(null);
+                setShown(PAGE);
+                if (!q) searchRef.current?.focus();
+              }}
+            >
+              Search
+            </button>
+            <button
+              onClick={() => {
+                setQ('');
+                setFilters({});
+                setCursor(null);
+                setShown(PAGE);
+              }}
+            >
+              Reset
+            </button>
           </div>
         </div>
         <div className="box scroll grow">
@@ -287,15 +491,30 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
           <div className="cards" ref={gridRef}>
             {visible.map((c, i) => (
               <div key={c.id} data-index={i}>
-                <CardTile card={c} qty={copiesOf(sections, c.id)} limit={game.copyLimit} selected={i === cursor}
-                  onAdd={() => add(c)} onRemove={() => add(c)}
-                  onShiftAdd={() => add(c, game.sections.find((s) => s.id === 'side') ? 'side' : c.section)}
-                  onHover={() => setPreview(c)} onDragStart={(e) => e.dataTransfer.setData('text/card', c.id)} />
+                <CardTile
+                  card={c}
+                  qty={copiesOf(sections, c.id)}
+                  limit={game.copyLimit}
+                  selected={i === cursor}
+                  onAdd={() => add(c)}
+                  onRemove={() => add(c)}
+                  onShiftAdd={() =>
+                    add(c, game.sections.find((s) => s.id === 'side') ? 'side' : c.section)
+                  }
+                  onHover={() => setPreview(c)}
+                  onDragStart={(e) => e.dataTransfer.setData('text/card', c.id)}
+                />
               </div>
             ))}
           </div>
-          {results.length > shown && <button style={{ marginTop: 10 }} onClick={() => setShown(shown + PAGE)}>Show more</button>}
-          {!searching && <p className="muted">Type a name or card text, or pick a filter, to see cards.</p>}
+          {results.length > shown && (
+            <button style={{ marginTop: 10 }} onClick={() => setShown(shown + PAGE)}>
+              Show more
+            </button>
+          )}
+          {!searching && (
+            <p className="muted">Type a name or card text, or pick a filter, to see cards.</p>
+          )}
           {searching && results.length === 0 && <p className="muted">No card matches.</p>}
         </div>
         <div className="box preview">
@@ -305,17 +524,32 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
               <div>
                 <b>{preview.name}</b> <span className="muted">· {preview.typeLine}</span>
                 <div className="row" style={{ margin: '4px 0' }}>
-                  <span>Owned: <b>{ownedTotal(preview)}</b></span>
-                  <span>Target: <RarityBadge game={game} code={target} /></span>
+                  <span>
+                    Owned: <b>{ownedTotal(preview)}</b>
+                  </span>
+                  <span>
+                    Target: <RarityBadge game={game} code={target} />
+                  </span>
                   <span className="muted">Limit {game.copyLimit}</span>
                 </div>
-                <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>{preview.text}</div>
+                <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
+                  {preview.text}
+                </div>
               </div>
             </>
-          ) : <span className="hint">Hover a card to preview it.</span>}
+          ) : (
+            <span className="hint">Hover a card to preview it.</span>
+          )}
         </div>
       </div>
-      {importing && <ImportDialog game={game} index={index} onClose={() => setImporting(false)} onImport={(r, n) => void onImport(r, n)} />}
+      {importing && (
+        <ImportDialog
+          game={game}
+          index={index}
+          onClose={() => setImporting(false)}
+          onImport={(r, n) => void onImport(r, n)}
+        />
+      )}
     </div>
   );
 }

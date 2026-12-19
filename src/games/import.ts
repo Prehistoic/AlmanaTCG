@@ -6,9 +6,17 @@ export function pickFormat(game: GameModule, text: string, filename?: string): D
   const byExt = game.formats.find((f) => f.extension === ext);
   if (byExt) return byExt;
   const looksLikeYdk = /^(#main|#extra|!side)\s*$/im.test(text);
-  return (looksLikeYdk && game.formats.find((f) => f.id === 'ydk')) || game.formats[game.formats.length - 1];
+  return (
+    (looksLikeYdk && game.formats.find((f) => f.id === 'ydk')) ||
+    game.formats[game.formats.length - 1]
+  );
 }
 
-export function parseImport(game: GameModule, index: CardIndex, text: string, filename?: string): ImportResult {
+export function parseImport(
+  game: GameModule,
+  index: CardIndex,
+  text: string,
+  filename?: string,
+): ImportResult {
   return pickFormat(game, text, filename).import(text, index);
 }

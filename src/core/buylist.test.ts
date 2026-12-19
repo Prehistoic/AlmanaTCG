@@ -25,7 +25,12 @@ describe('computeBuyList', () => {
     expect(y).toMatchObject({ missing: 0, belowTarget: 0, target: 'C' });
   });
   it('summarizes and exports csv', () => {
-    expect(summarize(rows)).toEqual({ missingCopies: 1, missingCards: 1, upgradeCopies: 4, upgradeCards: 1 });
+    expect(summarize(rows)).toEqual({
+      missingCopies: 1,
+      missingCards: 1,
+      upgradeCopies: 4,
+      upgradeCards: 1,
+    });
     expect(toCsv(rows).split('\n')[0]).toContain('"Card"');
   });
 });

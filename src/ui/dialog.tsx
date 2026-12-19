@@ -2,7 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 
 /** Generic modal shell: overlay, Escape to cancel, click outside to cancel. */
-export function Modal({ title, onClose, children, width = 420 }: { title: string; onClose(): void; children: ReactNode; width?: number }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  width = 420,
+}: {
+  title: string;
+  onClose(): void;
+  children: ReactNode;
+  width?: number;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -42,7 +52,9 @@ const useDialogs = create<{ current: Request | null; set(r: Request | null): voi
 
 type Opts = Omit<Request, 'kind' | 'resolve'>;
 const open = <T,>(kind: Request['kind'], opts: Opts) =>
-  new Promise<T>((resolve) => useDialogs.getState().set({ ...opts, kind, resolve: resolve as Request['resolve'] }));
+  new Promise<T>((resolve) =>
+    useDialogs.getState().set({ ...opts, kind, resolve: resolve as Request['resolve'] }),
+  );
 
 /** Imperative replacements for window.prompt / confirm / alert, rendered by <DialogHost />. */
 export const dialogs = {
@@ -65,7 +77,8 @@ function DialogBody({ req }: { req: Request }) {
     req.resolve(result);
   };
   const cancelValue = req.kind === 'prompt' ? null : req.kind === 'confirm' ? false : undefined;
-  const ok = () => close(req.kind === 'prompt' ? value.trim() || null : req.kind === 'confirm' ? true : undefined);
+  const ok = () =>
+    close(req.kind === 'prompt' ? value.trim() || null : req.kind === 'confirm' ? true : undefined);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -95,7 +108,8 @@ function DialogBody({ req }: { req: Request }) {
           disabled={req.kind === 'prompt' && !value.trim()}
           onClick={ok}
         >
-          {req.confirmLabel ?? (req.kind === 'alert' ? 'OK' : req.kind === 'prompt' ? 'Create' : 'Confirm')}
+          {req.confirmLabel ??
+            (req.kind === 'alert' ? 'OK' : req.kind === 'prompt' ? 'Create' : 'Confirm')}
         </button>
       </div>
     </Modal>
