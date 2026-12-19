@@ -13,9 +13,10 @@ const matchesActive = (card: Card, active: ActiveFilters): boolean =>
     name === 'subtype' ? card.subtypes.includes(value) : card.attrs[name] === value,
   );
 
-/** True when the card satisfies every non-empty filter (select filters match exactly, subtype by membership). */
-export function matchesFilters(card: Card, filters: Record<string, string>): boolean {
-  return matchesActive(card, activeFilters(filters));
+/** A predicate for the non-empty filters (select filters match exactly, subtype by membership). */
+export function filterMatcher(filters: Record<string, string>): (card: Card) => boolean {
+  const active = activeFilters(filters);
+  return (card) => matchesActive(card, active);
 }
 
 /** True when at least one filter has a value. */

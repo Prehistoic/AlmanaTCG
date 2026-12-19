@@ -6,7 +6,7 @@ export const compareText = (a: string, b: string): number => collator.compare(a,
 /** Sorts cards in place by category order, then by name. */
 export function sortCards<T extends { category: string; name: string }>(
   cards: T[],
-  categoryOrder: readonly string[],
+  categoryOrder: readonly string[] = [],
 ): T[] {
   return cards.sort(
     (a, b) =>

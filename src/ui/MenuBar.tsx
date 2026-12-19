@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { loadState } from '../store/migrate';
 import { useStore } from '../store/store';
-import { dialogs, Modal } from './dialog';
+import { confirmDanger, dialogs, Modal } from './dialog';
 import { download } from './download';
 import { Dropdown } from './Dropdown';
 import { openExternal } from './external';
@@ -19,13 +19,11 @@ export function MenuBar() {
       const parsed: unknown = JSON.parse(await file.text());
       const restored = loadState(parsed);
       if (!restored) throw new Error('This file is not an AlmanaTCG backup.');
-      const ok = await dialogs.confirm({
-        title: 'Restore backup',
-        message:
-          'This replaces all current decks, groups and collection with the content of the backup.',
-        confirmLabel: 'Replace everything',
-        danger: true,
-      });
+      const ok = await confirmDanger(
+        'Restore backup',
+        'This replaces all current decks, groups and collection with the content of the backup.',
+        'Replace everything',
+      );
       if (ok) update(() => restored);
     } catch (e) {
       await dialogs.alert({

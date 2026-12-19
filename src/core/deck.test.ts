@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardTotals, coverCardId, sumQty, validateDeck } from './deck';
+import type { CardIndex, GameModule } from '../games/types';
+import { cardTotals, deckCoverId, sumQty, validateDeck } from './deck';
 
 const sections = [
   { id: 'main', label: 'Main', min: 3, max: 4 },
@@ -33,14 +34,23 @@ describe('quantity helpers', () => {
   });
 });
 
-describe('coverCardId', () => {
-  const deck = { main: { a: 1, b: 2 }, side: { c: 1 } };
+describe('deckCoverId', () => {
+  const card = (id: string, category: string) => ({ id, name: id, category });
+  const index = {
+    byId: new Map([
+      ['b', card('b', 'Spell')],
+      ['a', card('a', 'Monster')],
+      ['c', card('c', 'Monster')],
+    ]),
+  } as unknown as CardIndex;
+  const game = { sections: [{ id: 'main' }], categoryOrder: ['Monster', 'Spell'] } as GameModule;
+  const deck = { main: { b: 1, c: 1, a: 1 }, side: { c: 1 } };
   it('uses the chosen card while it is in the deck', () => {
-    expect(coverCardId(deck, 'c', 'a')).toBe('c');
+    expect(deckCoverId(deck, 'c', game, index)).toBe('c');
   });
-  it('falls back to the given card', () => {
-    expect(coverCardId(deck, undefined, 'a')).toBe('a');
-    expect(coverCardId(deck, 'gone', 'a')).toBe('a');
-    expect(coverCardId({}, undefined, undefined)).toBeUndefined();
+  it('falls back to the first card shown in the main section', () => {
+    expect(deckCoverId(deck, undefined, game, index)).toBe('a');
+    expect(deckCoverId(deck, 'gone', game, index)).toBe('a');
+    expect(deckCoverId({}, undefined, game, index)).toBeUndefined();
   });
 });

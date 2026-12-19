@@ -1,4 +1,5 @@
-import type { DeckSections, SectionDef } from '../games/types';
+import type { CardIndex, DeckSections, GameModule, SectionDef } from '../games/types';
+import { sortCards } from './sort';
 
 export interface DeckReport {
   counts: Record<string, number>;
@@ -20,13 +21,22 @@ export function sectionCount(deck: DeckSections, section: string): number {
   return sumQty(deck[section] ?? {});
 }
 
-/** The card that illustrates a deck: the chosen one while it is in the deck, else `fallback`. */
-export function coverCardId(
+/**
+ * The card that illustrates a deck: the chosen one while it is in the deck, else the first card
+ * shown in the main section.
+ */
+export function deckCoverId(
   deck: DeckSections,
   chosen: string | undefined,
-  fallback: string | undefined,
+  game: GameModule,
+  index: CardIndex,
 ): string | undefined {
-  return chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0) ? chosen : fallback;
+  if (chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0)) return chosen;
+  const main = Object.keys(deck[game.sections[0]?.id ?? ''] ?? {}).flatMap((id) => {
+    const card = index.byId.get(id);
+    return card ? [card] : [];
+  });
+  return sortCards(main, game.categoryOrder)[0]?.id;
 }
 
 /** Copies of each card across all sections of a deck. */

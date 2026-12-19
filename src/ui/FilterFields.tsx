@@ -3,6 +3,11 @@ import { Select } from './Select';
 import { filterOptions, subtypeOptions } from '../games/search';
 import type { Card, GameModule } from '../games/types';
 
+const toSelectOptions = (values: string[]) => [
+  { value: '', label: '(All)' },
+  ...values.map((v) => ({ value: v, label: v })),
+];
+
 /**
  * The game's card filters (the primary one is the category; the others stay disabled until it is chosen),
  * plus a subcategory select. Render inside a `.filters` grid.
@@ -28,8 +33,15 @@ export function FilterFields({
       ),
     [cards, game],
   );
-  const subtypes = useMemo(
-    () => (primaryValue ? subtypeOptions(cards, primaryValue) : []),
+  const selectOptions = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(options).map(([k, values]) => [k, toSelectOptions(values)]),
+      ),
+    [options],
+  );
+  const subtypeSelectOptions = useMemo(
+    () => toSelectOptions(primaryValue ? subtypeOptions(cards, primaryValue) : []),
     [cards, primaryValue],
   );
 
@@ -57,10 +69,7 @@ export function FilterFields({
                   value={filters[f.key] ?? ''}
                   disabled={gated}
                   onChange={change}
-                  options={[
-                    { value: '', label: '(All)' },
-                    ...(options[f.key] ?? []).map((o) => ({ value: o, label: o })),
-                  ]}
+                  options={selectOptions[f.key]}
                 />
               )}
             </div>
@@ -72,10 +81,7 @@ export function FilterFields({
                   value={filters.subtype ?? ''}
                   disabled={!primaryValue}
                   onChange={(value) => onChange({ ...filters, subtype: value })}
-                  options={[
-                    { value: '', label: '(All)' },
-                    ...subtypes.map((o) => ({ value: o, label: o })),
-                  ]}
+                  options={subtypeSelectOptions}
                 />
               </div>
             )}

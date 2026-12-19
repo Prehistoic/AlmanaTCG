@@ -1,7 +1,15 @@
 import { addCopies } from '../import';
 import { externalKey, type CardIndex, type DeckFormat, type DeckSections } from '../types';
 
-const SCHEME = 'passcode';
+export const SCHEME = 'passcode';
+
+/** Each card's first passcode, repeated once per copy. */
+export function sectionPasscodes(deck: DeckSections, section: string, index: CardIndex): number[] {
+  return Object.entries(deck[section] ?? {}).flatMap(([id, qty]) => {
+    const code = index.byId.get(id)?.externalIds?.[SCHEME]?.[0];
+    return code === undefined ? [] : Array<number>(qty).fill(code);
+  });
+}
 
 const MARKERS: Record<string, string> = { '#main': 'main', '#extra': 'extra', '!side': 'side' };
 
@@ -40,11 +48,7 @@ export const ydkFormat: DeckFormat = {
     const lines = ['#created by AlmanaTCG'];
     const emit = (marker: string, section: string) => {
       lines.push(marker);
-      for (const [id, qty] of Object.entries(deck[section] ?? {})) {
-        const code = index.byId.get(id)?.externalIds?.[SCHEME]?.[0];
-        if (code === undefined) continue;
-        for (let i = 0; i < qty; i++) lines.push(String(code));
-      }
+      for (const code of sectionPasscodes(deck, section, index)) lines.push(String(code));
     };
     emit('#main', 'main');
     emit('#extra', 'extra');

@@ -4,6 +4,7 @@ import type { CardIndex, GameModule, ImportResult } from '../games/types';
 import { forGame } from '../store/model';
 import { useStore } from '../store/store';
 import { Modal } from './dialog';
+import { GroupSelect } from './GroupSelect';
 
 export interface ImportChoice {
   name: string;
@@ -36,6 +37,7 @@ export function ImportDialog({
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const formatNames = game.formats.map((f) => f.label.replace(' (copy)', '')).join(', ');
 
   const loadFile = async (file: File) => {
     setText(await file.text());
@@ -47,9 +49,7 @@ export function ImportDialog({
   const submit = () => {
     const result = parseImport(game, index, text, filename);
     if (!Object.keys(result.sections).length) {
-      setError(
-        'No cards could be recognised. Check the format (YDK, YDKE or "3x Card Name" lines).',
-      );
+      setError(`No cards could be recognised. Check the format (${formatNames}).`);
       return;
     }
     onImport(result, { name: name.trim(), groupId });
@@ -73,7 +73,7 @@ export function ImportDialog({
       >
         <textarea
           rows={4}
-          placeholder="Paste a deck list or YDKE link, or drop a file"
+          placeholder="Paste a deck list, or drop a file"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -95,23 +95,16 @@ export function ImportDialog({
           }}
         />
       </label>
-      <label className="field">
+      <div className="field">
         <span>Group</span>
-        <select value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value || null)}>
-          <option value="">No group</option>
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-      </label>
+        <GroupSelect groups={groups} value={groupId} onChange={setGroupId} />
+      </div>
       <div className="modal-actions">
         <button onClick={() => fileRef.current?.click()}>Open file…</button>
         <input
           ref={fileRef}
           type="file"
-          accept=".ydk,.ydke,.txt"
+          accept={game.formats.map((f) => `.${f.extension}`).join(',')}
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];

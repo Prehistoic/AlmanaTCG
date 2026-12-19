@@ -275,7 +275,7 @@ export const useStore = create<AppStore>((set, get) => ({
       ...d,
       scenarios: {
         ...d.scenarios,
-        [game]: { ...(d.scenarios[game] ?? defaultScenario()), ...patch },
+        [game]: { ...selectScenario(d, game), ...patch },
       },
     }));
   },

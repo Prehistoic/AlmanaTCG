@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { sumQty } from '../core/deck';
 import { computeCardStatus } from '../core/rarity';
 import { compareText } from '../core/sort';
@@ -6,7 +6,7 @@ import { getGame } from '../games/registry';
 import { rarityDef, rarityOrder, type Card, type GameModule } from '../games/types';
 import { useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
-import { hasActiveFilters, matchesFilters, searchCards } from '../games/search';
+import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
 
@@ -102,6 +102,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
 
   const [rarity, setRarity] = useState(order[0]);
   const [addQ, setAddQ] = useState('');
+  const query = useDeferredValue(addQ);
   const [text, setText] = useState('');
   const [rarityFilter, setRarityFilter] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -116,8 +117,8 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   }, []);
 
   const addResults = useMemo(
-    () => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, ADD_RESULTS) : []),
-    [cards, addQ],
+    () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
+    [cards, query],
   );
   const addCopy = (card: Card) => {
     const current = owned[card.id]?.[rarity] ?? 0;
@@ -127,6 +128,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const rows = useMemo(() => {
     const t = text.trim().toLowerCase();
     const cardFiltered = hasActiveFilters(filters);
+    const matches = filterMatcher(filters);
     return Object.entries(owned)
       .map(([id, byRarity]) => {
         const card = index.byId.get(id);
@@ -138,7 +140,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
       .filter(
         (r) =>
           (!t || r.id.toLowerCase().includes(t)) &&
-          (!cardFiltered || (r.card !== undefined && matchesFilters(r.card, filters))) &&
+          (!cardFiltered || (r.card !== undefined && matches(r.card))) &&
           (!rarityFilter || (r.byRarity[rarityFilter] ?? 0) > 0) &&
           (!belowOnly || r.below > 0),
       )

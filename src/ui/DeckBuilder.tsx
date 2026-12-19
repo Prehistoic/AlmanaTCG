@@ -7,14 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { cardTotals, coverCardId, sectionCount, sumQty, validateDeck } from '../core/deck';
+import { cardTotals, deckCoverId, sectionCount, sumQty, validateDeck } from '../core/deck';
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections, ImportResult } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
-import { confirmDelete, dialogs } from './dialog';
+import { confirmDanger, confirmDelete, dialogs } from './dialog';
+import { GroupSelect } from './GroupSelect';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
@@ -230,12 +231,7 @@ function Builder({
 
   const clearDeck = async () => {
     if (totals.size === 0) return;
-    const ok = await dialogs.confirm({
-      title: 'Clear deck',
-      message: 'Remove every card from this deck?',
-      confirmLabel: 'Clear',
-      danger: true,
-    });
+    const ok = await confirmDanger('Clear deck', 'Remove every card from this deck?', 'Clear');
     if (!ok) return;
     setSections({});
     setCoverId(undefined);
@@ -293,16 +289,17 @@ function Builder({
         return;
       }
       if (typing && !inSearch) return;
-      const cols = gridRef.current
-        ? getComputedStyle(gridRef.current).gridTemplateColumns.split(' ').length
-        : 1;
+      const columns = () =>
+        gridRef.current
+          ? getComputedStyle(gridRef.current).gridTemplateColumns.split(' ').length
+          : 1;
       const move = (d: number) => {
         e.preventDefault();
         setCursor((c) => Math.max(0, Math.min(k.visible.length - 1, (c ?? -1) + d)));
       };
       const current = k.visible[k.cursor ?? 0];
-      if (e.key === 'ArrowDown') move(cols);
-      else if (e.key === 'ArrowUp') move(-cols);
+      if (e.key === 'ArrowDown') move(columns());
+      else if (e.key === 'ArrowUp') move(-columns());
       else if (!inSearch && e.key === 'ArrowRight') move(1);
       else if (!inSearch && e.key === 'ArrowLeft') move(-1);
       else if (e.key === 'Enter' && current && (inSearch || el === document.body)) {
@@ -327,7 +324,6 @@ function Builder({
 
   const ownedTotal = (c: Card) => sumQty(owned?.[c.id] ?? {});
   const sorted = useMemo(() => {
-    const order = game.categoryOrder ?? [];
     return Object.fromEntries(
       game.sections.map((s) => [
         s.id,
@@ -335,13 +331,15 @@ function Builder({
           Object.keys(sections[s.id] ?? {})
             .map((cid) => index.byId.get(cid))
             .filter((c): c is Card => !!c),
-          order,
+          game.categoryOrder,
         ),
       ]),
     );
   }, [sections, index, game]);
-  // The chosen card, or the first card shown in the main section.
-  const cover = coverCardId(sections, coverId, sorted[game.sections[0]?.id ?? '']?.[0]?.id);
+  const cover = useMemo(
+    () => deckCoverId(sections, coverId, game, index),
+    [sections, coverId, game, index],
+  );
   const actions = useMemo<TileActions>(
     () => ({
       add: (c, s) => keyState.current.add(c, s),
@@ -359,12 +357,11 @@ function Builder({
   const onImport = async (result: ImportResult, choice: ImportChoice) => {
     setImporting(false);
     if (Object.keys(sections).length) {
-      const ok = await dialogs.confirm({
-        title: 'Replace deck contents',
-        message: 'The imported deck replaces the cards currently in this deck.',
-        confirmLabel: 'Replace',
-        danger: true,
-      });
+      const ok = await confirmDanger(
+        'Replace deck contents',
+        'The imported deck replaces the cards currently in this deck.',
+        'Replace',
+      );
       if (!ok) return;
     }
     edit(result.sections);
@@ -402,32 +399,22 @@ function Builder({
                 setDirty(true);
               }}
             />
-            <select
-              value={groupId ?? ''}
-              aria-label="Group"
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === '__new') {
-                  void promptNewGroup(gameId).then((id) => {
-                    if (id) {
-                      setGroupId(id);
-                      setDirty(true);
-                    }
-                  });
-                  return;
-                }
-                setGroupId(value || null);
+            <GroupSelect
+              groups={groups}
+              value={groupId}
+              onChange={(id) => {
+                setGroupId(id);
                 setDirty(true);
               }}
-            >
-              <option value="">No group</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-              <option value="__new">+ New group…</option>
-            </select>
+              onNew={() =>
+                void promptNewGroup(gameId).then((id) => {
+                  if (id) {
+                    setGroupId(id);
+                    setDirty(true);
+                  }
+                })
+              }
+            />
           </div>
           <div className="row toolbar">
             <button className="primary" onClick={save} disabled={!dirty}>

@@ -1,7 +1,7 @@
 import { addCopies } from '../import';
+import { SCHEME, sectionPasscodes } from './ydk';
 import { externalKey, type CardIndex, type DeckFormat, type DeckSections } from '../types';
 
-const SCHEME = 'passcode';
 const PREFIX = 'ydke://';
 /** Order of the three `!`-separated parts of a YDKE link. */
 const PARTS = ['main', 'extra', 'side'] as const;
@@ -55,12 +55,7 @@ export const ydkeFormat: DeckFormat = {
   },
   export(deck: DeckSections, index: CardIndex) {
     const encoded = PARTS.map((section) => {
-      const codes: number[] = [];
-      for (const [id, qty] of Object.entries(deck[section] ?? {})) {
-        const code = index.byId.get(id)?.externalIds?.[SCHEME]?.[0];
-        if (code !== undefined) for (let i = 0; i < qty; i++) codes.push(code);
-      }
-      return encode(codes);
+      return encode(sectionPasscodes(deck, section, index));
     });
     return `${PREFIX}${encoded.join('!')}!`;
   },
