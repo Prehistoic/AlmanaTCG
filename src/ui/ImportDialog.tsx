@@ -1,20 +1,36 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { parseImport } from '../games/import';
 import type { CardIndex, GameModule, ImportResult } from '../games/types';
+import { forGame } from '../store/model';
+import { useStore } from '../store/store';
 import { Modal } from './dialog';
+
+export interface ImportChoice {
+  name: string;
+  groupId: string | null;
+}
 
 /** Compact import dialog: paste a deck list or load a file (also accepts a dropped file). */
 export function ImportDialog({
   game,
   index,
+  defaultName = '',
+  defaultGroupId = null,
   onClose,
   onImport,
 }: {
   game: GameModule;
   index: CardIndex;
+  defaultName?: string;
+  defaultGroupId?: string | null;
   onClose(): void;
-  onImport(result: ImportResult, suggestedName?: string): void;
+  onImport(result: ImportResult, choice: ImportChoice): void;
 }) {
+  const allGroups = useStore((s) => s.data.groups);
+  const groups = useMemo(() => forGame(allGroups, game.id), [allGroups, game.id]);
+  const [name, setName] = useState(defaultName);
+  const [nameEdited, setNameEdited] = useState(false);
+  const [groupId, setGroupId] = useState<string | null>(defaultGroupId);
   const [text, setText] = useState('');
   const [filename, setFilename] = useState<string | undefined>();
   const [error, setError] = useState('');
@@ -24,6 +40,7 @@ export function ImportDialog({
   const loadFile = async (file: File) => {
     setText(await file.text());
     setFilename(file.name);
+    if (!nameEdited) setName(file.name.replace(/\.[^.]+$/, ''));
     setError('');
   };
 
@@ -35,7 +52,7 @@ export function ImportDialog({
       );
       return;
     }
-    onImport(result, filename?.replace(/\.[^.]+$/, ''));
+    onImport(result, { name: name.trim(), groupId });
   };
 
   return (
@@ -67,6 +84,28 @@ export function ImportDialog({
       </div>
       {filename && <span className="hint">Loaded {filename}</span>}
       {error && <span className="error">{error}</span>}
+      <label className="field">
+        <span>Deck name</span>
+        <input
+          value={name}
+          placeholder="Imported deck"
+          onChange={(e) => {
+            setName(e.target.value);
+            setNameEdited(true);
+          }}
+        />
+      </label>
+      <label className="field">
+        <span>Group</span>
+        <select value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value || null)}>
+          <option value="">No group</option>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="modal-actions">
         <button onClick={() => fileRef.current?.click()}>Open file…</button>
         <input

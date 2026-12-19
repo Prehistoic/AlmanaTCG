@@ -8,7 +8,7 @@ import { GameShell } from './common';
 import { confirmDelete, dialogs } from './dialog';
 import { promptNewGroup } from './groups';
 import { Dropdown } from './Dropdown';
-import { ImportDialog } from './ImportDialog';
+import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { download } from './download';
 
 const DeckTile = memo(function DeckTile({
@@ -177,13 +177,13 @@ export function Decks({ gameId }: { gameId: string }) {
     <GameShell gameId={gameId} active="decks">
       {(cards) => {
         const index = cards.index;
-        const onImport = async (result: ImportResult, suggestedName?: string) => {
+        const onImport = async (result: ImportResult, choice: ImportChoice) => {
           setImporting(false);
           saveDeck({
             id: newId(),
             game: gameId,
-            name: suggestedName || 'Imported deck',
-            groupId: null,
+            name: choice.name || 'Imported deck',
+            groupId: choice.groupId,
             sections: result.sections,
             updatedAt: Date.now(),
           });
@@ -282,7 +282,7 @@ export function Decks({ gameId }: { gameId: string }) {
                 game={game}
                 index={index}
                 onClose={() => setImporting(false)}
-                onImport={(r, n) => void onImport(r, n)}
+                onImport={(r, c) => void onImport(r, c)}
               />
             )}
           </div>

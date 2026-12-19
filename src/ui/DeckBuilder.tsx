@@ -17,7 +17,7 @@ import { download } from './download';
 import { dialogs } from './dialog';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
-import { ImportDialog } from './ImportDialog';
+import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { hasActiveFilters, searchCards } from '../games/search';
 import { forGame } from '../store/model';
 import { promptNewGroup } from './groups';
@@ -309,7 +309,7 @@ function Builder({
     [],
   );
 
-  const onImport = async (result: ImportResult, suggestedName?: string) => {
+  const onImport = async (result: ImportResult, choice: ImportChoice) => {
     setImporting(false);
     if (Object.keys(sections).length) {
       const ok = await dialogs.confirm({
@@ -321,7 +321,8 @@ function Builder({
       if (!ok) return;
     }
     edit(result.sections);
-    if (!name.trim() && suggestedName) setName(suggestedName);
+    if (choice.name) setName(choice.name);
+    setGroupId(choice.groupId);
     setMsg(
       result.unknown.length
         ? `Imported; ${result.unknown.length} unknown entries skipped`
@@ -578,8 +579,10 @@ function Builder({
         <ImportDialog
           game={game}
           index={index}
+          defaultName={name}
+          defaultGroupId={groupId}
           onClose={() => setImporting(false)}
-          onImport={(r, n) => void onImport(r, n)}
+          onImport={(r, c) => void onImport(r, c)}
         />
       )}
     </div>
