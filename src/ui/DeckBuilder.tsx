@@ -244,25 +244,6 @@ function Builder({
     setMsg('');
   };
 
-  /** Stores each section in the order it is shown (category, then name). */
-  const sortDeck = () => {
-    edit(
-      Object.fromEntries(
-        Object.entries(sections).map(([sid, cards]) => {
-          const known = sortCards(
-            Object.keys(cards)
-              .map((cid) => index.byId.get(cid))
-              .filter((c): c is Card => !!c),
-            game.categoryOrder ?? [],
-          ).map((c) => c.id);
-          const unknown = Object.keys(cards).filter((cid) => !known.includes(cid));
-          return [sid, Object.fromEntries([...known, ...unknown].map((cid) => [cid, cards[cid]]))];
-        }),
-      ),
-    );
-    setMsg('Sorted');
-  };
-
   const removeDeck = async () => {
     const ok = await confirmDelete(
       'Delete deck',
@@ -478,11 +459,6 @@ function Builder({
               }
             </Dropdown>
             <span className="vsep" />
-            <button onClick={() => void clearDeck()} disabled={totals.size === 0}>
-              Clear
-            </button>
-            <button onClick={sortDeck}>Sort</button>
-            <span className="vsep" />
             <button
               className={pickingCover ? 'primary' : ''}
               disabled={totals.size === 0}
@@ -491,6 +467,9 @@ function Builder({
               {pickingCover ? 'Click a card… (cancel)' : '★ Deck image'}
             </button>
             <span className="vsep" />
+            <button onClick={() => void clearDeck()} disabled={totals.size === 0}>
+              Clear
+            </button>
             <button className="danger-fill" disabled={!saved} onClick={() => void removeDeck()}>
               Delete
             </button>
