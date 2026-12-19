@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# AlmanaTCG
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Desktop app (Tauri + React + TypeScript) to build decks for several trading card games, track the
+cards you own with their rarity, and see what you still need to buy.
 
-Currently, two official plugins are available:
+v1 supports **Yu-Gi-Oh!** (card data from YGOPRODeck, YDK and text-list import/export). Other games
+(Magic, Digimon, Star Wars: Unlimited, Vanguard) appear as "coming soon"; adding one means writing a
+`GameModule` in `src/games/<game>/` and registering it in `src/games/registry.ts`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
+- Game picker, per-game hub, decks organised in user-defined groups (drag decks between groups).
+- Deck builder: deck on the left, filters + results on the right; click/right-click/shift-click,
+  drag-and-drop, keyboard shortcuts (`/` search, arrows, Enter/`+` add, `-` remove, Ctrl+S save).
+- Collection with rarity badges and a target rarity per card (a higher owned rarity satisfies it).
+- Buy list: build all decks, any N at once, or N per group; include/exclude groups and decks;
+  missing copies and copies below target rarity (with tooltip detail); CSV export.
+- Backup/restore of all data as JSON from the home screen.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Development
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+npm install
+npm run tauri dev      # desktop app (data in SQLite)
+npm run dev            # browser only (data in IndexedDB), http://localhost:1420
+npm test               # unit tests
+npm run lint && npm run typecheck
+npm run tauri build    # production bundle
+```
+Linux needs the Tauri system dependencies (webkit2gtk-4.1, gtk3, ...).
+The card database (~20 MB) is downloaded on first use and cached locally; use "Update cards" to refresh.
