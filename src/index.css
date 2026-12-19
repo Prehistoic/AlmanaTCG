@@ -71,8 +71,8 @@ html.desktop, html.desktop body, html.desktop #root { background: transparent; c
 .group-panel.over { outline: 2px dashed var(--accent2); }
 .group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-.deck-tile { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.deck-tile .cover { height: 90px; background-size: cover; background-position: center 20%; background-color: var(--bg); }
+.deck-tile { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
+.deck-tile .cover { height: 90px; border-radius: 11px 11px 0 0; background-size: cover; background-position: center 20%; background-color: var(--bg); }
 .deck-tile .body { padding: 10px 12px; display: grid; gap: 6px; }
 .badge-ok, .badge-bad { font-size: 11px; padding: 1px 8px; border-radius: 99px; }
 .badge-ok { background: #3ecf8e30; color: var(--good); } .badge-bad { background: #ff5d7330; color: var(--bad); }
@@ -84,7 +84,8 @@ html.desktop, html.desktop body, html.desktop #root { background: transparent; c
 .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .scroll { overflow: auto; min-height: 0; }
-.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.filters .span2 { grid-column: span 2; } .filters .span3 { grid-column: span 3; }
 .filters .wide { grid-column: 1 / -1; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
 .ct { position: relative; border-radius: 6px; cursor: pointer; user-select: none; border: 2px solid transparent; background: var(--bg); aspect-ratio: 59/86; }
@@ -94,6 +95,8 @@ html.desktop, html.desktop body, html.desktop #root { background: transparent; c
 .ct .qty.full { background: var(--good); } .ct .qty.bad { background: var(--bad); }
 .ct .ph { padding: 4px; font-size: 11px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-weight: 600; }
+.drop { min-height: 150px; padding: 8px 10px 14px; margin-bottom: 14px; border-radius: 10px; background: #0e111880; border: 1px dashed var(--line); }
+.drop.sec-main { min-height: 230px; }
 .drop.over { outline: 2px dashed var(--accent2); }
 .preview { display: grid; grid-template-columns: 90px 1fr; gap: 12px; max-height: 190px; overflow: auto; }
 .preview img { width: 90px; border-radius: 6px; }

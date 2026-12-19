@@ -217,7 +217,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
             const issue = report.sectionIssues[s.id];
             const list = sortedSection(s.id);
             return (
-              <div key={s.id} className={`drop ${dropOver === s.id ? 'over' : ''}`}
+              <div key={s.id} className={`drop sec-${s.id} ${dropOver === s.id ? 'over' : ''}`}
                 onDragOver={(e) => { e.preventDefault(); setDropOver(s.id); }} onDragLeave={() => setDropOver(null)} onDrop={(e) => dropOn(e, s.id)}>
                 <div className="section-head">
                   <span>{s.label} <span className="muted">{report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}</span></span>
@@ -261,9 +261,9 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
               );
               return (
                 <Fragment key={f.key}>
-                  <label className="field"><span>{f.label}</span>{field}</label>
+                  <label className={`field ${i === 0 ? 'span3' : 'span2'}`}><span>{f.label}</span>{field}</label>
                   {i === 0 && (
-                    <label className="field"><span>Subcategory</span>
+                    <label className="field span3"><span>Subcategory</span>
                       <select aria-label="Subcategory" value={filters.subtype ?? ''} disabled={!filters.category}
                         onChange={(e) => { setFilters({ ...filters, subtype: e.target.value }); setCursor(null); setShown(PAGE); }}>
                         <option value="">(All)</option>
@@ -283,7 +283,6 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
         <div className="box scroll grow">
           <div className="section-head">
             <span>Results {searching && <span className="muted">{results.length}</span>}</span>
-            <span className="hint">click / right-click add · shift-click → side · drag to deck</span>
           </div>
           <div className="cards" ref={gridRef}>
             {visible.map((c, i) => (
@@ -313,7 +312,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>{preview.text}</div>
               </div>
             </>
-          ) : <span className="hint">Hover a card to preview it. Keys: ↑↓←→ move · Enter/+ add · − remove · / search · Ctrl+S save</span>}
+          ) : <span className="hint">Hover a card to preview it.</span>}
         </div>
       </div>
       {importing && <ImportDialog game={game} index={index} onClose={() => setImporting(false)} onImport={(r, n) => void onImport(r, n)} />}

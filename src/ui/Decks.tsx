@@ -128,7 +128,10 @@ export function Decks({ gameId }: { gameId: string }) {
         return (
           <div className="page">
             <div className="row" style={{ marginBottom: 20 }}>
-              <h1>Decks</h1>
+              <div>
+                <h1>Decks</h1>
+                {groups.length > 0 && <div className="hint" style={{ marginTop: 4 }}>Tip: drag a deck onto a group to move it.</div>}
+              </div>
               <div className="grow" />
               <button onClick={() => setImporting(true)}>Import…</button>
               <button onClick={() => void newGroup()}>+ New group</button>
@@ -156,7 +159,6 @@ export function Decks({ gameId }: { gameId: string }) {
                 </div>
               </>
             )}
-            <p className="hint" style={{ marginTop: 12 }}>Tip: drag a deck onto a group to move it.</p>
             {importing && <ImportDialog game={game} index={index} onClose={() => setImporting(false)} onImport={(r, n) => void onImport(r, n)} />}
           </div>
         );
