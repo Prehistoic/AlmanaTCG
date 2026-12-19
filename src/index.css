@@ -904,3 +904,8 @@ button.danger-fill {
 .reset-filters {
   margin-top: 12px;
 }
+
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: default;
+}

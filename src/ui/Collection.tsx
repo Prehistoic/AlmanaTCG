@@ -223,7 +223,6 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 </option>
               ))}
             </select>
-            <hr className="sep" />
             <label className="row">
               <input
                 type="checkbox"
