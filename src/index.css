@@ -553,8 +553,8 @@ th {
   background: var(--panel);
 }
 .thumb {
-  width: 34px;
-  height: 50px;
+  width: 46px;
+  height: 68px;
   object-fit: cover;
   border-radius: 3px;
   background: var(--bg);
@@ -897,8 +897,8 @@ td.narrow {
 }
 .chips {
   display: grid;
-  grid-template-columns: repeat(3, 118px);
-  gap: 10px 14px;
+  grid-template-columns: repeat(4, max-content);
+  gap: 10px 12px;
 }
 .chips .chip {
   margin-right: 0;
@@ -955,7 +955,7 @@ td.narrow {
 /* collection: filters | list | add cards */
 .split3 {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr) 320px;
+  grid-template-columns: 260px minmax(0, 1fr) 290px;
   gap: 16px;
   align-items: start;
 }
@@ -974,4 +974,11 @@ td.narrow {
 }
 .page.wide {
   max-width: none;
+}
+th.name-col {
+  width: 20%;
+  min-width: 170px;
+}
+.split3 > .box {
+  overflow-x: auto;
 }

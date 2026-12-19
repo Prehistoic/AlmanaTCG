@@ -125,7 +125,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
     ` → upgrade ${r.belowTarget} to ${r.target} or better`;
 
   return (
-    <div className="page">
+    <div className="page wide">
       <h1 style={{ marginBottom: 16 }}>Buy list</h1>
       <div className="split" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
         <div style={{ display: 'grid', gap: 16 }}>

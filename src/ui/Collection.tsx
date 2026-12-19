@@ -47,7 +47,7 @@ const OwnedRow = memo(function OwnedRow({
           {id}
         </span>
       </td>
-      <td className="narrow">
+      <td>
         <div className="chips">
           {order
             .filter((c) => byRarity[c])
@@ -210,8 +210,8 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               <thead>
                 <tr>
                   <th className="narrow" />
-                  <th>Card</th>
-                  <th className="narrow">Owned</th>
+                  <th className="name-col">Card</th>
+                  <th>Owned</th>
                   <th className="narrow">Total</th>
                   <th className="narrow">Target</th>
                 </tr>
