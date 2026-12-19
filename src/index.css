@@ -1019,3 +1019,19 @@ th.name-col {
   font-size: 13px;
   line-height: 1;
 }
+
+/* deck builder toolbar */
+.toolbar {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.vsep {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.ct.pick {
+  outline: 2px dashed var(--accent2);
+  outline-offset: 1px;
+}

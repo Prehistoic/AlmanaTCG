@@ -7,14 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { cardTotals, sectionCount, sumQty, validateDeck } from '../core/deck';
-import { compareText } from '../core/sort';
+import { cardTotals, coverCardId, sectionCount, sumQty, validateDeck } from '../core/deck';
+import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections, ImportResult } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
-import { dialogs } from './dialog';
+import { confirmDelete, dialogs } from './dialog';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
@@ -69,6 +69,7 @@ interface TileActions {
   add(card: Card, section?: string): void;
   remove(card: Card, section?: string): void;
   hover(card: Card): void;
+  cover(card: Card): void;
 }
 
 /**
@@ -84,12 +85,14 @@ const CardTile = memo(function CardTile(props: {
   shiftSection?: string;
   selected?: boolean;
   cover?: boolean;
+  /** Clicking chooses the deck image instead of adding a copy. */
+  pickCover?: boolean;
   draggable?: boolean;
 }) {
   const { card, qty, selected, section, actions } = props;
   return (
     <div
-      className={`ct ${selected ? 'sel' : ''}`}
+      className={`ct ${selected ? 'sel' : ''} ${props.pickCover ? 'pick' : ''}`}
       data-card={card.id}
       title={card.name}
       draggable={props.draggable}
@@ -98,7 +101,9 @@ const CardTile = memo(function CardTile(props: {
       }
       onMouseEnter={() => actions.hover(card)}
       onClick={(e) =>
-        actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section)
+        props.pickCover
+          ? actions.cover(card)
+          : actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section)
       }
       onContextMenu={(e) => {
         e.preventDefault();
@@ -141,15 +146,17 @@ function Builder({
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const owned = useStore((s) => s.data.owned[gameId]);
   const targets = useStore((s) => s.data.targets[gameId]);
-  const { saveDeck, navigate } = useStore.getState();
+  const { saveDeck, deleteDeck, navigate } = useStore.getState();
 
   const [id] = useState(() => stored?.id ?? newId());
+  const saved = useStore((s) => s.data.decks.some((d) => d.id === id));
   const [name, setName] = useState(stored?.name ?? '');
   const [groupId, setGroupId] = useState<string | null>(stored?.groupId ?? null);
   const [sections, setSections] = useState<DeckSections>(() =>
     structuredClone(stored?.sections ?? {}),
   );
   const [coverId, setCoverId] = useState<string | undefined>(stored?.coverId);
+  const [pickingCover, setPickingCover] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -219,6 +226,51 @@ function Builder({
     });
     setDirty(false);
     setMsg('Saved');
+  };
+
+  const clearDeck = async () => {
+    if (totals.size === 0) return;
+    const ok = await dialogs.confirm({
+      title: 'Clear deck',
+      message: 'Remove every card from this deck?',
+      confirmLabel: 'Clear',
+      danger: true,
+    });
+    if (!ok) return;
+    setSections({});
+    setCoverId(undefined);
+    setPickingCover(false);
+    setDirty(true);
+    setMsg('');
+  };
+
+  /** Stores each section in the order it is shown (category, then name). */
+  const sortDeck = () => {
+    edit(
+      Object.fromEntries(
+        Object.entries(sections).map(([sid, cards]) => {
+          const known = sortCards(
+            Object.keys(cards)
+              .map((cid) => index.byId.get(cid))
+              .filter((c): c is Card => !!c),
+            game.categoryOrder ?? [],
+          ).map((c) => c.id);
+          const unknown = Object.keys(cards).filter((cid) => !known.includes(cid));
+          return [sid, Object.fromEntries([...known, ...unknown].map((cid) => [cid, cards[cid]]))];
+        }),
+      ),
+    );
+    setMsg('Sorted');
+  };
+
+  const removeDeck = async () => {
+    const ok = await confirmDelete(
+      'Delete deck',
+      `Delete "${name.trim() || 'New deck'}"? This cannot be undone.`,
+    );
+    if (!ok) return;
+    deleteDeck(id);
+    navigate({ name: 'decks', game: gameId });
   };
 
   const close = () => {
@@ -298,21 +350,27 @@ function Builder({
     return Object.fromEntries(
       game.sections.map((s) => [
         s.id,
-        Object.keys(sections[s.id] ?? {})
-          .map((cid) => index.byId.get(cid))
-          .filter((c): c is Card => !!c)
-          .sort(
-            (a, b) =>
-              order.indexOf(a.category) - order.indexOf(b.category) || compareText(a.name, b.name),
-          ),
+        sortCards(
+          Object.keys(sections[s.id] ?? {})
+            .map((cid) => index.byId.get(cid))
+            .filter((c): c is Card => !!c),
+          order,
+        ),
       ]),
     );
   }, [sections, index, game]);
+  // The chosen card, or the first card shown in the main section.
+  const cover = coverCardId(sections, coverId, sorted[game.sections[0]?.id ?? '']?.[0]?.id);
   const actions = useMemo<TileActions>(
     () => ({
       add: (c, s) => keyState.current.add(c, s),
       remove: (c, s) => keyState.current.remove(c, s),
       hover: setPreview,
+      cover: (c) => {
+        setCoverId(c.id);
+        setPickingCover(false);
+        setDirty(true);
+      },
     }),
     [],
   );
@@ -390,10 +448,11 @@ function Builder({
               <option value="__new">+ New group…</option>
             </select>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
+          <div className="row toolbar">
             <button className="primary" onClick={save} disabled={!dirty}>
               {dirty ? 'Save (Ctrl+S)' : 'Saved'}
             </button>
+            <span className="vsep" />
             <button onClick={() => setImporting(true)}>Import…</button>
             <Dropdown label="Export ▾">
               {(closeMenu) =>
@@ -418,6 +477,23 @@ function Builder({
                 ))
               }
             </Dropdown>
+            <span className="vsep" />
+            <button onClick={() => void clearDeck()} disabled={totals.size === 0}>
+              Clear
+            </button>
+            <button onClick={sortDeck}>Sort</button>
+            <span className="vsep" />
+            <button
+              className={pickingCover ? 'primary' : ''}
+              disabled={totals.size === 0}
+              onClick={() => setPickingCover(!pickingCover)}
+            >
+              {pickingCover ? 'Click a card… (cancel)' : '★ Deck image'}
+            </button>
+            <span className="vsep" />
+            <button className="danger-fill" disabled={!saved} onClick={() => void removeDeck()}>
+              Delete
+            </button>
             <div className="grow" />
             <span className="msg">{msg}</span>
             <button onClick={close}>Close</button>
@@ -455,7 +531,8 @@ function Builder({
                       qty={sections[s.id][c.id]}
                       limit={game.copyLimit}
                       section={s.id}
-                      cover={c.id === coverId}
+                      cover={c.id === cover}
+                      pickCover={pickingCover}
                       actions={actions}
                     />
                   ));
@@ -573,22 +650,6 @@ function Builder({
                     Target: <RarityBadge game={game} code={target} />
                   </span>
                   <span className="muted">Limit {game.copyLimit}</span>
-                </div>
-                <div className="row" style={{ margin: '4px 0' }}>
-                  <button
-                    disabled={!totals.get(preview.id) && preview.id !== coverId}
-                    title={
-                      totals.get(preview.id) || preview.id === coverId
-                        ? undefined
-                        : 'Add the card to the deck first'
-                    }
-                    onClick={() => {
-                      setCoverId(preview.id === coverId ? undefined : preview.id);
-                      setDirty(true);
-                    }}
-                  >
-                    {preview.id === coverId ? '★ Deck image (click to reset)' : 'Use as deck image'}
-                  </button>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
                   {preview.text}

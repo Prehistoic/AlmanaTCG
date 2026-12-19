@@ -20,14 +20,13 @@ export function sectionCount(deck: DeckSections, section: string): number {
   return sumQty(deck[section] ?? {});
 }
 
-/** The card that illustrates a deck: the chosen one while it is in the deck, else the first of the main section. */
+/** The card that illustrates a deck: the chosen one while it is in the deck, else `fallback`. */
 export function coverCardId(
   deck: DeckSections,
   chosen: string | undefined,
-  mainSection: string,
+  fallback: string | undefined,
 ): string | undefined {
-  if (chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0)) return chosen;
-  return Object.keys(deck[mainSection] ?? {})[0];
+  return chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0) ? chosen : fallback;
 }
 
 /** Copies of each card across all sections of a deck. */

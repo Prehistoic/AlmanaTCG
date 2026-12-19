@@ -36,11 +36,11 @@ describe('quantity helpers', () => {
 describe('coverCardId', () => {
   const deck = { main: { a: 1, b: 2 }, side: { c: 1 } };
   it('uses the chosen card while it is in the deck', () => {
-    expect(coverCardId(deck, 'c', 'main')).toBe('c');
+    expect(coverCardId(deck, 'c', 'a')).toBe('c');
   });
-  it('falls back to the first card of the main section', () => {
-    expect(coverCardId(deck, undefined, 'main')).toBe('a');
-    expect(coverCardId(deck, 'gone', 'main')).toBe('a');
-    expect(coverCardId({}, undefined, 'main')).toBeUndefined();
+  it('falls back to the given card', () => {
+    expect(coverCardId(deck, undefined, 'a')).toBe('a');
+    expect(coverCardId(deck, 'gone', 'a')).toBe('a');
+    expect(coverCardId({}, undefined, undefined)).toBeUndefined();
   });
 });
