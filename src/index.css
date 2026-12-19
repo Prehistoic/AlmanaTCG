@@ -897,7 +897,7 @@ td.narrow {
 }
 .chips {
   display: grid;
-  grid-template-columns: repeat(3, max-content);
+  grid-template-columns: repeat(3, 118px);
   gap: 10px 14px;
 }
 .chips .chip {

@@ -33,7 +33,7 @@ const OwnedRow = memo(function OwnedRow({
   const { setOwned, setTarget } = useStore.getState();
   return (
     <tr>
-      <td>
+      <td className="narrow">
         <CardThumb card={card} />
       </td>
       <td>
@@ -167,7 +167,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             <table>
               <thead>
                 <tr>
-                  <th />
+                  <th className="narrow" />
                   <th>Card</th>
                   <th className="narrow">Owned</th>
                   <th className="narrow">Total</th>
