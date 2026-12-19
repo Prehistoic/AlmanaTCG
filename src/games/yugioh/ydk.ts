@@ -4,7 +4,7 @@ const MARKERS: Record<string, string> = { '#main': 'main', '#extra': 'extra', '!
 
 export const ydkFormat: DeckFormat = {
   id: 'ydk',
-  label: 'YDK (EDOPro / YGOPro / Master Duel tools)',
+  label: 'YDK',
   extension: 'ydk',
   import(text: string, index: CardIndex) {
     const sections: DeckSections = {};

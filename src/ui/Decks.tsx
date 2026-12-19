@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { validateDeck, sectionCount } from '../core/deck';
 import { getGame } from '../games/registry';
-import { buildIndex, type CardIndex } from '../games/types';
+import { buildIndex, type CardIndex, type ImportResult } from '../games/types';
 import type { Deck } from '../store/model';
 import { newId, useStore } from '../store/store';
 import { GameShell } from './common';
+import { dialogs } from './dialog';
+import { Dropdown } from './Dropdown';
+import { ImportDialog } from './ImportDialog';
 import { download } from './download';
 
 function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: CardIndex }) {
@@ -32,28 +35,37 @@ function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: 
         <div className="row">
           <button className="primary" onClick={() => navigate({ name: 'builder', game: gameId, deckId: deck.id })}>Edit</button>
           <div className="grow" />
-          <details className="menu">
-            <summary>⋯</summary>
-            <div className="pop">
-              <button onClick={() => saveDeck({ ...structuredClone(deck), id: newId(), name: `${deck.name} (copy)` })}>Duplicate</button>
-              {fmt && (
-                <button onClick={() => download(`${deck.name}.${fmt.extension}`, fmt.export(deck.sections, index))}>
-                  Export {fmt.extension.toUpperCase()}
+          <Dropdown label="⋯" align="right">
+            {(close) => (
+              <>
+                <button onClick={() => { close(); saveDeck({ ...structuredClone(deck), id: newId(), name: `${deck.name} (copy)` }); }}>Duplicate</button>
+                {fmt && (
+                  <button onClick={() => { close(); download(`${deck.name}.${fmt.extension}`, fmt.export(deck.sections, index)); }}>
+                    Export {fmt.extension.toUpperCase()}
+                  </button>
+                )}
+                <select
+                  value={deck.groupId ?? ''}
+                  onChange={(e) => { close(); saveDeck({ ...deck, groupId: e.target.value || null }); }}
+                  aria-label="Move to group"
+                >
+                  <option value="">No group</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+                <button
+                  className="danger"
+                  onClick={async () => {
+                    close();
+                    if (await dialogs.confirm({ title: 'Delete deck', message: `Delete "${deck.name}"? This cannot be undone.`, confirmLabel: 'Delete', danger: true })) deleteDeck(deck.id);
+                  }}
+                >
+                  Delete
                 </button>
-              )}
-              <select
-                value={deck.groupId ?? ''}
-                onChange={(e) => saveDeck({ ...deck, groupId: e.target.value || null })}
-                aria-label="Move to group"
-              >
-                <option value="">No group</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-              </select>
-              <button className="danger" onClick={() => confirm(`Delete "${deck.name}"?`) && deleteDeck(deck.id)}>Delete</button>
-            </div>
-          </details>
+              </>
+            )}
+          </Dropdown>
         </div>
       </div>
     </div>
@@ -76,7 +88,7 @@ export function Decks({ gameId }: { gameId: string }) {
   const data = useStore((s) => s.data);
   const { navigate, addGroup, renameGroup, deleteGroup, saveDeck } = useStore.getState();
   const [over, setOver] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
   const groups = data.groups.filter((g) => g.game === gameId);
   const decks = data.decks.filter((d) => d.game === gameId);
 
@@ -99,23 +111,27 @@ export function Decks({ gameId }: { gameId: string }) {
     <GameShell gameId={gameId} active="decks">
       {(cards) => {
         const index = cards.index.byId.size ? cards.index : buildIndex(cards.cards);
-        const importFile = async (file: File) => {
-          const ext = file.name.split('.').pop()?.toLowerCase();
-          const fmt = game.formats.find((f) => f.extension === ext) ?? game.formats[game.formats.length - 1];
-          const result = fmt.import(await file.text(), index);
-          if (!Object.keys(result.sections).length) return alert('No cards could be imported from this file.');
-          if (result.unknown.length) alert(`Imported with ${result.unknown.length} unknown entries:\n${result.unknown.slice(0, 10).join('\n')}`);
-          const deck: Deck = { id: newId(), game: gameId, name: file.name.replace(/\.[^.]+$/, ''), groupId: null, sections: result.sections, updatedAt: Date.now() };
-          saveDeck(deck);
+        const onImport = async (result: ImportResult, suggestedName?: string) => {
+          setImporting(false);
+          saveDeck({ id: newId(), game: gameId, name: suggestedName || 'Imported deck', groupId: null, sections: result.sections, updatedAt: Date.now() });
+          if (result.unknown.length) {
+            await dialogs.alert({
+              title: 'Imported with warnings',
+              message: `${result.unknown.length} entries were not recognised and skipped:\n${result.unknown.slice(0, 8).join('\n')}`,
+            });
+          }
+        };
+        const newGroup = async () => {
+          const name = await dialogs.prompt({ title: 'New group', label: 'Group name', placeholder: 'e.g. 2025, Edison format' });
+          if (name) addGroup(gameId, name);
         };
         return (
           <div className="page">
             <div className="row" style={{ marginBottom: 20 }}>
               <h1>Decks</h1>
               <div className="grow" />
-              <button onClick={() => fileRef.current?.click()}>Import…</button>
-              <input ref={fileRef} type="file" accept=".ydk,.txt" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
-              <button onClick={() => { const n = prompt('Group name (e.g. "2025", "Edison format")'); if (n?.trim()) addGroup(gameId, n.trim()); }}>+ New group</button>
+              <button onClick={() => setImporting(true)}>Import…</button>
+              <button onClick={() => void newGroup()}>+ New group</button>
               <button className="primary" onClick={() => navigate({ name: 'builder', game: gameId, deckId: null })}>+ New deck</button>
             </div>
             {groups.length === 0 ? (
@@ -128,8 +144,8 @@ export function Decks({ gameId }: { gameId: string }) {
                       <h2>{g.name}</h2>
                       <span className="muted">{decks.filter((d) => d.groupId === g.id).length} decks</span>
                       <div className="grow" />
-                      <button className="ghost" onClick={() => { const n = prompt('Rename group', g.name); if (n?.trim()) renameGroup(g.id, n.trim()); }}>Rename</button>
-                      <button className="ghost danger" onClick={() => confirm(`Delete group "${g.name}"? Its decks are kept.`) && deleteGroup(g.id)}>Delete</button>
+                      <button className="ghost" onClick={async () => { const n = await dialogs.prompt({ title: 'Rename group', label: 'Group name', defaultValue: g.name, confirmLabel: 'Rename' }); if (n) renameGroup(g.id, n); }}>Rename</button>
+                      <button className="ghost danger" onClick={async () => { if (await dialogs.confirm({ title: 'Delete group', message: `Delete group "${g.name}"? Its decks are kept and become ungrouped.`, confirmLabel: 'Delete', danger: true })) deleteGroup(g.id); }}>Delete</button>
                     </div>
                     <DeckGrid decks={decks.filter((d) => d.groupId === g.id)} gameId={gameId} index={index} />
                   </div>
@@ -141,6 +157,7 @@ export function Decks({ gameId }: { gameId: string }) {
               </>
             )}
             <p className="hint" style={{ marginTop: 12 }}>Tip: drag a deck onto a group to move it.</p>
+            {importing && <ImportDialog game={game} index={index} onClose={() => setImporting(false)} onImport={(r, n) => void onImport(r, n)} />}
           </div>
         );
       }}

@@ -6,7 +6,9 @@ import { Decks } from './ui/Decks';
 import { DeckBuilder } from './ui/DeckBuilder';
 import { Collection } from './ui/Collection';
 import { BuyList } from './ui/BuyList';
-import { TitleBar } from './ui/TitleBar';
+import { TitleBar, useMaximized } from './ui/TitleBar';
+import { MenuBar } from './ui/MenuBar';
+import { DialogHost } from './ui/dialog';
 
 export default function App() {
   const route = useStore((s) => s.route);
@@ -17,10 +19,21 @@ export default function App() {
   }, [init]);
 
   const desktop = '__TAURI_INTERNALS__' in window;
+  return desktop ? <DesktopShell route={route} loaded={loaded} /> : <Shell route={route} loaded={loaded} maximized />;
+}
+
+function DesktopShell(props: { route: Route; loaded: boolean }) {
+  const maximized = useMaximized();
+  return <Shell {...props} maximized={maximized} desktop />;
+}
+
+function Shell({ route, loaded, maximized, desktop = false }: { route: Route; loaded: boolean; maximized: boolean; desktop?: boolean }) {
   return (
-    <div className="shell">
-      {desktop && <TitleBar />}
+    <div className={`shell ${desktop ? 'desktop' : ''} ${maximized ? 'maximized' : ''}`}>
+      {desktop && <TitleBar maximized={maximized} />}
+      <MenuBar />
       <div className="shell-body">{loaded ? screen(route) : <div className="center">Loading…</div>}</div>
+      <DialogHost />
     </div>
   );
 }
