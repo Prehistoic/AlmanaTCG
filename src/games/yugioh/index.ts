@@ -19,8 +19,15 @@ export const yugioh: GameModule = {
   sideSection: 'side',
   copyLimit: 3,
   categoryOrder: ['Monster', 'Spell', 'Trap'],
-  cardSchemaVersion: 2,
-  enrich: (card) => ({ ...card, subtypes: subtypesFromTypeLine(card.typeLine) }),
+  cardSchemaVersion: 3,
+  enrich: (card) => ({
+    ...card,
+    subtypes: subtypesFromTypeLine(card.typeLine),
+    // Caches from older versions stored the passcodes in a `passcodes` field.
+    externalIds: card.externalIds ?? {
+      passcode: (card as { passcodes?: number[] }).passcodes ?? [],
+    },
+  }),
   // Ordered from lowest to highest.
   rarities: [
     { code: 'C', name: 'Common', color: '#8b93a1' },

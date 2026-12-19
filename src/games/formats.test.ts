@@ -105,3 +105,10 @@ describe('ydke', () => {
     expect(ydkeFormat.import('hello', index).unknown).toEqual(['hello']);
   });
 });
+
+describe('yugioh enrich', () => {
+  it('moves passcodes of old cached cards into externalIds', () => {
+    const old = { ...mk('Old', []), externalIds: undefined, passcodes: [7, 8] } as unknown as Card;
+    expect(yugioh.enrich?.(old).externalIds).toEqual({ passcode: [7, 8] });
+  });
+});
