@@ -108,7 +108,6 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [rarityFilter, setRarityFilter] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
-  const [flash, setFlash] = useState('');
 
   const addInput = useRef<HTMLInputElement>(null);
   /** Puts a card of the list into the add box, so another rarity of it can be added. */
@@ -125,7 +124,6 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const addCopy = (card: Card) => {
     const current = owned[card.id]?.[rarity] ?? 0;
     setOwned(gameId, card.id, rarity, current + 1);
-    setFlash(`+1 ${card.name} (${rarity}) → ${current + 1}`);
   };
 
   const rows = useMemo(() => {
@@ -228,21 +226,12 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             {addResults.map((c) => (
               <div key={c.id} className="row">
                 <CardThumb card={c} />
-                <span className="grow">
-                  {c.name}
-                  {(owned[c.id]?.[rarity] ?? 0) > 0 && (
-                    <span className="muted">
-                      {' '}
-                      · have {owned[c.id][rarity]} {rarity}
-                    </span>
-                  )}
-                </span>
+                <span className="grow">{c.name}</span>
                 <button className="primary" onClick={() => addCopy(c)}>
                   +1 {rarity}
                 </button>
               </div>
             ))}
-            <span className="msg">{flash}</span>
           </div>
           <div className="box filters-box">
             <h3>Filters</h3>
