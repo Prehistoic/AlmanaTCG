@@ -1,8 +1,8 @@
-import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useRef, useState } from 'react';
+import { currentMonitor, cursorPosition, getCurrentWindow } from '@tauri-apps/api/window';
+import { useEffect, useState } from 'react';
 
-const SNAP_EDGE_PX = 6;
-const SNAP_SETTLE_MS = 180;
+const SNAP_EDGE_PX = 8;
+const SNAP_SETTLE_MS = 250;
 
 /** Tracks whether the desktop window is maximized (also reacts to OS-driven changes). */
 export function useMaximized(): boolean {
@@ -22,23 +22,46 @@ export function useMaximized(): boolean {
 }
 
 /**
- * Where the OS offers no edge snapping for borderless windows (e.g. Linux), maximize the window once a drag
- * leaves it resting against the top edge of its monitor. Dragging a maximized window down still restores it.
+ * Where the OS offers no edge snapping for borderless windows (Linux), maximize the window when a title bar drag
+ * ends with the cursor against the top edge of its monitor. Only drags that start on the title bar are considered,
+ * so restoring or moving the window by other means never re-maximizes it. Dragging a maximized window down still
+ * restores it (handled by the window manager).
  */
 function useSnapToTop(maximized: boolean) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (maximized) return;
     const win = getCurrentWindow();
-    const unlisten = win.onMoved(({ payload }) => {
-      clearTimeout(timer.current);
-      timer.current = setTimeout(async () => {
-        const monitor = await currentMonitor();
-        if (monitor && payload.y <= monitor.position.y + SNAP_EDGE_PX) await win.maximize();
-      }, SNAP_SETTLE_MS);
+    let armed = false;
+    let moved = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.button !== 0 || !target.closest('.titlebar') || target.closest('.titlebar-buttons')) return;
+      armed = true;
+      moved = false;
+    };
+    const settle = async () => {
+      if (!armed || !moved) return;
+      armed = false;
+      moved = false;
+      try {
+        const [cursor, monitor] = await Promise.all([cursorPosition(), currentMonitor()]);
+        if (monitor && cursor.y <= monitor.position.y + SNAP_EDGE_PX * monitor.scaleFactor) await win.maximize();
+      } catch (e) {
+        console.warn('Snap-to-top unavailable on this display server', e);
+      }
+    };
+    const unlisten = win.onMoved(() => {
+      if (!armed) return;
+      moved = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => void settle(), SNAP_SETTLE_MS);
     });
+    window.addEventListener('pointerdown', onDown, true);
     return () => {
-      clearTimeout(timer.current);
+      window.removeEventListener('pointerdown', onDown, true);
+      clearTimeout(timer);
       void unlisten.then((f) => f());
     };
   }, [maximized]);
