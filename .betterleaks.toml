@@ -2,5 +2,10 @@
 # Betterleaks does not load this file by itself: the toolchain passes it with --config.
 title = "secrets scan"
 
+# .clonk/manifest.json stores SHA-256 hashes of the toolchain files; they are not secrets.
+filter = '''
+attributes["path"] == ".clonk/manifest.json"
+'''
+
 [extend]
 useDefault = true
