@@ -58,7 +58,6 @@ interface AppStore {
   setOwned(game: string, cardId: string, rarity: string, qty: number): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
-  setLastRarity(game: string, rarity: string): void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -254,10 +253,6 @@ export const useStore = create<AppStore>((set, get) => ({
         [game]: { ...(d.scenarios[game] ?? defaultScenario()), ...patch },
       },
     }));
-  },
-
-  setLastRarity(game, rarity) {
-    get().update((d) => ({ ...d, lastRarity: { ...d.lastRarity, [game]: rarity } }));
   },
 }));
 

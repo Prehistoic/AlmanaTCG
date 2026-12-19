@@ -20,11 +20,10 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? {};
   const targets = useStore((s) => s.data.targets[gameId]) ?? {};
-  const lastRarity = useStore((s) => s.data.lastRarity[gameId]);
-  const { setOwned, setTarget, setLastRarity } = useStore.getState();
+  const { setOwned, setTarget } = useStore.getState();
   const order = game.rarities.map((r) => r.code);
 
-  const [rarity, setRarity] = useState(lastRarity ?? game.defaultTarget);
+  const [rarity, setRarity] = useState(order[0]);
   const [addQ, setAddQ] = useState('');
   const [text, setText] = useState('');
   const [rarityFilter, setRarityFilter] = useState('');
@@ -39,7 +38,6 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const addCopy = (card: Card) => {
     const current = owned[card.id]?.[rarity] ?? 0;
     setOwned(gameId, card.id, rarity, current + 1);
-    setLastRarity(gameId, rarity);
     setFlash(`+1 ${card.name} (${rarity}) → ${current + 1}`);
   };
 
