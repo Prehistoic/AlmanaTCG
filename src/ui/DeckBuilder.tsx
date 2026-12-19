@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { copiesOf, sectionCount, validateDeck } from '../core/deck';
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { cardTotals, sectionCount, sumQty, validateDeck } from '../core/deck';
+import { compareText } from '../core/sort';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections, ImportResult } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
@@ -9,10 +18,11 @@ import { dialogs } from './dialog';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
 import { ImportDialog } from './ImportDialog';
-import { searchCards } from '../games/search';
+import { hasActiveFilters, searchCards } from '../games/search';
+import { forGame } from '../store/model';
+import { promptNewGroup } from './groups';
 
 const PAGE = 120;
-const CATEGORY_ORDER = ['Monster', 'Spell', 'Trap'];
 
 const CARD_GAP = 8;
 const CARD_RATIO = 86 / 59;
@@ -55,37 +65,51 @@ function OverlapRow({ items }: { items: ReactNode[] }) {
   );
 }
 
-function CardTile(props: {
+interface TileActions {
+  add(card: Card, section?: string): void;
+  remove(card: Card, section?: string): void;
+  hover(card: Card): void;
+}
+
+/**
+ * A card in the deck (`section` set: click adds, right-click removes) or in the results (click
+ * adds, shift-click adds to `shiftSection`, draggable).
+ */
+const CardTile = memo(function CardTile(props: {
   card: Card;
   qty: number;
   limit: number;
+  actions: TileActions;
+  section?: string;
+  shiftSection?: string;
   selected?: boolean;
-  onAdd(): void;
-  onRemove(): void;
-  onHover(): void;
-  onDragStart?(e: React.DragEvent): void;
-  onShiftAdd?(): void;
+  draggable?: boolean;
 }) {
-  const { card, qty, selected } = props;
+  const { card, qty, selected, section, actions } = props;
   return (
     <div
       className={`ct ${selected ? 'sel' : ''}`}
       data-card={card.id}
       title={card.name}
-      draggable={!!props.onDragStart}
-      onDragStart={props.onDragStart}
-      onMouseEnter={props.onHover}
-      onClick={(e) => (e.shiftKey && props.onShiftAdd ? props.onShiftAdd() : props.onAdd())}
+      draggable={props.draggable}
+      onDragStart={
+        props.draggable ? (e) => e.dataTransfer.setData('text/card', card.id) : undefined
+      }
+      onMouseEnter={() => actions.hover(card)}
+      onClick={(e) =>
+        actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section)
+      }
       onContextMenu={(e) => {
         e.preventDefault();
-        props.onRemove();
+        if (section) actions.remove(card, section);
+        else actions.add(card);
       }}
     >
       <img src={card.imageUrl} alt={card.name} loading="lazy" />
       {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
     </div>
   );
-}
+});
 
 export function DeckBuilder({ gameId, deckId }: { gameId: string; deckId: string | null }) {
   return (
@@ -108,10 +132,10 @@ function Builder({
   const { cards, index } = cardsState;
   const stored = useStore((s) => s.data.decks.find((d) => d.id === deckId));
   const allGroups = useStore((s) => s.data.groups);
-  const groups = useMemo(() => allGroups.filter((g) => g.game === gameId), [allGroups, gameId]);
+  const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const owned = useStore((s) => s.data.owned[gameId]);
   const targets = useStore((s) => s.data.targets[gameId]);
-  const { saveDeck, navigate, addGroup } = useStore.getState();
+  const { saveDeck, navigate } = useStore.getState();
 
   const [id] = useState(() => stored?.id ?? newId());
   const [name, setName] = useState(stored?.name ?? '');
@@ -130,13 +154,18 @@ function Builder({
   const searchRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [importing, setImporting] = useState(false);
-  const searching = q.trim() !== '' || Object.values(filters).some((v) => v.trim() !== '');
+  const searching = q.trim() !== '' || hasActiveFilters(filters);
+  const deferredQ = useDeferredValue(q);
   const results = useMemo(
-    () => (searching ? searchCards(cards, q, true, filters) : []),
-    [cards, q, filters, searching],
+    () => (searching ? searchCards(cards, deferredQ, true, filters) : []),
+    [cards, deferredQ, filters, searching],
   );
-  const report = validateDeck(sections, game.sections, game.copyLimit);
-  const visible = results.slice(0, shown);
+  const report = useMemo(
+    () => validateDeck(sections, game.sections, game.copyLimit),
+    [sections, game],
+  );
+  const totals = useMemo(() => cardTotals(sections), [sections]);
+  const visible = useMemo(() => results.slice(0, shown), [results, shown]);
 
   const edit = (next: DeckSections) => {
     setSections(next);
@@ -146,7 +175,7 @@ function Builder({
   const add = (card: Card, section = card.section) => {
     const def = game.sections.find((s) => s.id === section);
     if (!def) return;
-    if (copiesOf(sections, card.id) >= game.copyLimit)
+    if ((totals.get(card.id) ?? 0) >= game.copyLimit)
       return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
     if (sectionCount(sections, section) >= def.max)
       return setMsg(`${def.label} is full (${def.max})`);
@@ -255,16 +284,30 @@ function Builder({
       ?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
 
-  const ownedTotal = (c: Card) => Object.values(owned?.[c.id] ?? {}).reduce((n, v) => n + v, 0);
-  const sortedSection = (sid: string): Card[] =>
-    Object.keys(sections[sid] ?? {})
-      .map((cid) => index.byId.get(cid))
-      .filter((c): c is Card => !!c)
-      .sort(
-        (a, b) =>
-          CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
-          a.name.localeCompare(b.name),
-      );
+  const ownedTotal = (c: Card) => sumQty(owned?.[c.id] ?? {});
+  const sorted = useMemo(() => {
+    const order = game.categoryOrder ?? [];
+    return Object.fromEntries(
+      game.sections.map((s) => [
+        s.id,
+        Object.keys(sections[s.id] ?? {})
+          .map((cid) => index.byId.get(cid))
+          .filter((c): c is Card => !!c)
+          .sort(
+            (a, b) =>
+              order.indexOf(a.category) - order.indexOf(b.category) || compareText(a.name, b.name),
+          ),
+      ]),
+    );
+  }, [sections, index, game]);
+  const actions = useMemo<TileActions>(
+    () => ({
+      add: (c, s) => keyState.current.add(c, s),
+      remove: (c, s) => keyState.current.remove(c, s),
+      hover: setPreview,
+    }),
+    [],
+  );
 
   const onImport = async (result: ImportResult, suggestedName?: string) => {
     setImporting(false);
@@ -317,9 +360,9 @@ function Builder({
               onChange={(e) => {
                 const value = e.target.value;
                 if (value === '__new') {
-                  void dialogs.prompt({ title: 'New group', label: 'Group name' }).then((n) => {
-                    if (n) {
-                      setGroupId(addGroup(gameId, n));
+                  void promptNewGroup(gameId).then((id) => {
+                    if (id) {
+                      setGroupId(id);
                       setDirty(true);
                     }
                   });
@@ -369,7 +412,7 @@ function Builder({
         <div className="box scroll grow deck-sections">
           {game.sections.map((s) => {
             const issue = report.sectionIssues[s.id];
-            const list = sortedSection(s.id);
+            const list = sorted[s.id];
             return (
               <div
                 key={s.id}
@@ -397,9 +440,8 @@ function Builder({
                       card={c}
                       qty={sections[s.id][c.id]}
                       limit={game.copyLimit}
-                      onAdd={() => add(c, s.id)}
-                      onRemove={() => remove(c, s.id)}
-                      onHover={() => setPreview(c)}
+                      section={s.id}
+                      actions={actions}
                     />
                   ));
                   if (list.length === 0) {
@@ -482,16 +524,12 @@ function Builder({
               <div key={c.id} data-index={i}>
                 <CardTile
                   card={c}
-                  qty={copiesOf(sections, c.id)}
+                  qty={totals.get(c.id) ?? 0}
                   limit={game.copyLimit}
                   selected={i === cursor}
-                  onAdd={() => add(c)}
-                  onRemove={() => add(c)}
-                  onShiftAdd={() =>
-                    add(c, game.sections.find((s) => s.id === 'side') ? 'side' : c.section)
-                  }
-                  onHover={() => setPreview(c)}
-                  onDragStart={(e) => e.dataTransfer.setData('text/card', c.id)}
+                  shiftSection={game.sideSection}
+                  draggable
+                  actions={actions}
                 />
               </div>
             ))}

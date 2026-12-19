@@ -49,14 +49,6 @@ export function toBuildMode(s: Scenario): BuildMode {
   return s.mode === 'all' ? { kind: 'all' } : { kind: s.mode, n: Math.max(1, Math.floor(s.n)) };
 }
 
-export function deckCardTotals(deck: Deck): Record<string, number> {
-  const totals: Record<string, number> = {};
-  for (const section of Object.values(deck.sections)) {
-    for (const [card, qty] of Object.entries(section)) totals[card] = (totals[card] ?? 0) + qty;
-  }
-  return totals;
-}
-
 export function isPersistedState(value: unknown): value is PersistedState {
   const v = value as Partial<PersistedState> | null;
   return (
@@ -68,4 +60,23 @@ export function isPersistedState(value: unknown): value is PersistedState {
     typeof v.targets === 'object' &&
     typeof v.scenarios === 'object'
   );
+}
+
+/** The items (decks, groups) that belong to one game. */
+export const forGame = <T extends { game: string }>(items: readonly T[], game: string): T[] =>
+  items.filter((i) => i.game === game);
+
+export interface DeckBucket {
+  /** Null for decks that belong to no group. */
+  group: Group | null;
+  decks: Deck[];
+}
+
+/** Decks split by group, with an ungrouped bucket last. Empty when the game has no groups. */
+export function groupDecks(groups: readonly Group[], decks: readonly Deck[]): DeckBucket[] {
+  if (!groups.length) return [];
+  return [
+    ...groups.map((group) => ({ group, decks: decks.filter((d) => d.groupId === group.id) })),
+    { group: null, decks: decks.filter((d) => !d.groupId) },
+  ];
 }

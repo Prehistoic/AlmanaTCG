@@ -12,7 +12,7 @@ const mk = (name: string, passcodes: number[], section = 'main'): Card => ({
   text: '',
   imageUrl: '',
   attrs: {},
-  passcodes,
+  externalIds: { passcode: passcodes },
   subtypes: [],
   section,
 });
@@ -62,7 +62,11 @@ describe('toCard', () => {
       desc: '',
       level: 4,
     })!;
-    expect(c).toMatchObject({ section: 'extra', category: 'Monster', passcodes: [5] });
+    expect(c).toMatchObject({
+      section: 'extra',
+      category: 'Monster',
+      externalIds: { passcode: [5] },
+    });
     expect(c.attrs.level).toBe('4');
     expect(
       toCard({ id: 1, name: 'S', type: 'Skill Card', frameType: 'skill', desc: '' }),

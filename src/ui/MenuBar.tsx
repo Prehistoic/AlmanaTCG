@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { emptyState, isPersistedState } from '../store/model';
+import { loadState } from '../store/migrate';
 import { useStore } from '../store/store';
 import { dialogs, Modal } from './dialog';
 import { download } from './download';
@@ -10,14 +10,15 @@ export const REPO_URL = 'https://github.com/Prehistoic/AlmanaTCG';
 
 export function MenuBar() {
   const data = useStore((s) => s.data);
-  const replaceAll = useStore((s) => s.replaceAll);
+  const update = useStore((s) => s.update);
   const fileRef = useRef<HTMLInputElement>(null);
   const [about, setAbout] = useState(false);
 
   const restore = async (file: File) => {
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      if (!isPersistedState(parsed)) throw new Error('This file is not an AlmanaTCG backup.');
+      const restored = loadState(parsed);
+      if (!restored) throw new Error('This file is not an AlmanaTCG backup.');
       const ok = await dialogs.confirm({
         title: 'Restore backup',
         message:
@@ -25,7 +26,7 @@ export function MenuBar() {
         confirmLabel: 'Replace everything',
         danger: true,
       });
-      if (ok) replaceAll({ ...emptyState(), ...parsed });
+      if (ok) update(() => restored);
     } catch (e) {
       await dialogs.alert({
         title: 'Could not restore backup',

@@ -1,3 +1,4 @@
+import { addCopies } from './import';
 import type { CardIndex, DeckFormat, DeckSections, SectionDef } from './types';
 
 const LINE = /^(\d+)\s*x?\s+(.+)$/i;
@@ -37,9 +38,7 @@ export function createTextListFormat(sections: SectionDef[]): DeckFormat {
           unknown.push(line);
           continue;
         }
-        const section = current ?? card.section;
-        result[section] ??= {};
-        result[section][card.id] = (result[section][card.id] ?? 0) + qty;
+        addCopies(result, current ?? card.section, card.id, qty);
       }
       return { sections: result, unknown };
     },

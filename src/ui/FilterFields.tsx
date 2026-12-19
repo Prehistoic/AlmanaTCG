@@ -3,7 +3,7 @@ import { filterOptions, subtypeOptions } from '../games/search';
 import type { Card, GameModule } from '../games/types';
 
 /**
- * The game's card filters (the first one is the category; the others stay disabled until it is chosen),
+ * The game's card filters (the primary one is the category; the others stay disabled until it is chosen),
  * plus a subcategory select. Render inside a `.filters` grid.
  */
 export function FilterFields({
@@ -17,6 +17,8 @@ export function FilterFields({
   filters: Record<string, string>;
   onChange(filters: Record<string, string>): void;
 }) {
+  const primary = game.filters.find((f) => f.primary)?.key;
+  const primaryValue = primary ? (filters[primary] ?? '') : '';
   const options = useMemo(
     () =>
       filterOptions(
@@ -26,20 +28,19 @@ export function FilterFields({
     [cards, game],
   );
   const subtypes = useMemo(
-    () => (filters.category ? subtypeOptions(cards, filters.category) : []),
-    [cards, filters.category],
+    () => (primaryValue ? subtypeOptions(cards, primaryValue) : []),
+    [cards, primaryValue],
   );
-  const first = game.filters[0]?.key;
 
   return (
     <>
-      {game.filters.map((f, i) => {
-        const gated = i > 0 && !filters[first ?? ''];
+      {game.filters.map((f) => {
+        const gated = !!primary && f.key !== primary && !primaryValue;
         const change = (value: string) =>
-          onChange(i === 0 ? { [f.key]: value } : { ...filters, [f.key]: value });
+          onChange(f.key === primary ? { [f.key]: value } : { ...filters, [f.key]: value });
         return (
           <div key={f.key} style={{ display: 'contents' }}>
-            <label className={`field ${i === 0 ? 'span3' : 'span2'}`}>
+            <label className={`field ${f.key === primary ? 'span3' : 'span2'}`}>
               <span>{f.label}</span>
               {f.kind === 'text' ? (
                 <input
@@ -65,13 +66,13 @@ export function FilterFields({
                 </select>
               )}
             </label>
-            {i === 0 && (
+            {f.key === primary && (
               <label className="field span3">
                 <span>Subcategory</span>
                 <select
                   aria-label="Subcategory"
                   value={filters.subtype ?? ''}
-                  disabled={!filters[first ?? '']}
+                  disabled={!primaryValue}
                   onChange={(e) => onChange({ ...filters, subtype: e.target.value })}
                 >
                   <option value="">(All)</option>

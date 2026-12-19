@@ -10,8 +10,8 @@ export interface Card {
   imageUrl: string;
   /** Filterable string attributes (keys match FilterDef.key). */
   attrs: Record<string, string>;
-  /** Alternative numeric ids used by import/export formats (YGO passcodes). */
-  passcodes: number[];
+  /** Alternative ids used by import/export formats, per scheme (e.g. Yu-Gi-Oh! `passcode`). */
+  externalIds?: Record<string, number[]>;
   /** Finer classification within the category (e.g. Fusion, Quick-Play). */
   subtypes: string[];
   /** Deck section this card goes to by default. */
@@ -36,6 +36,8 @@ export interface SectionDef {
 export interface FilterDef {
   key: string;
   label: string;
+  /** The category filter: the others stay disabled until it is chosen, and subcategories follow it. */
+  primary?: boolean;
   /** 'select' (default) lists the values found in the card database; 'text' is typed freely. */
   kind?: 'select' | 'text';
 }
@@ -46,8 +48,11 @@ export type DeckSections = Record<string, Record<string, number>>;
 export interface CardIndex {
   byId: Map<string, Card>;
   byName: Map<string, Card>;
-  byPasscode: Map<number, Card>;
+  /** Cards by external id; build keys with `externalKey`. */
+  byExternalId: Map<string, Card>;
 }
+
+export const externalKey = (scheme: string, id: number | string): string => `${scheme}:${id}`;
 
 export interface ImportResult {
   sections: DeckSections;
@@ -59,6 +64,8 @@ export interface DeckFormat {
   id: string;
   label: string;
   extension: string;
+  /** True when pasted text looks like this format (formats without it are the fallback). */
+  detect?(text: string): boolean;
   import(text: string, index: CardIndex): ImportResult;
   export(sections: DeckSections, index: CardIndex): string;
 }
@@ -68,10 +75,16 @@ export interface GameModule {
   name: string;
   /** Artwork shown on the home tile (served from /public). */
   image: string;
-  available: boolean;
+  available: true;
   sections: SectionDef[];
+  /** Section that shift-click adds to. */
+  sideSection?: string;
   /** Max copies of one card in a deck. */
   copyLimit: number;
+  /** Card categories in display order. */
+  categoryOrder?: string[];
+  /** Bump when `enrich` changes; cached cards with another version are enriched on load. */
+  cardSchemaVersion?: number;
   /** Recomputes derived fields on cards cached by an older version. */
   enrich?: (card: Card) => Card;
   /** Ordered from lowest to highest. */
@@ -92,11 +105,27 @@ export interface GameModule {
 export function buildIndex(cards: readonly Card[]): CardIndex {
   const byId = new Map<string, Card>();
   const byName = new Map<string, Card>();
-  const byPasscode = new Map<number, Card>();
+  const byExternalId = new Map<string, Card>();
   for (const card of cards) {
     byId.set(card.id, card);
     byName.set(card.name.toLowerCase(), card);
-    for (const code of card.passcodes) byPasscode.set(code, card);
+    for (const [scheme, ids] of Object.entries(card.externalIds ?? {})) {
+      for (const id of ids) byExternalId.set(externalKey(scheme, id), card);
+    }
   }
-  return { byId, byName, byPasscode };
+  return { byId, byName, byExternalId };
 }
+
+/** A game that is announced but not implemented yet. */
+export interface ComingSoonGame {
+  id: string;
+  name: string;
+  image: string;
+  available: false;
+}
+
+export const rarityDef = (game: GameModule, code: string): RarityDef | undefined =>
+  game.rarities.find((r) => r.code === code);
+
+/** Rarity codes from lowest to highest. */
+export const rarityOrder = (game: GameModule): string[] => game.rarities.map((r) => r.code);

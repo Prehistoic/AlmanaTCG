@@ -1,6 +1,6 @@
-import { games } from '../games/registry';
+import { findGame } from '../games/registry';
 import type { GameModule } from '../games/types';
-import type { PersistedState } from './model';
+import { emptyState, isPersistedState, type PersistedState } from './model';
 
 function fixRarity(game: GameModule, code: string): string {
   const mapped = game.legacyRarities?.[code] ?? code;
@@ -16,7 +16,7 @@ export function migrateRarities(data: PersistedState): PersistedState {
   const targets: PersistedState['targets'] = {};
 
   for (const [gameId, cards] of Object.entries(data.owned)) {
-    const game = games.find((g) => g.id === gameId);
+    const game = findGame(gameId);
     if (!game || game.rarities.length === 0) {
       owned[gameId] = cards;
       continue;
@@ -32,10 +32,15 @@ export function migrateRarities(data: PersistedState): PersistedState {
     }
   }
   for (const [gameId, byCard] of Object.entries(data.targets)) {
-    const game = games.find((g) => g.id === gameId);
+    const game = findGame(gameId);
     targets[gameId] = Object.fromEntries(
       Object.entries(byCard).map(([cardId, code]) => [cardId, game ? fixRarity(game, code) : code]),
     );
   }
   return { ...data, owned, targets };
+}
+
+/** Validates stored or imported data, fills fields added since it was saved and migrates rarities. */
+export function loadState(raw: unknown): PersistedState | undefined {
+  return isPersistedState(raw) ? migrateRarities({ ...emptyState(), ...raw }) : undefined;
 }

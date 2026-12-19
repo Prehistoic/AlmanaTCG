@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
+import { cardTotals } from '../core/deck';
 import { getGame } from '../games/registry';
-import { deckCardTotals, toBuildMode, type Deck } from '../store/model';
+import { rarityOrder } from '../games/types';
+import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { download } from './download';
@@ -35,17 +37,22 @@ function TriCheck({
   );
 }
 
+const NONE = {};
+
 type Tab = 'missing' | 'upgrade' | 'complete';
 
 function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
   const { index } = cardsState;
-  const data = useStore((s) => s.data);
+  const allDecks = useStore((s) => s.data.decks);
+  const allGroups = useStore((s) => s.data.groups);
+  const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
+  const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
+  const scenario = useStore((s) => selectScenario(s.data, gameId));
   const { setScenario } = useStore.getState();
-  const scenario = selectScenario(data, gameId);
-  const decks = useMemo(() => data.decks.filter((d) => d.game === gameId), [data.decks, gameId]);
-  const groups = data.groups.filter((g) => g.game === gameId);
-  const disabled = new Set(scenario.disabledDeckIds);
+  const decks = useMemo(() => forGame(allDecks, gameId), [allDecks, gameId]);
+  const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
+  const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<Tab>('missing');
 
@@ -65,31 +72,27 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
         id: d.id,
         name: d.name,
         groupId: d.groupId,
-        cards: deckCardTotals(d),
+        cards: Object.fromEntries(cardTotals(d.sections)),
       })),
       mode: toBuildMode(scenario),
-      owned: data.owned[gameId] ?? {},
-      targets: data.targets[gameId] ?? {},
-      rarityOrder: game.rarities.map((r) => r.code),
+      owned,
+      targets,
+      rarityOrder: rarityOrder(game),
       defaultTarget: game.defaultTarget,
     });
-  }, [
-    decks,
-    scenario.mode,
-    scenario.n,
-    scenario.disabledDeckIds,
-    data.owned,
-    data.targets,
-    gameId,
-  ]);
+  }, [decks, scenario, disabled, owned, targets, game]);
 
-  const summary = summarize(rows);
-  const shown = rows.filter((r) =>
-    tab === 'missing'
-      ? r.missing > 0
-      : tab === 'upgrade'
-        ? r.belowTarget > 0
-        : r.missing === 0 && r.belowTarget === 0,
+  const summary = useMemo(() => summarize(rows), [rows]);
+  const shown = useMemo(
+    () =>
+      rows.filter((r) =>
+        tab === 'missing'
+          ? r.missing > 0
+          : tab === 'upgrade'
+            ? r.belowTarget > 0
+            : r.missing === 0 && r.belowTarget === 0,
+      ),
+    [rows, tab],
   );
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
@@ -106,16 +109,13 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       {d.name}
     </label>
   );
-  const treeGroups = [
-    ...groups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      decks: decks.filter((d) => d.groupId === g.id),
-    })),
-    ...(groups.length
-      ? [{ id: '__none', name: 'Ungrouped', decks: decks.filter((d) => !d.groupId) }]
-      : []),
-  ].filter((g) => g.decks.length > 0 || g.id !== '__none');
+  const treeGroups = groupDecks(groups, decks)
+    .filter((b) => b.group || b.decks.length > 0)
+    .map((b) => ({
+      id: b.group?.id ?? '__none',
+      name: b.group?.name ?? 'Ungrouped',
+      decks: b.decks,
+    }));
 
   const tooltip = (r: BuyRow) =>
     `Own below ${r.target}: ` +

@@ -45,7 +45,7 @@ export function toCard(c: ApiCard): Card | null {
     imageUrl:
       images[0]?.image_url_small ?? `https://images.ygoprodeck.com/images/cards_small/${c.id}.jpg`,
     attrs,
-    passcodes: images.length ? images.map((i) => i.id) : [c.id],
+    externalIds: { passcode: images.length ? images.map((i) => i.id) : [c.id] },
     subtypes: subtypesFromTypeLine(typeLine),
     section: EXTRA_FRAMES.has(base) ? 'extra' : 'main',
   };
@@ -61,12 +61,14 @@ export async function checkYugiohVersion(): Promise<string> {
 }
 
 export async function syncYugioh(): Promise<{ cards: Card[]; version?: string }> {
-  // Read the version first: if the database changes mid-download we re-sync on the next check.
-  const version = await checkYugiohVersion().catch(() => undefined);
+  // The version request goes out first, in parallel: if the database changes mid-download we
+  // re-sync on the next check.
+  const versionRequest = checkYugiohVersion().catch(() => undefined);
   const res = await fetch(API);
   if (!res.ok) throw new Error(`YGOPRODeck responded ${res.status}`);
   const json = (await res.json()) as { data?: ApiCard[] };
   if (!Array.isArray(json.data)) throw new Error('Unexpected YGOPRODeck response');
+  const version = await versionRequest;
   const cards: Card[] = [];
   for (const c of json.data) {
     const card = toCard(c);

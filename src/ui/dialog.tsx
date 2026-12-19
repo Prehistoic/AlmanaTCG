@@ -63,6 +63,10 @@ export const dialogs = {
   alert: (opts: Opts) => open<void>('alert', opts),
 };
 
+/** Asks to confirm a destructive deletion. */
+export const confirmDelete = (title: string, message: string): Promise<boolean> =>
+  dialogs.confirm({ title, message, confirmLabel: 'Delete', danger: true });
+
 export function DialogHost() {
   const current = useDialogs((s) => s.current);
   if (!current) return null;

@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
-import { migrateRarities } from './migrate';
+import { loadState } from './migrate';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,
   emptyState,
-  isPersistedState,
   type Deck,
   type PersistedState,
   type Scenario,
@@ -30,6 +29,13 @@ export interface CardsState {
   error?: string;
 }
 
+interface StoredCards {
+  cards: Card[];
+  syncedAt: number;
+  version?: string;
+  schemaVersion?: number;
+}
+
 const STATE_KEY = 'state';
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const lastChecked = new Map<string, number>();
@@ -49,7 +55,6 @@ interface AppStore {
   /** Downloads again only if the remote database version changed (throttled). */
   checkUpdate(game: string): Promise<void>;
   update(mutator: (draft: PersistedState) => PersistedState): void;
-  replaceAll(data: PersistedState): void;
   saveDeck(deck: Deck): void;
   deleteDeck(id: string): void;
   addGroup(game: string, name: string): string;
@@ -60,14 +65,32 @@ interface AppStore {
   setScenario(game: string, patch: Partial<Scenario>): void;
 }
 
+const SAVE_DELAY_MS = 1000;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-function scheduleSave(data: PersistedState) {
+let unsaved: PersistedState | undefined;
+
+/** Writes pending changes now (also called when the window is hidden or closed). */
+export function flushSave(): Promise<void> {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    getKV()
-      .set(STATE_KEY, data)
-      .catch((e) => console.error('Failed to persist state', e));
-  }, 250);
+  const data = unsaved;
+  unsaved = undefined;
+  if (!data) return Promise.resolve();
+  return getKV()
+    .set(STATE_KEY, data)
+    .catch((e) => console.error('Failed to persist state', e));
+}
+
+function scheduleSave(data: PersistedState) {
+  unsaved = data;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => void flushSave(), SAVE_DELAY_MS);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => void flushSave());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flushSave();
+  });
 }
 
 export const useStore = create<AppStore>((set, get) => ({
@@ -81,7 +104,7 @@ export const useStore = create<AppStore>((set, get) => ({
   async init() {
     const stored = await getKV().get<unknown>(STATE_KEY);
     set({
-      data: isPersistedState(stored) ? migrateRarities(stored) : emptyState(),
+      data: loadState(stored) ?? emptyState(),
       loaded: true,
     });
   },
@@ -91,13 +114,16 @@ export const useStore = create<AppStore>((set, get) => ({
     if (current && current.status !== 'idle' && current.status !== 'error') return;
     set((s) => ({ cards: { ...s.cards, [game]: { ...emptyCards(), status: 'loading' } } }));
     try {
-      const stored = await getKV().get<{ cards: Card[]; syncedAt: number; version?: string }>(
-        cardsKey(game),
-      );
+      const stored = await getKV().get<StoredCards>(cardsKey(game));
       if (stored) {
-        const enrich = getGame(game).enrich;
-        if (enrich && stored.cards.length && !Array.isArray(stored.cards[0].subtypes))
+        const { enrich, cardSchemaVersion } = getGame(game);
+        if (enrich && stored.schemaVersion !== cardSchemaVersion) {
           stored.cards = stored.cards.map(enrich);
+          stored.schemaVersion = cardSchemaVersion;
+          void getKV()
+            .set(cardsKey(game), stored)
+            .catch((e) => console.warn(`Could not update the cached ${game} cards`, e));
+        }
         set((s) => ({
           cards: {
             ...s.cards,
@@ -132,7 +158,12 @@ export const useStore = create<AppStore>((set, get) => ({
     try {
       const { cards, version } = await source();
       const syncedAt = Date.now();
-      await getKV().set(cardsKey(game), { cards, syncedAt, version });
+      await getKV().set(cardsKey(game), {
+        cards,
+        syncedAt,
+        version,
+        schemaVersion: getGame(game).cardSchemaVersion,
+      } satisfies StoredCards);
       lastChecked.set(game, Date.now());
       set((s) => ({
         cards: {
@@ -171,12 +202,6 @@ export const useStore = create<AppStore>((set, get) => ({
 
   update(mutator) {
     const data = mutator(get().data);
-    set({ data });
-    scheduleSave(data);
-  },
-
-  replaceAll(raw) {
-    const data = migrateRarities(raw);
     set({ data });
     scheduleSave(data);
   },
@@ -256,6 +281,9 @@ export const useStore = create<AppStore>((set, get) => ({
   },
 }));
 
+const DEFAULT_SCENARIO = defaultScenario();
+
+/** The scenario of a game; the default one is a shared constant so selectors stay stable. */
 export function selectScenario(data: PersistedState, game: string): Scenario {
-  return data.scenarios[game] ?? defaultScenario();
+  return data.scenarios[game] ?? DEFAULT_SCENARIO;
 }

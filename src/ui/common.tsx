@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { getGame } from '../games/registry';
-import type { Card, GameModule } from '../games/types';
+import { rarityDef, type Card, type GameModule } from '../games/types';
+import { BuilderIcon, CartIcon, CollectionIcon, DecksIcon } from './icons';
 import { emptyCards, useStore, type CardsState, type Route } from '../store/store';
 
 const EMPTY_CARDS = emptyCards();
 
 export function RarityBadge({ game, code }: { game: GameModule; code: string }) {
-  const def = game.rarities.find((r) => r.code === code);
+  const def = rarityDef(game, code);
   return (
     <span className="rar" style={{ background: def?.color ?? '#888' }} title={def?.name ?? code}>
       {code}
@@ -28,16 +29,54 @@ export function useGameCards(gameId: string): CardsState {
   return state ?? EMPTY_CARDS;
 }
 
-const TABS: { label: string; make: (g: string) => Route; name: Route['name'] }[] = [
-  { label: 'Decks', make: (g) => ({ name: 'decks', game: g }), name: 'decks' },
+/** The four screens of a game: used by the hub tiles and the top bar tabs. */
+export const SCREENS: {
+  name: Route['name'];
+  label: string;
+  text: string;
+  icon: ReactNode;
+  route(game: string): Route;
+}[] = [
   {
-    label: 'Deck builder',
-    make: (g) => ({ name: 'builder', game: g, deckId: null }),
-    name: 'builder',
+    name: 'decks',
+    label: 'Decks',
+    text: 'Browse and organise your decks',
+    icon: <DecksIcon />,
+    route: (game) => ({ name: 'decks', game }),
   },
-  { label: 'Collection', make: (g) => ({ name: 'collection', game: g }), name: 'collection' },
-  { label: 'Buy list', make: (g) => ({ name: 'buylist', game: g }), name: 'buylist' },
+  {
+    name: 'builder',
+    label: 'Deck builder',
+    text: 'Create a new deck',
+    icon: <BuilderIcon />,
+    route: (game) => ({ name: 'builder', game, deckId: null }),
+  },
+  {
+    name: 'collection',
+    label: 'Collection',
+    text: 'Cards you own, with rarities',
+    icon: <CollectionIcon />,
+    route: (game) => ({ name: 'collection', game }),
+  },
+  {
+    name: 'buylist',
+    label: 'Buy list',
+    text: 'What is missing for your decks',
+    icon: <CartIcon />,
+    route: (game) => ({ name: 'buylist', game }),
+  },
 ];
+
+/** One line describing the state of a game's card database. */
+export function dbStatusText(cards: CardsState): string {
+  if (cards.status === 'loading' || cards.status === 'syncing')
+    return 'Downloading the card database…';
+  if (cards.status === 'error')
+    return `Card database unavailable: ${cards.error ?? 'unknown error'}`;
+  if (cards.syncedAt)
+    return `Card database: ${cards.cards.length} cards, updated ${new Date(cards.syncedAt).toLocaleDateString()}`;
+  return '';
+}
 
 /** Page chrome for game screens; also gates on the card database being available. */
 export function GameShell({
@@ -68,11 +107,11 @@ export function GameShell({
           {game.name}
         </b>
         <div className="tabs">
-          {TABS.map((t) => (
+          {SCREENS.map((t) => (
             <button
-              key={t.label}
+              key={t.name}
               className={`tab ${active === t.name ? 'active' : ''}`}
-              onClick={() => navigate(t.make(gameId))}
+              onClick={() => navigate(t.route(gameId))}
             >
               {t.label}
             </button>

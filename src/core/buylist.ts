@@ -1,3 +1,4 @@
+import { compareText } from './sort';
 import { computeNeeds } from './needs';
 import { computeCardStatus } from './rarity';
 import type { BuildMode, CardId, DeckNeed, RarityCode } from './types';
@@ -48,7 +49,7 @@ export function computeBuyList(input: BuyListInput): BuyRow[] {
       usedIn: usedIn.get(cardId) ?? [],
     });
   }
-  return rows.sort((a, b) => a.cardId.localeCompare(b.cardId));
+  return rows.sort((a, b) => compareText(a.cardId, b.cardId));
 }
 
 export function summarize(rows: readonly BuyRow[]) {

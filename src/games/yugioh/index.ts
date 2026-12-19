@@ -15,7 +15,10 @@ export const yugioh: GameModule = {
   image: '/games/yugioh.svg',
   available: true,
   sections,
+  sideSection: 'side',
   copyLimit: 3,
+  categoryOrder: ['Monster', 'Spell', 'Trap'],
+  cardSchemaVersion: 2,
   enrich: (card) => ({ ...card, subtypes: subtypesFromTypeLine(card.typeLine) }),
   // Ordered from lowest to highest.
   rarities: [
@@ -44,7 +47,7 @@ export const yugioh: GameModule = {
   legacyRarities: { SP: 'C', PSCR: 'SCR' },
   defaultTarget: 'C',
   filters: [
-    { key: 'category', label: 'Category' },
+    { key: 'category', label: 'Category', primary: true },
     { key: 'attribute', label: 'Attribute' },
     { key: 'race', label: 'Type' },
     { key: 'level', label: 'Level / Rank', kind: 'text' },

@@ -1,4 +1,7 @@
-import type { CardIndex, DeckFormat, DeckSections } from '../types';
+import { addCopies } from '../import';
+import { externalKey, type CardIndex, type DeckFormat, type DeckSections } from '../types';
+
+const SCHEME = 'passcode';
 
 const MARKERS: Record<string, string> = { '#main': 'main', '#extra': 'extra', '!side': 'side' };
 
@@ -6,6 +9,7 @@ export const ydkFormat: DeckFormat = {
   id: 'ydk',
   label: 'YDK',
   extension: 'ydk',
+  detect: (text) => /^(#main|#extra|!side)\s*$/im.test(text),
   import(text: string, index: CardIndex) {
     const sections: DeckSections = {};
     const unknown: string[] = [];
@@ -23,13 +27,12 @@ export const ydkFormat: DeckFormat = {
         unknown.push(raw.trim());
         continue;
       }
-      const card = index.byPasscode.get(code);
+      const card = index.byExternalId.get(externalKey(SCHEME, code));
       if (!card) {
         unknown.push(`Unknown passcode ${code}`);
         continue;
       }
-      sections[current] ??= {};
-      sections[current][card.id] = (sections[current][card.id] ?? 0) + 1;
+      addCopies(sections, current, card.id, 1);
     }
     return { sections, unknown };
   },
@@ -38,7 +41,7 @@ export const ydkFormat: DeckFormat = {
     const emit = (marker: string, section: string) => {
       lines.push(marker);
       for (const [id, qty] of Object.entries(deck[section] ?? {})) {
-        const code = index.byId.get(id)?.passcodes[0];
+        const code = index.byId.get(id)?.externalIds?.[SCHEME]?.[0];
         if (code === undefined) continue;
         for (let i = 0; i < qty; i++) lines.push(String(code));
       }

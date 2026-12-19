@@ -1,20 +1,33 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { validateDeck, sectionCount } from '../core/deck';
 import { getGame } from '../games/registry';
 import { type CardIndex, type ImportResult } from '../games/types';
-import type { Deck } from '../store/model';
+import { forGame, groupDecks, type Deck, type Group } from '../store/model';
 import { newId, useStore } from '../store/store';
 import { GameShell } from './common';
-import { dialogs } from './dialog';
+import { confirmDelete, dialogs } from './dialog';
+import { promptNewGroup } from './groups';
 import { Dropdown } from './Dropdown';
 import { ImportDialog } from './ImportDialog';
 import { download } from './download';
 
-function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: CardIndex }) {
+const DeckTile = memo(function DeckTile({
+  deck,
+  gameId,
+  index,
+  groups,
+}: {
+  deck: Deck;
+  gameId: string;
+  index: CardIndex;
+  groups: Group[];
+}) {
   const game = getGame(gameId);
   const { navigate, deleteDeck, saveDeck } = useStore.getState();
-  const groups = useStore((s) => s.data.groups).filter((g) => g.game === gameId);
-  const report = validateDeck(deck.sections, game.sections, game.copyLimit);
+  const report = useMemo(
+    () => validateDeck(deck.sections, game.sections, game.copyLimit),
+    [deck.sections, game],
+  );
   const first = Object.keys(deck.sections.main ?? deck.sections[game.sections[0]?.id] ?? {})[0];
   const cover = first ? index.byId.get(first)?.imageUrl : undefined;
   const fmt = game.formats[0];
@@ -94,12 +107,10 @@ function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: 
                   onClick={async () => {
                     close();
                     if (
-                      await dialogs.confirm({
-                        title: 'Delete deck',
-                        message: `Delete "${deck.name}"? This cannot be undone.`,
-                        confirmLabel: 'Delete',
-                        danger: true,
-                      })
+                      await confirmDelete(
+                        'Delete deck',
+                        `Delete "${deck.name}"? This cannot be undone.`,
+                      )
                     )
                       deleteDeck(deck.id);
                   }}
@@ -113,14 +124,24 @@ function DeckTile({ deck, gameId, index }: { deck: Deck; gameId: string; index: 
       </div>
     </div>
   );
-}
+});
 
-function DeckGrid({ decks, gameId, index }: { decks: Deck[]; gameId: string; index: CardIndex }) {
+function DeckGrid({
+  decks,
+  gameId,
+  index,
+  groups,
+}: {
+  decks: Deck[];
+  gameId: string;
+  index: CardIndex;
+  groups: Group[];
+}) {
   if (!decks.length) return <p className="muted">No decks here yet.</p>;
   return (
     <div className="deck-grid">
       {decks.map((d) => (
-        <DeckTile key={d.id} deck={d} gameId={gameId} index={index} />
+        <DeckTile key={d.id} deck={d} gameId={gameId} index={index} groups={groups} />
       ))}
     </div>
   );
@@ -128,12 +149,14 @@ function DeckGrid({ decks, gameId, index }: { decks: Deck[]; gameId: string; ind
 
 export function Decks({ gameId }: { gameId: string }) {
   const game = getGame(gameId);
-  const data = useStore((s) => s.data);
-  const { navigate, addGroup, renameGroup, deleteGroup, saveDeck } = useStore.getState();
+  const allDecks = useStore((s) => s.data.decks);
+  const allGroups = useStore((s) => s.data.groups);
+  const { navigate, renameGroup, deleteGroup, saveDeck } = useStore.getState();
   const [over, setOver] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const groups = data.groups.filter((g) => g.game === gameId);
-  const decks = data.decks.filter((d) => d.game === gameId);
+  const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
+  const decks = useMemo(() => forGame(allDecks, gameId), [allDecks, gameId]);
+  const buckets = useMemo(() => groupDecks(groups, decks), [groups, decks]);
 
   const drop = (e: React.DragEvent, groupId: string | null) => {
     e.preventDefault();
@@ -171,10 +194,6 @@ export function Decks({ gameId }: { gameId: string }) {
             });
           }
         };
-        const newGroup = async () => {
-          const name = await dialogs.prompt({ title: 'New group', label: 'Group name' });
-          if (name) addGroup(gameId, name);
-        };
         return (
           <div className="page">
             <div className="row" style={{ marginBottom: 20 }}>
@@ -188,7 +207,7 @@ export function Decks({ gameId }: { gameId: string }) {
               </div>
               <div className="grow" />
               <button onClick={() => setImporting(true)}>Import…</button>
-              <button onClick={() => void newGroup()}>+ New group</button>
+              <button onClick={() => void promptNewGroup(gameId)}>+ New group</button>
               <button
                 className="primary"
                 onClick={() => navigate({ name: 'builder', game: gameId, deckId: null })}
@@ -197,69 +216,65 @@ export function Decks({ gameId }: { gameId: string }) {
               </button>
             </div>
             {groups.length === 0 ? (
-              <DeckGrid decks={decks} gameId={gameId} index={index} />
+              <DeckGrid decks={decks} gameId={gameId} index={index} groups={groups} />
             ) : (
               <>
-                {groups.map((g) => (
-                  <div
-                    key={g.id}
-                    className={`group-panel ${over === g.id ? 'over' : ''}`}
-                    {...target(g.id)}
-                  >
-                    <div className="group-head">
-                      <h2>{g.name}</h2>
-                      <span className="muted">
-                        {decks.filter((d) => d.groupId === g.id).length} decks
-                      </span>
-                      <div className="grow" />
-                      <button
-                        className="ghost"
-                        onClick={async () => {
-                          const n = await dialogs.prompt({
-                            title: 'Rename group',
-                            label: 'Group name',
-                            defaultValue: g.name,
-                            confirmLabel: 'Rename',
-                          });
-                          if (n) renameGroup(g.id, n);
-                        }}
-                      >
-                        Rename
-                      </button>
-                      <button
-                        className="ghost danger"
-                        onClick={async () => {
-                          if (
-                            await dialogs.confirm({
-                              title: 'Delete group',
-                              message: `Delete group "${g.name}"? Its decks are kept and become ungrouped.`,
-                              confirmLabel: 'Delete',
-                              danger: true,
-                            })
-                          )
-                            deleteGroup(g.id);
-                        }}
-                      >
-                        Delete
-                      </button>
+                {buckets.map(({ group: g, decks: bucketDecks }) =>
+                  g ? (
+                    <div
+                      key={g.id}
+                      className={`group-panel ${over === g.id ? 'over' : ''}`}
+                      {...target(g.id)}
+                    >
+                      <div className="group-head">
+                        <h2>{g.name}</h2>
+                        <span className="muted">{bucketDecks.length} decks</span>
+                        <div className="grow" />
+                        <button
+                          className="ghost"
+                          onClick={async () => {
+                            const n = await dialogs.prompt({
+                              title: 'Rename group',
+                              label: 'Group name',
+                              defaultValue: g.name,
+                              confirmLabel: 'Rename',
+                            });
+                            if (n) renameGroup(g.id, n);
+                          }}
+                        >
+                          Rename
+                        </button>
+                        <button
+                          className="ghost danger"
+                          onClick={async () => {
+                            if (
+                              await confirmDelete(
+                                'Delete group',
+                                `Delete group "${g.name}"? Its decks are kept and become ungrouped.`,
+                              )
+                            )
+                              deleteGroup(g.id);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      <DeckGrid decks={bucketDecks} gameId={gameId} index={index} groups={groups} />
                     </div>
-                    <DeckGrid
-                      decks={decks.filter((d) => d.groupId === g.id)}
-                      gameId={gameId}
-                      index={index}
-                    />
-                  </div>
-                ))}
-                <div
-                  className={`group-panel ${over === '__none' ? 'over' : ''}`}
-                  style={{ borderLeftColor: 'var(--muted)' }}
-                  {...target(null)}
-                >
-                  <div className="group-head">
-                    <h2>Ungrouped</h2>
-                  </div>
-                  <DeckGrid decks={decks.filter((d) => !d.groupId)} gameId={gameId} index={index} />
-                </div>
+                  ) : (
+                    <div
+                      key="__none"
+                      className={`group-panel ${over === '__none' ? 'over' : ''}`}
+                      style={{ borderLeftColor: 'var(--muted)' }}
+                      {...target(null)}
+                    >
+                      <div className="group-head">
+                        <h2>Ungrouped</h2>
+                      </div>
+                      <DeckGrid decks={bucketDecks} gameId={gameId} index={index} groups={groups} />
+                    </div>
+                  ),
+                )}
               </>
             )}
             {importing && (

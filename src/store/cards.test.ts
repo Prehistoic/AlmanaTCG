@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { yugioh } from '../games/yugioh';
 import type { Card } from '../games/types';
 import { setKV, type KV } from '../storage/kv';
-import { useStore } from './store';
+import { flushSave, useStore } from './store';
 
 const card = (name: string): Card => ({
   id: name,
@@ -12,7 +12,7 @@ const card = (name: string): Card => ({
   text: '',
   imageUrl: '',
   attrs: {},
-  passcodes: [1],
+  externalIds: { passcode: [1] },
   subtypes: ['Effect'],
   section: 'main',
 });
@@ -57,5 +57,34 @@ describe('card database sync', () => {
     await vi.waitFor(() => expect(useStore.getState().cards.yugioh.cards).toHaveLength(2));
     expect(useStore.getState().cards.yugioh.version).toBe('2');
     vi.useRealTimers();
+  });
+
+  it('re-derives cached cards written by an older card schema and stores the new version', async () => {
+    const kv = memoryKV({
+      'cards:yugioh': {
+        cards: [{ ...card('A'), subtypes: [], typeLine: 'Fusion Effect Monster' }],
+        syncedAt: 1,
+      },
+    });
+    setKV(kv);
+    vi.spyOn(yugioh, 'checkVersion').mockResolvedValue('1');
+    await useStore.getState().loadCards('yugioh');
+    expect(useStore.getState().cards.yugioh.cards[0].subtypes).toEqual(['Fusion', 'Effect']);
+    await vi.waitFor(async () =>
+      expect(await kv.get('cards:yugioh')).toMatchObject({
+        schemaVersion: yugioh.cardSchemaVersion,
+      }),
+    );
+  });
+});
+
+describe('saving', () => {
+  it('writes pending changes immediately when flushed', async () => {
+    const kv = memoryKV();
+    setKV(kv);
+    useStore.getState().update((d) => ({ ...d, groups: [{ id: 'g', game: 'yugioh', name: 'G' }] }));
+    expect(await kv.get('state')).toBeUndefined();
+    await flushSave();
+    expect(await kv.get('state')).toMatchObject({ groups: [{ id: 'g' }] });
   });
 });

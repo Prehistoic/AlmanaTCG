@@ -1,22 +1,14 @@
-import type { GameModule } from './types';
+import type { ComingSoonGame, GameModule } from './types';
 import { yugioh } from './yugioh';
 
-function comingSoon(id: string, name: string, image: string): GameModule {
-  return {
-    id,
-    name,
-    image,
-    available: false,
-    sections: [],
-    copyLimit: 3,
-    rarities: [],
-    defaultTarget: '',
-    filters: [],
-    formats: [],
-  };
-}
+const comingSoon = (id: string, name: string, image: string): ComingSoonGame => ({
+  id,
+  name,
+  image,
+  available: false,
+});
 
-export const games: GameModule[] = [
+export const games: (GameModule | ComingSoonGame)[] = [
   yugioh,
   comingSoon('mtg', 'Magic: The Gathering', '/games/mtg.svg'),
   comingSoon('digimon', 'Digimon Card Game', '/games/digimon.svg'),
@@ -27,8 +19,14 @@ export const games: GameModule[] = [
   comingSoon('pokemon', 'Pokémon TCG', '/games/pokemon.svg'),
 ];
 
-export function getGame(id: string): GameModule {
+/** The implemented game with this id, if any. */
+export function findGame(id: string): GameModule | undefined {
   const game = games.find((g) => g.id === id);
+  return game?.available ? game : undefined;
+}
+
+export function getGame(id: string): GameModule {
+  const game = findGame(id);
   if (!game) throw new Error(`Unknown game: ${id}`);
   return game;
 }
