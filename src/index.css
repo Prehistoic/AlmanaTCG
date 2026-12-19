@@ -951,3 +951,27 @@ td.narrow {
   color: var(--muted);
   font-size: 11px;
 }
+
+/* collection: filters | list | add cards */
+.split3 {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+.side-col {
+  display: grid;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+}
+.add-results {
+  display: grid;
+  gap: 8px;
+  max-height: calc(100vh - 430px);
+  min-height: 120px;
+  overflow-y: auto;
+}
+.page.wide {
+  max-width: none;
+}

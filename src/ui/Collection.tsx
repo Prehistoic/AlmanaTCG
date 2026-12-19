@@ -11,6 +11,7 @@ import { FilterFields } from './FilterFields';
 import { Select } from './Select';
 
 const NONE = {};
+const ADD_RESULTS = 60;
 
 const OwnedRow = memo(function OwnedRow({
   game,
@@ -115,7 +116,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   }, []);
 
   const addResults = useMemo(
-    () => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, 8) : []),
+    () => (addQ.trim() ? searchCards(cards, addQ, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, addQ],
   );
   const addCopy = (card: Card) => {
@@ -147,89 +148,15 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
 
   return (
-    <div className="page">
+    <div className="page wide">
       <div className="row" style={{ marginBottom: 16 }}>
         <h1>Collection</h1>
         <span className="muted">
           {rows.length} cards · {totalCopies} copies
         </span>
       </div>
-      <div className="split">
-        <div className="box">
-          {rows.length === 0 ? (
-            <p className="muted">
-              Nothing here yet. Use “Add cards” on the right to record the cards you own.
-            </p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th className="narrow" />
-                  <th>Card</th>
-                  <th className="narrow">Owned</th>
-                  <th className="narrow">Total</th>
-                  <th className="narrow">Target</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <OwnedRow
-                    key={r.id}
-                    game={game}
-                    order={order}
-                    id={r.id}
-                    card={r.card}
-                    byRarity={r.byRarity}
-                    total={r.total}
-                    target={r.target}
-                    onPick={pickCard}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="box" style={{ display: 'grid', gap: 8 }}>
-            <h3>Add cards</h3>
-            <div className="rarity-rows">
-              {(game.rarityRows ?? [order]).map((row, i) => (
-                <div key={i} className="rarity-row">
-                  {row.map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      className={`pill ${rarity === code ? 'on' : ''}`}
-                      onClick={() => setRarity(code)}
-                      title={rarityDef(game, code)?.name}
-                    >
-                      <RarityBadge game={game} code={code} />
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <input
-              ref={addInput}
-              className="add-search"
-              placeholder="Search a card…"
-              value={addQ}
-              onChange={(e) => setAddQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]);
-              }}
-            />
-            {addResults.map((c) => (
-              <div key={c.id} className="row">
-                <CardThumb card={c} />
-                <span className="grow">{c.name}</span>
-                <button className="primary" onClick={() => addCopy(c)}>
-                  +1 {rarity}
-                </button>
-              </div>
-            ))}
-          </div>
+      <div className="split3">
+        <div className="side-col">
           <div className="box filters-box">
             <h3>Filters</h3>
             <div className="filters compact">
@@ -270,6 +197,85 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             >
               Reset filters
             </button>
+          </div>
+        </div>
+
+        <div className="box">
+          {rows.length === 0 ? (
+            <p className="muted">
+              Nothing here yet. Use “Add cards” on the right to record the cards you own.
+            </p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th className="narrow" />
+                  <th>Card</th>
+                  <th className="narrow">Owned</th>
+                  <th className="narrow">Total</th>
+                  <th className="narrow">Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <OwnedRow
+                    key={r.id}
+                    game={game}
+                    order={order}
+                    id={r.id}
+                    card={r.card}
+                    byRarity={r.byRarity}
+                    total={r.total}
+                    target={r.target}
+                    onPick={pickCard}
+                  />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="side-col">
+          <div className="box" style={{ display: 'grid', gap: 8 }}>
+            <h3>Add cards</h3>
+            <div className="rarity-rows">
+              {(game.rarityRows ?? [order]).map((row, i) => (
+                <div key={i} className="rarity-row">
+                  {row.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`pill ${rarity === code ? 'on' : ''}`}
+                      onClick={() => setRarity(code)}
+                      title={rarityDef(game, code)?.name}
+                    >
+                      <RarityBadge game={game} code={code} />
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <input
+              ref={addInput}
+              className="add-search"
+              placeholder="Search a card…"
+              value={addQ}
+              onChange={(e) => setAddQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]);
+              }}
+            />
+            <div className="add-results">
+              {addResults.map((c) => (
+                <div key={c.id} className="row">
+                  <CardThumb card={c} />
+                  <span className="grow">{c.name}</span>
+                  <button className="primary" onClick={() => addCopy(c)}>
+                    +1 {rarity}
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
