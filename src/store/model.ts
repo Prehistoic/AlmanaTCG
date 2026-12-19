@@ -12,6 +12,8 @@ export interface Deck {
   game: string;
   name: string;
   groupId: string | null;
+  /** Card shown as the deck picture; the first card of the main section when unset. */
+  coverId?: string;
   sections: DeckSections;
   updatedAt: number;
 }

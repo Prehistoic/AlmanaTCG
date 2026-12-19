@@ -20,6 +20,16 @@ export function sectionCount(deck: DeckSections, section: string): number {
   return sumQty(deck[section] ?? {});
 }
 
+/** The card that illustrates a deck: the chosen one while it is in the deck, else the first of the main section. */
+export function coverCardId(
+  deck: DeckSections,
+  chosen: string | undefined,
+  mainSection: string,
+): string | undefined {
+  if (chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0)) return chosen;
+  return Object.keys(deck[mainSection] ?? {})[0];
+}
+
 /** Copies of each card across all sections of a deck. */
 export function cardTotals(deck: DeckSections): Map<string, number> {
   const totals = new Map<string, number>();

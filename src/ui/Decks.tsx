@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { validateDeck, sectionCount } from '../core/deck';
+import { coverCardId, validateDeck, sectionCount } from '../core/deck';
 import { getGame } from '../games/registry';
 import { type CardIndex, type ImportResult } from '../games/types';
 import { forGame, groupDecks, type Deck, type Group } from '../store/model';
@@ -28,7 +28,7 @@ const DeckTile = memo(function DeckTile({
     () => validateDeck(deck.sections, game.sections, game.copyLimit),
     [deck.sections, game],
   );
-  const first = Object.keys(deck.sections.main ?? deck.sections[game.sections[0]?.id] ?? {})[0];
+  const first = coverCardId(deck.sections, deck.coverId, game.sections[0]?.id ?? '');
   const cover = first ? index.byId.get(first)?.imageUrl : undefined;
   const fmt = game.formats[0];
 

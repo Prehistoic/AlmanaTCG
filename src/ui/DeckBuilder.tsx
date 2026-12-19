@@ -83,6 +83,7 @@ const CardTile = memo(function CardTile(props: {
   section?: string;
   shiftSection?: string;
   selected?: boolean;
+  cover?: boolean;
   draggable?: boolean;
 }) {
   const { card, qty, selected, section, actions } = props;
@@ -106,6 +107,11 @@ const CardTile = memo(function CardTile(props: {
       }}
     >
       <img src={card.imageUrl} alt={card.name} loading="lazy" />
+      {props.cover && (
+        <span className="cover-badge" title="Deck image">
+          ★
+        </span>
+      )}
       {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
     </div>
   );
@@ -143,6 +149,7 @@ function Builder({
   const [sections, setSections] = useState<DeckSections>(() =>
     structuredClone(stored?.sections ?? {}),
   );
+  const [coverId, setCoverId] = useState<string | undefined>(stored?.coverId);
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -206,6 +213,7 @@ function Builder({
       game: gameId,
       name: name.trim() || 'New deck',
       groupId,
+      coverId,
       sections,
       updatedAt: Date.now(),
     });
@@ -447,6 +455,7 @@ function Builder({
                       qty={sections[s.id][c.id]}
                       limit={game.copyLimit}
                       section={s.id}
+                      cover={c.id === coverId}
                       actions={actions}
                     />
                   ));
@@ -564,6 +573,22 @@ function Builder({
                     Target: <RarityBadge game={game} code={target} />
                   </span>
                   <span className="muted">Limit {game.copyLimit}</span>
+                </div>
+                <div className="row" style={{ margin: '4px 0' }}>
+                  <button
+                    disabled={!totals.get(preview.id) && preview.id !== coverId}
+                    title={
+                      totals.get(preview.id) || preview.id === coverId
+                        ? undefined
+                        : 'Add the card to the deck first'
+                    }
+                    onClick={() => {
+                      setCoverId(preview.id === coverId ? undefined : preview.id);
+                      setDirty(true);
+                    }}
+                  >
+                    {preview.id === coverId ? '★ Deck image (click to reset)' : 'Use as deck image'}
+                  </button>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
                   {preview.text}

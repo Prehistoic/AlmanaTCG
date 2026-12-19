@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardTotals, sumQty, validateDeck } from './deck';
+import { cardTotals, coverCardId, sumQty, validateDeck } from './deck';
 
 const sections = [
   { id: 'main', label: 'Main', min: 3, max: 4 },
@@ -30,5 +30,17 @@ describe('quantity helpers', () => {
         ['b', 1],
       ]),
     );
+  });
+});
+
+describe('coverCardId', () => {
+  const deck = { main: { a: 1, b: 2 }, side: { c: 1 } };
+  it('uses the chosen card while it is in the deck', () => {
+    expect(coverCardId(deck, 'c', 'main')).toBe('c');
+  });
+  it('falls back to the first card of the main section', () => {
+    expect(coverCardId(deck, undefined, 'main')).toBe('a');
+    expect(coverCardId(deck, 'gone', 'main')).toBe('a');
+    expect(coverCardId({}, undefined, 'main')).toBeUndefined();
   });
 });
