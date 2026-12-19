@@ -5,8 +5,8 @@ import { ydkFormat } from './ydk';
 
 const sections: SectionDef[] = [
   { id: 'main', label: 'Main', min: 40, max: 60 },
-  { id: 'extra', label: 'Extra', min: 0, max: 15 },
-  { id: 'side', label: 'Side', min: 0, max: 15 },
+  { id: 'extra', label: 'Extra', min: 0, max: 15, singleRow: true },
+  { id: 'side', label: 'Side', min: 0, max: 15, singleRow: true },
 ];
 
 export const yugioh: GameModule = {

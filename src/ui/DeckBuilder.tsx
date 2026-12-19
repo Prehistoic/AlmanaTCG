@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { copiesOf, sectionCount, validateDeck } from '../core/deck';
 import { getGame } from '../games/registry';
 import type { Card, DeckSections, ImportResult } from '../games/types';
@@ -12,6 +12,47 @@ import { filterOptions, searchCards, subtypeOptions } from '../games/search';
 
 const PAGE = 120;
 const CATEGORY_ORDER = ['Monster', 'Spell', 'Trap'];
+
+const CARD_GAP = 8;
+const CARD_RATIO = 86 / 59;
+
+/**
+ * One row of cards. Card size matches the wrapped grid used for the main deck; when the cards do not
+ * fit, each one is laid partly over the one before it instead of wrapping.
+ */
+function OverlapRow({ items }: { items: ReactNode[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Same sizing rule as the .deck-cards grid: at most 10 columns, at least 96px wide.
+  const minWidth = Math.max(96, (width - 9 * CARD_GAP) / 10);
+  const columns = Math.max(1, Math.floor((width + CARD_GAP) / (minWidth + CARD_GAP)));
+  const cardWidth = width > 0 ? (width - CARD_GAP * (columns - 1)) / columns : minWidth;
+  const count = items.length;
+  const fits = count * cardWidth + (count - 1) * CARD_GAP <= width;
+  const step = fits || count < 2 ? cardWidth + CARD_GAP : (width - cardWidth) / (count - 1);
+
+  return (
+    <div ref={ref} className="cards-row" style={{ height: Math.round(cardWidth * CARD_RATIO) + 4 }}>
+      {items.map((item, i) => (
+        <div
+          key={i}
+          className="row-item"
+          style={{ width: cardWidth, marginLeft: i === 0 ? 0 : step - cardWidth }}
+        >
+          {item}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function CardTile(props: {
   card: Card;
@@ -336,7 +377,7 @@ function Builder({
             <button onClick={close}>Close</button>
           </div>
         </div>
-        <div className="box scroll grow">
+        <div className="box scroll grow deck-sections">
           {game.sections.map((s) => {
             const issue = report.sectionIssues[s.id];
             const list = sortedSection(s.id);
@@ -360,8 +401,8 @@ function Builder({
                   </span>
                   {issue && <span className="badge-bad">{issue}</span>}
                 </div>
-                <div className="cards deck-cards">
-                  {list.map((c) => (
+                {(() => {
+                  const tiles = list.map((c) => (
                     <CardTile
                       key={c.id}
                       card={c}
@@ -371,9 +412,20 @@ function Builder({
                       onRemove={() => remove(c, s.id)}
                       onHover={() => setPreview(c)}
                     />
-                  ))}
-                  {list.length === 0 && <span className="hint">Click or drag cards here</span>}
-                </div>
+                  ));
+                  if (list.length === 0) {
+                    return (
+                      <div className="cards deck-cards">
+                        <span className="hint">Click or drag cards here</span>
+                      </div>
+                    );
+                  }
+                  return s.singleRow ? (
+                    <OverlapRow items={tiles} />
+                  ) : (
+                    <div className="cards deck-cards">{tiles}</div>
+                  );
+                })()}
               </div>
             );
           })}

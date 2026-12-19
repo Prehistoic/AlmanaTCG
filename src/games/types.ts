@@ -29,6 +29,8 @@ export interface SectionDef {
   label: string;
   min: number;
   max: number;
+  /** Show the cards on one row, overlapping them when they do not fit. */
+  singleRow?: boolean;
 }
 
 export interface FilterDef {

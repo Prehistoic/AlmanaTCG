@@ -459,16 +459,17 @@ html.desktop #root {
 }
 .ct .qty {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  right: 4px;
+  bottom: 4px;
   background: var(--accent);
   color: #fff;
   font-weight: 700;
   border-radius: 99px;
-  min-width: 22px;
+  min-width: 28px;
   text-align: center;
-  padding: 1px 6px;
-  font-size: 12px;
+  padding: 2px 8px;
+  font-size: 15px;
+  line-height: 1.25;
 }
 .ct .qty.full {
   background: var(--good);
@@ -834,4 +835,28 @@ button.danger-fill {
 }
 .filter-actions button {
   min-width: 84px;
+}
+
+/* deck sections: main fills the remaining height, extra/side keep their size */
+.deck-sections {
+  display: flex;
+  flex-direction: column;
+}
+.deck-sections > .drop {
+  flex: none;
+}
+.deck-sections > .drop.sec-main {
+  flex: 1 0 auto;
+}
+.cards-row {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+.row-item {
+  flex: none;
+}
+.row-item .qty {
+  left: 4px;
+  right: auto;
 }
