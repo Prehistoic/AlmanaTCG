@@ -955,7 +955,7 @@ td.narrow {
 /* collection: filters | list | add cards */
 .split3 {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 290px;
+  grid-template-columns: 250px minmax(0, 1fr) 300px;
   gap: 16px;
   align-items: start;
 }
@@ -965,19 +965,41 @@ td.narrow {
   position: sticky;
   top: 0;
 }
-.add-results {
-  display: grid;
+.add-col {
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100vh - 200px);
+  min-height: 420px;
+}
+.add-box {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  max-height: calc(100vh - 430px);
-  min-height: 120px;
+  height: 100%;
+  min-height: 0;
+}
+/* the results list owns all the room left in the box and scrolls on its own */
+.add-results {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 8px 6px 0 0;
+  border-top: 1px solid var(--line);
 }
 .page.wide {
   max-width: none;
 }
 th.name-col {
-  width: 20%;
-  min-width: 170px;
+  width: 30%;
+  min-width: 200px;
+}
+/* four rarities per row when the window is wide enough, three otherwise */
+@media (max-width: 1699px) {
+  .chips {
+    grid-template-columns: repeat(3, max-content);
+  }
 }
 .split3 > .box {
   overflow-x: auto;

@@ -235,8 +235,8 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
           )}
         </div>
 
-        <div className="side-col">
-          <div className="box" style={{ display: 'grid', gap: 8 }}>
+        <div className="side-col add-col">
+          <div className="box add-box">
             <h3>Add cards</h3>
             <div className="rarity-rows">
               {(game.rarityRows ?? [order]).map((row, i) => (
