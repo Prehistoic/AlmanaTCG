@@ -23,8 +23,7 @@
         "maximizable": true,
         "minimizable": true,
         "maximized": true,
-        "transparent": true,
-        "backgroundColor": "#0e1118"
+        "transparent": true
       }
     ],
     "security": {

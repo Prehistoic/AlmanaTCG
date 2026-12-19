@@ -185,7 +185,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
               onChange={(e) => {
                 const value = e.target.value;
                 if (value === '__new') {
-                  void dialogs.prompt({ title: 'New group', label: 'Group name', placeholder: 'e.g. 2025, Edison format' }).then((n) => {
+                  void dialogs.prompt({ title: 'New group', label: 'Group name' }).then((n) => {
                     if (n) { setGroupId(addGroup(gameId, n)); setDirty(true); }
                   });
                   return;
@@ -241,7 +241,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
 
       {/* SEARCH (right) */}
       <div className="col">
-        <div className="box">
+        <div className="box filter-box">
           <div className="filters">
             <input ref={searchRef} className="wide" placeholder="Search cards…" value={q} onChange={(e) => { setQ(e.target.value); setCursor(null); setShown(PAGE); }} />
             {game.filters.map((f, i) => {
@@ -274,7 +274,10 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                 </Fragment>
               );
             })}
-            <button className="ghost" onClick={() => { setQ(''); setFilters({}); setCursor(null); }}>Reset</button>
+          </div>
+          <div className="filter-actions">
+            <button className="primary" onClick={() => { setCursor(null); setShown(PAGE); if (!q) searchRef.current?.focus(); }}>Search</button>
+            <button onClick={() => { setQ(''); setFilters({}); setCursor(null); setShown(PAGE); }}>Reset</button>
           </div>
         </div>
         <div className="box scroll grow">

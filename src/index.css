@@ -25,7 +25,8 @@ h1, h2, h3 { margin: 0; }
 .shell.desktop { border: 1px solid #5560a0; border-radius: 10px; overflow: hidden; }
 .shell.desktop.maximized { border-radius: 0; border-color: transparent; }
 .shell.desktop .titlebar { border-radius: 9px 9px 0 0; } .shell.desktop.maximized .titlebar { border-radius: 0; }
-html.desktop, html.desktop body, html.desktop #root { background: transparent; }
+html.desktop, html.desktop body, html.desktop #root { background: transparent; color-scheme: normal; }
+.shell.desktop { color-scheme: dark; }
 .shell-body { flex: 1; min-height: 0; }
 .app { display: flex; flex-direction: column; height: 100%; }
 .titlebar { display: flex; align-items: center; height: 34px; background: #3b4373; color: #fff; border-bottom: 1px solid #5560a0; user-select: none; flex: none; }
@@ -155,3 +156,7 @@ button.danger-fill { background: var(--bad); border-color: var(--bad); color: #f
 .drop-zone.over textarea { border-color: var(--accent2); }
 .about-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
 .about-grid a { color: var(--accent2); cursor: pointer; text-decoration: none; } .about-grid a:hover { text-decoration: underline; }
+
+.filter-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.filter-actions { display: grid; gap: 8px; align-content: start; }
+.filter-actions button { min-width: 84px; }

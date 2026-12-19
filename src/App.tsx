@@ -31,7 +31,7 @@ function Shell({ route, loaded, maximized, desktop = false }: { route: Route; lo
   return (
     <div className={`shell ${desktop ? 'desktop' : ''} ${maximized ? 'maximized' : ''}`}>
       {desktop && <TitleBar maximized={maximized} />}
-      <MenuBar />
+      {route.name === 'home' && <MenuBar />}
       <div className="shell-body">{loaded ? screen(route) : <div className="center">Loading…</div>}</div>
       <DialogHost />
     </div>

@@ -122,7 +122,7 @@ export function Decks({ gameId }: { gameId: string }) {
           }
         };
         const newGroup = async () => {
-          const name = await dialogs.prompt({ title: 'New group', label: 'Group name', placeholder: 'e.g. 2025, Edison format' });
+          const name = await dialogs.prompt({ title: 'New group', label: 'Group name' });
           if (name) addGroup(gameId, name);
         };
         return (
