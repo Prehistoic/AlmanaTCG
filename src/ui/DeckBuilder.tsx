@@ -65,23 +65,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const searchRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const builderRef = useRef<HTMLDivElement>(null);
-  const [split, setSplit] = useState(() => Number(localStorage.getItem('builder.split')) || 62);
-
-  const startResize = (e: React.PointerEvent) => {
-    e.preventDefault();
-    const rect = builderRef.current!.getBoundingClientRect();
-    const onMove = (ev: PointerEvent) => setSplit(Math.max(30, Math.min(80, ((ev.clientX - rect.left) / rect.width) * 100)));
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      setSplit((v) => { localStorage.setItem('builder.split', String(Math.round(v))); return v; });
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  };
-
-  const searching = q.trim() !== '' || Object.values(filters).some(Boolean);
+  const searching = q.trim() !== '' || Object.values(filters).some((v) => v.trim() !== '');
   const results = useMemo(() => (searching ? searchCards(cards, q, true, filters) : []), [cards, q, filters, searching]);
   const subtypes = useMemo(() => (filters.category ? subtypeOptions(cards, filters.category) : []), [cards, filters.category]);
   const options = useMemo(() => filterOptions(cards, game.filters.map((f) => f.key)), [cards, game]);
@@ -183,7 +167,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
   const target = preview ? (targets?.[preview.id] ?? game.defaultTarget) : '';
 
   return (
-    <div className="builder" ref={builderRef} style={{ gridTemplateColumns: `minmax(0, ${split}fr) 8px minmax(0, ${100 - split}fr)` }}>
+    <div className="builder">
       {/* DECK (left) */}
       <div className="col">
         <div className="box">
@@ -233,7 +217,7 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
                   <span>{s.label} <span className="muted">{report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}</span></span>
                   {issue && <span className="badge-bad">{issue}</span>}
                 </div>
-                <div className="cards">
+                <div className="cards deck-cards">
                   {list.map((c) => (
                     <CardTile key={c.id} card={c} qty={sections[s.id][c.id]} limit={game.copyLimit}
                       onAdd={() => add(c, s.id)} onRemove={() => remove(c, s.id)} onHover={() => setPreview(c)} />
@@ -249,27 +233,41 @@ function Builder({ gameId, deckId, cardsState }: { gameId: string; deckId: strin
         </div>
       </div>
 
-      <div className="splitter" onPointerDown={startResize} onDoubleClick={() => setSplit(62)} title="Drag to resize (double-click to reset)" />
       {/* SEARCH (right) */}
       <div className="col">
         <div className="box">
           <div className="filters">
             <input ref={searchRef} className="wide" placeholder="Search name or card text…  ( / )" value={q} onChange={(e) => { setQ(e.target.value); setCursor(null); setShown(PAGE); }} />
-            {game.filters.map((f) => (
-              <Fragment key={f.key}>
-              <select aria-label={f.label} value={filters[f.key] ?? ''} onChange={(e) => { setFilters({ ...filters, [f.key]: e.target.value, ...(f.key === 'category' ? { subtype: '' } : {}) }); setCursor(null); setShown(PAGE); }}>
-                <option value="">{f.label}: any</option>
-                {(options[f.key] ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-              {f.key === 'category' && (
-                <select aria-label="Subcategory" value={filters.subtype ?? ''} disabled={!filters.category}
-                  onChange={(e) => { setFilters({ ...filters, subtype: e.target.value }); setCursor(null); setShown(PAGE); }}>
-                  <option value="">{filters.category ? `${filters.category} kind: any` : 'Subcategory'}</option>
-                  {subtypes.map((o) => <option key={o} value={o}>{o}</option>)}
+            {game.filters.map((f, i) => {
+              const gated = i > 0 && !filters[game.filters[0].key];
+              const change = (value: string) => {
+                setFilters(i === 0 ? { [f.key]: value } : { ...filters, [f.key]: value, });
+                setCursor(null);
+                setShown(PAGE);
+              };
+              const field = f.kind === 'text' ? (
+                <input aria-label={f.label} placeholder="any" disabled={gated} value={filters[f.key] ?? ''} onChange={(e) => change(e.target.value)} />
+              ) : (
+                <select aria-label={f.label} value={filters[f.key] ?? ''} disabled={gated} onChange={(e) => change(e.target.value)}>
+                  <option value="">(all)</option>
+                  {(options[f.key] ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
-              )}
-              </Fragment>
-            ))}
+              );
+              return (
+                <Fragment key={f.key}>
+                  <label className="field"><span>{f.label}</span>{field}</label>
+                  {i === 0 && (
+                    <label className="field"><span>Subcategory</span>
+                      <select aria-label="Subcategory" value={filters.subtype ?? ''} disabled={!filters.category}
+                        onChange={(e) => { setFilters({ ...filters, subtype: e.target.value }); setCursor(null); setShown(PAGE); }}>
+                        <option value="">(all)</option>
+                        {subtypes.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </Fragment>
+              );
+            })}
             <button className="ghost" onClick={() => { setQ(''); setFilters({}); setCursor(null); }}>Reset</button>
           </div>
         </div>

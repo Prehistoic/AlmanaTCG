@@ -2,7 +2,7 @@ import type { Card } from './types';
 
 export function searchCards(cards: readonly Card[], q: string, inText: boolean, filters: Record<string, string>): Card[] {
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const active = Object.entries(filters).filter(([, v]) => v);
+  const active = Object.entries(filters).map(([k, v]) => [k, v.trim()] as const).filter(([, v]) => v);
   const matched: { card: Card; rank: number }[] = [];
   for (const card of cards) {
     if (active.some(([k, v]) => (k === 'subtype' ? !card.subtypes.includes(v) : card.attrs[k] !== v))) continue;

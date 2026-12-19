@@ -34,6 +34,8 @@ export interface SectionDef {
 export interface FilterDef {
   key: string;
   label: string;
+  /** 'select' (default) lists the values found in the card database; 'text' is typed freely. */
+  kind?: 'select' | 'text';
 }
 
 /** Deck contents: section id -> card id -> quantity. */
@@ -76,7 +78,9 @@ export interface GameModule {
   filters: FilterDef[];
   formats: DeckFormat[];
   /** Downloads the full card list. Absent for games not implemented yet. */
-  syncCards?: () => Promise<Card[]>;
+  syncCards?: () => Promise<{ cards: Card[]; version?: string }>;
+  /** Cheap call returning the current remote database version, to detect updates. */
+  checkVersion?: () => Promise<string>;
 }
 
 export function buildIndex(cards: readonly Card[]): CardIndex {

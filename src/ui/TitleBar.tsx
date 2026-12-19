@@ -5,6 +5,7 @@ export function TitleBar() {
   const win = getCurrentWindow();
   return (
     <div className="titlebar" data-tauri-drag-region onDoubleClick={() => void win.toggleMaximize()}>
+      <img className="titlebar-logo" src="/logo.svg" alt="" data-tauri-drag-region />
       <span className="titlebar-name" data-tauri-drag-region>AlmanaTCG</span>
       <div className="titlebar-buttons">
         <button title="Minimize" aria-label="Minimize" onClick={() => void win.minimize()}>&#8211;</button>

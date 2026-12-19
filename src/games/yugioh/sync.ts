@@ -1,6 +1,7 @@
 import type { Card } from '../types';
 
 const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+const VERSION_API = 'https://db.ygoprodeck.com/api/v7/checkDBVer.php';
 const EXTRA_FRAMES = new Set(['fusion', 'synchro', 'xyz', 'link']);
 
 interface ApiCard {
@@ -49,7 +50,18 @@ export function toCard(c: ApiCard): Card | null {
   };
 }
 
-export async function syncYugioh(): Promise<Card[]> {
+export async function checkYugiohVersion(): Promise<string> {
+  const res = await fetch(VERSION_API);
+  if (!res.ok) throw new Error(`YGOPRODeck version check responded ${res.status}`);
+  const json = (await res.json()) as { database_version?: string }[];
+  const version = json[0]?.database_version;
+  if (!version) throw new Error('Unexpected YGOPRODeck version response');
+  return version;
+}
+
+export async function syncYugioh(): Promise<{ cards: Card[]; version?: string }> {
+  // Read the version first: if the database changes mid-download we re-sync on the next check.
+  const version = await checkYugiohVersion().catch(() => undefined);
   const res = await fetch(API);
   if (!res.ok) throw new Error(`YGOPRODeck responded ${res.status}`);
   const json = (await res.json()) as { data?: ApiCard[] };
@@ -59,5 +71,5 @@ export async function syncYugioh(): Promise<Card[]> {
     const card = toCard(c);
     if (card) cards.push(card);
   }
-  return cards;
+  return { cards, version };
 }

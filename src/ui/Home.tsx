@@ -22,7 +22,7 @@ export function Home() {
 
   return (
     <div className="app">
-      <div className="content">
+      <div className="content home">
         <div className="page">
           <h1 style={{ marginBottom: 6 }}>AlmanaTCG</h1>
           <p className="muted" style={{ marginBottom: 24 }}>Choose a game to build decks, track your collection and plan purchases.</p>
@@ -39,7 +39,9 @@ export function Home() {
               </div>
             ))}
           </div>
-          <div className="row" style={{ marginTop: 32 }}>
+        </div>
+        <div className="home-footer">
+          <div className="row">
             <button onClick={() => download('almanatcg-backup.json', JSON.stringify(data, null, 2), 'application/json')}>
               Export backup
             </button>

@@ -25,10 +25,13 @@ export interface CardsState {
   cards: Card[];
   index: CardIndex;
   syncedAt?: number;
+  version?: string;
   error?: string;
 }
 
 const STATE_KEY = 'state';
+const CHECK_INTERVAL_MS = 10 * 60 * 1000;
+const lastChecked = new Map<string, number>();
 const cardsKey = (game: string) => `cards:${game}`;
 const emptyCards = (): CardsState => ({ status: 'idle', cards: [], index: buildIndex([]) });
 export const newId = () => crypto.randomUUID();
@@ -42,6 +45,8 @@ interface AppStore {
   init(): Promise<void>;
   loadCards(game: string): Promise<void>;
   syncCards(game: string): Promise<void>;
+  /** Downloads again only if the remote database version changed (throttled). */
+  checkUpdate(game: string): Promise<void>;
   update(mutator: (draft: PersistedState) => PersistedState): void;
   replaceAll(data: PersistedState): void;
   saveDeck(deck: Deck): void;
@@ -83,7 +88,7 @@ export const useStore = create<AppStore>((set, get) => ({
     if (current && current.status !== 'idle' && current.status !== 'error') return;
     set((s) => ({ cards: { ...s.cards, [game]: { ...emptyCards(), status: 'loading' } } }));
     try {
-      const stored = await getKV().get<{ cards: Card[]; syncedAt: number }>(cardsKey(game));
+      const stored = await getKV().get<{ cards: Card[]; syncedAt: number; version?: string }>(cardsKey(game));
       if (stored) {
         const enrich = getGame(game).enrich;
         if (enrich && stored.cards.length && !Array.isArray(stored.cards[0].subtypes)) stored.cards = stored.cards.map(enrich);
@@ -95,9 +100,11 @@ export const useStore = create<AppStore>((set, get) => ({
               cards: stored.cards,
               index: buildIndex(stored.cards),
               syncedAt: stored.syncedAt,
+              version: stored.version,
             },
           },
         }));
+        void get().checkUpdate(game);
       } else {
         set((s) => ({ cards: { ...s.cards, [game]: emptyCards() } }));
         await get().syncCards(game);
@@ -115,16 +122,32 @@ export const useStore = create<AppStore>((set, get) => ({
     const previous = get().cards[game] ?? emptyCards();
     set((s) => ({ cards: { ...s.cards, [game]: { ...previous, status: 'syncing', error: undefined } } }));
     try {
-      const cards = await source();
+      const { cards, version } = await source();
       const syncedAt = Date.now();
-      await getKV().set(cardsKey(game), { cards, syncedAt });
+      await getKV().set(cardsKey(game), { cards, syncedAt, version });
+      lastChecked.set(game, Date.now());
       set((s) => ({
-        cards: { ...s.cards, [game]: { status: 'ready', cards, index: buildIndex(cards), syncedAt } },
+        cards: { ...s.cards, [game]: { status: 'ready', cards, index: buildIndex(cards), syncedAt, version } },
       }));
     } catch (e) {
       set((s) => ({
         cards: { ...s.cards, [game]: { ...previous, status: previous.cards.length ? 'ready' : 'error', error: String(e) } },
       }));
+    }
+  },
+
+  async checkUpdate(game) {
+    const check = getGame(game).checkVersion;
+    const current = get().cards[game];
+    if (!check || !current || current.status !== 'ready') return;
+    const last = lastChecked.get(game);
+    if (last !== undefined && Date.now() - last < CHECK_INTERVAL_MS) return;
+    lastChecked.set(game, Date.now());
+    try {
+      const remote = await check();
+      if (remote !== current.version) await get().syncCards(game);
+    } catch (e) {
+      console.warn(`Card database update check failed for ${game}`, e);
     }
   },
 

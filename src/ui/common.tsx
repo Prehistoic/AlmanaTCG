@@ -56,7 +56,7 @@ export function GameShell({
   return (
     <div className="app">
       <div className="topbar">
-        <span className="brand" onClick={() => navigate({ name: 'home' })}>AlmanaTCG</span>
+        <span className="brand" onClick={() => navigate({ name: 'home' })}>Home</span>
         <span className="muted">›</span>
         <b style={{ cursor: 'pointer' }} onClick={() => navigate({ name: 'hub', game: gameId })}>{game.name}</b>
         <div className="tabs">
