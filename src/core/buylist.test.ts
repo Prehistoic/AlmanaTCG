@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { DeckNeed } from './types';
 import { computeBuyList, summarize, toCsv } from './buylist';
 
 const order = ['C', 'SR', 'UR'];
-const decks = [
+const decks: (DeckNeed & { name: string })[] = [
   { id: '1', name: 'A', groupId: null, cards: { x: 3, y: 2 } },
   { id: '2', name: 'B', groupId: null, cards: { x: 3 } },
 ];
