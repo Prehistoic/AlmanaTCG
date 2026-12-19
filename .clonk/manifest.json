@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 1,
+  "clonkVersion": "1.2.0",
+  "files": {
+    ".betterleaks.toml": {
+      "hash": "7e62a94567a7f5f3a8422c0e7555626f4e4ac091ab68ba7ebca50baddbcbc8df",
+      "strategy": "file",
+      "components": [
+        "hook/run-tool"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/agents/build-validator.md": {
+      "hash": "f5a2ffcda80ebd6d3134c433fd701e41c3f2f150d9407bb6a7994f16fa78197d",
+      "strategy": "file",
+      "components": [
+        "agent/build-validator"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/agents/code-simplifier.md": {
+      "hash": "1ebc5139a027a58afe1a2b19092b29f602f636250d443937715f551e8eb0a2f4",
+      "strategy": "file",
+      "components": [
+        "agent/code-simplifier"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/agents/plan-reviewer.md": {
+      "hash": "0bb389bc85cffa4041110ebb263ba2fdb2032a5ad8aa45cf38f090766aa7c955",
+      "strategy": "file",
+      "components": [
+        "agent/plan-reviewer"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/agents/test-runner.md": {
+      "hash": "ab493ca2fdc8640a97f71649711a3990c725834d48f5a5de5c91b40b6963ae16",
+      "strategy": "file",
+      "components": [
+        "agent/test-runner"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/commit.md": {
+      "hash": "b0edbba69bf5b0aec86b897d5c3f68e1e4c48bcbf2f32e571d841ae5439733d1",
+      "strategy": "file",
+      "components": [
+        "command/commit"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/end.md": {
+      "hash": "9b826cc11226a1cfdb5f1a5cab339014caf9246348a0e19bf818106118670c85",
+      "strategy": "file",
+      "components": [
+        "command/end"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/learn.md": {
+      "hash": "332106e9b257dda5618051e282eb72dfae35bfc2b1a1f38b757f5e1144758d0d",
+      "strategy": "file",
+      "components": [
+        "command/learn"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/plan.md": {
+      "hash": "05ad041b3c2a8844901d899c48d9fa0df0e083efb894a491703879f39b483e3e",
+      "strategy": "file",
+      "components": [
+        "command/plan"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/review.md": {
+      "hash": "349c0053f853730f79b861b1e04233f1f08eb4879eba8f02a92ff980d1eaf578",
+      "strategy": "file",
+      "components": [
+        "command/review"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/commands/start.md": {
+      "hash": "3796be349af4e84c81ec67f496d0e6b98a9ae3d5e7e1011671cafdadeb804c21",
+      "strategy": "file",
+      "components": [
+        "command/start"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/hooks/_secrets.sh": {
+      "hash": "cdc50615c57b5014a1379cd218d1e0c41a1fbf18b1434916870f6d5c9a6dd46d",
+      "strategy": "file",
+      "components": [
+        "hook/prompt-secret-scan"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/hooks/guard-bash.sh": {
+      "hash": "8cd92213d5a3d3112e273d402103a2b6f7c46eb873c84f9ca93c2c35da8cceaa",
+      "strategy": "file",
+      "components": [
+        "hook/guard-bash"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/hooks/guard-sensitive.sh": {
+      "hash": "e75db020abf07bb7b58c983346ca96b180af11593ca2113d3445654b6f807eb7",
+      "strategy": "file",
+      "components": [
+        "hook/guard-sensitive"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/hooks/prompt-secret-scan.sh": {
+      "hash": "8af9262d223f5e417f90a62a958264f8dd2f72a98d5112dfd3959813c838c495",
+      "strategy": "file",
+      "components": [
+        "hook/prompt-secret-scan"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/hooks/run-tool.sh": {
+      "hash": "6225980aee8de9b3a2366bd4b203d563a0e04f0bf1903be9012b8ca95bf78b36",
+      "strategy": "file",
+      "components": [
+        "hook/run-tool"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/hooks/session-context.sh": {
+      "hash": "ac05414ca813ce7abb93aad10972caf6463fd66e2764e0d7566e50453a1ec5e8",
+      "strategy": "file",
+      "components": [
+        "hook/session-context"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/rules/basic-gitflow.md": {
+      "hash": "d17e2f14f3a530787699b7f65032b6a9cdf646b98feed7625656d19dbd6fbce5",
+      "strategy": "file",
+      "components": [
+        "rule/basic-gitflow"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/rules/commit-messages.md": {
+      "hash": "122450cb21d2e4c471a6c275474829d708c102315c7ee6a58346b11d458fa88b",
+      "strategy": "file",
+      "components": [
+        "rule/conventional-commits"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/rules/security.md": {
+      "hash": "66e91ef72e4df4f0b3e39cffbb2443dbdbb196df05b243aa9be1b138adcb0c77",
+      "strategy": "file",
+      "components": [
+        "rule/security"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/rules/testing.md": {
+      "hash": "b5abb7dee1f83ad6533dd013799cf333393fcf2b25975f1ee906d94645a2d989",
+      "strategy": "file",
+      "components": [
+        "rule/testing"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/rules/typescript.md": {
+      "hash": "fc39076e285b48b877ddd67f8f74adcb3c5e36bd5bd38a98e7f3cced38e21f3c",
+      "strategy": "file",
+      "components": [
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/settings.json": {
+      "hash": "56104a9bf0983c9eb4389ee535d9d7ee71be30727e72fb705fc986e197649fda",
+      "strategy": "json",
+      "components": [
+        "core/permissions",
+        "hook/guard-bash",
+        "hook/guard-sensitive",
+        "hook/prompt-secret-scan",
+        "hook/run-tool",
+        "hook/session-context",
+        "hook/statusline",
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/skills/debug/SKILL.md": {
+      "hash": "ffcfb8305c684c52f83cb822cde6371403d8cce5d43f34847df4810fd6ccbb74",
+      "strategy": "file",
+      "components": [
+        "skill/debug"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/skills/refactor/SKILL.md": {
+      "hash": "099d4abf7f6a1a1419cec23502b4de4b6d6eafefad372bb9b414b47a1dce6774",
+      "strategy": "file",
+      "components": [
+        "skill/refactor"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/skills/tdd/SKILL.md": {
+      "hash": "78e83a7e65f423dcbb17796aafcc5c747c0de263b1fac970fd517d058304b88a",
+      "strategy": "file",
+      "components": [
+        "skill/tdd"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/statusline.sh": {
+      "hash": "f6622f1c27a5c8b60cb470142f45544128a37ad2f5ec87d8d9bee58e5dde91bd",
+      "strategy": "file",
+      "components": [
+        "hook/statusline"
+      ],
+      "templateVersion": "1.2.0",
+      "mode": 493
+    },
+    ".claude/toolchain/typescript.tsv": {
+      "hash": "85b1a39815e25e4f454964abc35bf144e660acb994675d12442a4ae8d4a02c34",
+      "strategy": "file",
+      "components": [
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".github/CODEOWNERS": {
+      "hash": "7d1a231ff4572e48b3fb45d0a3d9679912a8334f53fab21f3b7455a3ff7f99bb",
+      "strategy": "file",
+      "components": [
+        "scm-file/github-codeowners"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".github/ISSUE_TEMPLATE/bug.yml": {
+      "hash": "d7fa16e14befb4f79efa28fdecbbb4439338e8983ed13c7b1ee285b8a9edd4d2",
+      "strategy": "file",
+      "components": [
+        "scm-file/github-issue-templates"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "hash": "13064e7bea658e01e718b414fbb7b3b244f36411fe25ee2055c151f7b534547a",
+      "strategy": "file",
+      "components": [
+        "scm-file/github-issue-templates"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".github/ISSUE_TEMPLATE/feature.yml": {
+      "hash": "908442f9f89bd87128c3da94c2e8efd876c19413bd6d15e98234f8560f313e2e",
+      "strategy": "file",
+      "components": [
+        "scm-file/github-issue-templates"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "hash": "929e82fa0a951de58d386a554e1a00d01994f82f8c93abef9f1164612623ab20",
+      "strategy": "file",
+      "components": [
+        "scm-file/github-pr-template"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".gitignore": {
+      "hash": "669057aedb8094922407e71f3d3f1dfb69b811fe685261ee804b29c605e5164c",
+      "strategy": "section",
+      "components": [
+        "core/gitignore"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".prettierignore": {
+      "hash": "a0489b7cbae1ac60efc1695bea3a54738ecfbf8a0fc7351216bbca4266909471",
+      "strategy": "file",
+      "components": [
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".prettierrc.json": {
+      "hash": "4927fe80046372da124fd1400d74eaf7e2d8fa4a19e5c81abeed3827d3ac11ed",
+      "strategy": "file",
+      "components": [
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    "CLAUDE.md": {
+      "hash": "0272e01baa187999df7a5ac57c03af8c1a2551dbc6cadfa7afad008b54e82781",
+      "strategy": "section",
+      "components": [
+        "core/claude-md",
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    "eslint.config.js": {
+      "hash": "64c2615658f3e916930b8941d455c043d7267d31c479ee4964bb6083bdd1ada2",
+      "strategy": "file",
+      "components": [
+        "stack/typescript"
+      ],
+      "templateVersion": "1.2.0"
+    }
+  }
+}

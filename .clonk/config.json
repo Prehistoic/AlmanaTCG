@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "preset": "default",
+  "scm": "github",
+  "stack": "typescript",
+  "gitFlow": "main"
+}
