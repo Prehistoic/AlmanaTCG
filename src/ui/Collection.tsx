@@ -216,7 +216,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
             <input
               ref={addInput}
               className="add-search"
-              placeholder="Search a card, Enter adds the first"
+              placeholder="Search a card…"
               value={addQ}
               onChange={(e) => setAddQ(e.target.value)}
               onKeyDown={(e) => {
