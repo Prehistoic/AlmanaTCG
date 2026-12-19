@@ -60,7 +60,7 @@ export const SCREENS: {
   },
   {
     name: 'buylist',
-    label: 'Buy list',
+    label: 'Buy List',
     text: 'What is missing for your decks',
     icon: <CartIcon />,
     route: (game) => ({ name: 'buylist', game }),

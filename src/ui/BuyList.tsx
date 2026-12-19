@@ -126,7 +126,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
 
   return (
     <div className="page wide">
-      <h1 style={{ marginBottom: 16 }}>Buy list</h1>
+      <h1 style={{ marginBottom: 16 }}>Buy List</h1>
       <div className="split" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="box" style={{ display: 'grid', gap: 8 }}>
