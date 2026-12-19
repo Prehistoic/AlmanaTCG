@@ -1,0 +1,209 @@
+import { create } from 'zustand';
+import { getKV } from '../storage/kv';
+import { getGame } from '../games/registry';
+import { buildIndex, type Card, type CardIndex } from '../games/types';
+import {
+  defaultScenario,
+  emptyState,
+  isPersistedState,
+  type Deck,
+  type PersistedState,
+  type Scenario,
+} from './model';
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'hub'; game: string }
+  | { name: 'decks'; game: string }
+  | { name: 'builder'; game: string; deckId: string | null }
+  | { name: 'collection'; game: string }
+  | { name: 'buylist'; game: string };
+
+export type CardsStatus = 'idle' | 'loading' | 'syncing' | 'ready' | 'error';
+export interface CardsState {
+  status: CardsStatus;
+  cards: Card[];
+  index: CardIndex;
+  syncedAt?: number;
+  error?: string;
+}
+
+const STATE_KEY = 'state';
+const cardsKey = (game: string) => `cards:${game}`;
+const emptyCards = (): CardsState => ({ status: 'idle', cards: [], index: buildIndex([]) });
+export const newId = () => crypto.randomUUID();
+
+interface AppStore {
+  route: Route;
+  loaded: boolean;
+  data: PersistedState;
+  cards: Record<string, CardsState>;
+  navigate(route: Route): void;
+  init(): Promise<void>;
+  loadCards(game: string): Promise<void>;
+  syncCards(game: string): Promise<void>;
+  update(mutator: (draft: PersistedState) => PersistedState): void;
+  replaceAll(data: PersistedState): void;
+  saveDeck(deck: Deck): void;
+  deleteDeck(id: string): void;
+  addGroup(game: string, name: string): string;
+  renameGroup(id: string, name: string): void;
+  deleteGroup(id: string): void;
+  setOwned(game: string, cardId: string, rarity: string, qty: number): void;
+  setTarget(game: string, cardId: string, rarity: string): void;
+  setScenario(game: string, patch: Partial<Scenario>): void;
+  setLastRarity(game: string, rarity: string): void;
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleSave(data: PersistedState) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    getKV()
+      .set(STATE_KEY, data)
+      .catch((e) => console.error('Failed to persist state', e));
+  }, 250);
+}
+
+export const useStore = create<AppStore>((set, get) => ({
+  route: { name: 'home' },
+  loaded: false,
+  data: emptyState(),
+  cards: {},
+
+  navigate: (route) => set({ route }),
+
+  async init() {
+    const stored = await getKV().get<unknown>(STATE_KEY);
+    set({ data: isPersistedState(stored) ? stored : emptyState(), loaded: true });
+  },
+
+  async loadCards(game) {
+    const current = get().cards[game];
+    if (current && current.status !== 'idle' && current.status !== 'error') return;
+    set((s) => ({ cards: { ...s.cards, [game]: { ...emptyCards(), status: 'loading' } } }));
+    try {
+      const stored = await getKV().get<{ cards: Card[]; syncedAt: number }>(cardsKey(game));
+      if (stored) {
+        set((s) => ({
+          cards: {
+            ...s.cards,
+            [game]: {
+              status: 'ready',
+              cards: stored.cards,
+              index: buildIndex(stored.cards),
+              syncedAt: stored.syncedAt,
+            },
+          },
+        }));
+      } else {
+        set((s) => ({ cards: { ...s.cards, [game]: emptyCards() } }));
+        await get().syncCards(game);
+      }
+    } catch (e) {
+      set((s) => ({
+        cards: { ...s.cards, [game]: { ...emptyCards(), status: 'error', error: String(e) } },
+      }));
+    }
+  },
+
+  async syncCards(game) {
+    const source = getGame(game).syncCards;
+    if (!source) return;
+    const previous = get().cards[game] ?? emptyCards();
+    set((s) => ({ cards: { ...s.cards, [game]: { ...previous, status: 'syncing', error: undefined } } }));
+    try {
+      const cards = await source();
+      const syncedAt = Date.now();
+      await getKV().set(cardsKey(game), { cards, syncedAt });
+      set((s) => ({
+        cards: { ...s.cards, [game]: { status: 'ready', cards, index: buildIndex(cards), syncedAt } },
+      }));
+    } catch (e) {
+      set((s) => ({
+        cards: { ...s.cards, [game]: { ...previous, status: previous.cards.length ? 'ready' : 'error', error: String(e) } },
+      }));
+    }
+  },
+
+  update(mutator) {
+    const data = mutator(get().data);
+    set({ data });
+    scheduleSave(data);
+  },
+
+  replaceAll(data) {
+    set({ data });
+    scheduleSave(data);
+  },
+
+  saveDeck(deck) {
+    get().update((d) => {
+      const saved = { ...deck, updatedAt: Date.now() };
+      const exists = d.decks.some((x) => x.id === deck.id);
+      return { ...d, decks: exists ? d.decks.map((x) => (x.id === deck.id ? saved : x)) : [...d.decks, saved] };
+    });
+  },
+
+  deleteDeck(id) {
+    get().update((d) => ({
+      ...d,
+      decks: d.decks.filter((x) => x.id !== id),
+      scenarios: Object.fromEntries(
+        Object.entries(d.scenarios).map(([g, s]) => [g, { ...s, disabledDeckIds: s.disabledDeckIds.filter((x) => x !== id) }]),
+      ),
+    }));
+  },
+
+  addGroup(game, name) {
+    const id = newId();
+    get().update((d) => ({ ...d, groups: [...d.groups, { id, game, name }] }));
+    return id;
+  },
+
+  renameGroup(id, name) {
+    get().update((d) => ({ ...d, groups: d.groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+  },
+
+  deleteGroup(id) {
+    get().update((d) => ({
+      ...d,
+      groups: d.groups.filter((g) => g.id !== id),
+      decks: d.decks.map((x) => (x.groupId === id ? { ...x, groupId: null } : x)),
+    }));
+  },
+
+  setOwned(game, cardId, rarity, qty) {
+    get().update((d) => {
+      const gameOwned = { ...(d.owned[game] ?? {}) };
+      const card = { ...(gameOwned[cardId] ?? {}) };
+      if (qty <= 0) delete card[rarity];
+      else card[rarity] = qty;
+      if (Object.keys(card).length === 0) delete gameOwned[cardId];
+      else gameOwned[cardId] = card;
+      return { ...d, owned: { ...d.owned, [game]: gameOwned } };
+    });
+  },
+
+  setTarget(game, cardId, rarity) {
+    get().update((d) => ({
+      ...d,
+      targets: { ...d.targets, [game]: { ...(d.targets[game] ?? {}), [cardId]: rarity } },
+    }));
+  },
+
+  setScenario(game, patch) {
+    get().update((d) => ({
+      ...d,
+      scenarios: { ...d.scenarios, [game]: { ...(d.scenarios[game] ?? defaultScenario()), ...patch } },
+    }));
+  },
+
+  setLastRarity(game, rarity) {
+    get().update((d) => ({ ...d, lastRarity: { ...d.lastRarity, [game]: rarity } }));
+  },
+}));
+
+export function selectScenario(data: PersistedState, game: string): Scenario {
+  return data.scenarios[game] ?? defaultScenario();
+}

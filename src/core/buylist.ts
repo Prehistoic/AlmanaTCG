@@ -1,0 +1,67 @@
+import { computeNeeds } from './needs';
+import { computeCardStatus } from './rarity';
+import type { BuildMode, CardId, DeckNeed, RarityCode } from './types';
+
+export interface BuyRow {
+  cardId: CardId;
+  need: number;
+  owned: number;
+  missing: number;
+  target: RarityCode;
+  belowTarget: number;
+  belowTargetDetail: Record<RarityCode, number>;
+  usedIn: string[];
+}
+
+export interface BuyListInput {
+  decks: readonly (DeckNeed & { name: string })[];
+  mode: BuildMode;
+  owned: Readonly<Record<CardId, Record<RarityCode, number>>>;
+  targets: Readonly<Record<CardId, RarityCode>>;
+  rarityOrder: readonly RarityCode[];
+  defaultTarget: RarityCode;
+}
+
+export function computeBuyList(input: BuyListInput): BuyRow[] {
+  const needs = computeNeeds(input.decks, input.mode);
+  const usedIn = new Map<CardId, string[]>();
+  for (const deck of input.decks) {
+    for (const [card, qty] of Object.entries(deck.cards)) {
+      if (qty > 0) usedIn.set(card, [...(usedIn.get(card) ?? []), deck.name]);
+    }
+  }
+  const rows: BuyRow[] = [];
+  for (const [cardId, need] of needs) {
+    const target = input.targets[cardId] ?? input.defaultTarget;
+    const status = computeCardStatus(need, input.owned[cardId] ?? {}, target, input.rarityOrder);
+    rows.push({
+      cardId,
+      need,
+      owned: status.owned,
+      missing: status.missing,
+      target,
+      belowTarget: status.belowTarget,
+      belowTargetDetail: status.belowTargetDetail,
+      usedIn: usedIn.get(cardId) ?? [],
+    });
+  }
+  return rows.sort((a, b) => a.cardId.localeCompare(b.cardId));
+}
+
+export function summarize(rows: readonly BuyRow[]) {
+  return {
+    missingCopies: rows.reduce((n, r) => n + r.missing, 0),
+    missingCards: rows.filter((r) => r.missing > 0).length,
+    upgradeCopies: rows.reduce((n, r) => n + r.belowTarget, 0),
+    upgradeCards: rows.filter((r) => r.belowTarget > 0).length,
+  };
+}
+
+export function toCsv(rows: readonly BuyRow[]): string {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in'].map(esc).join(',')];
+  for (const r of rows) {
+    lines.push([r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')].map(esc).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
