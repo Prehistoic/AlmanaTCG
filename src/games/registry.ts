@@ -22,6 +22,9 @@ export const games: GameModule[] = [
   comingSoon('digimon', 'Digimon Card Game', '/games/digimon.svg'),
   comingSoon('swu', 'Star Wars: Unlimited', '/games/swu.svg'),
   comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard.svg'),
+  comingSoon('fab', 'Flesh and Blood', '/games/fab.svg'),
+  comingSoon('riftbound', 'Riftbound', '/games/riftbound.svg'),
+  comingSoon('pokemon', 'Pokémon TCG', '/games/pokemon.svg'),
 ];
 
 export function getGame(id: string): GameModule {
