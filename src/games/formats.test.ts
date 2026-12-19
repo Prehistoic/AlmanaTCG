@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildIndex, type Card } from './types';
 import { ydkFormat } from './yugioh/ydk';
+import { ydkeFormat } from './yugioh/ydke';
 import { toCard } from './yugioh/sync';
 import { yugioh } from './yugioh';
 
@@ -71,5 +72,36 @@ describe('toCard', () => {
     expect(
       toCard({ id: 1, name: 'S', type: 'Skill Card', frameType: 'skill', desc: '' }),
     ).toBeNull();
+  });
+});
+
+describe('ydke', () => {
+  it('imports the sections of a link and reports unknown passcodes', () => {
+    // main: 1, 1, 11; extra: 2; side: 3, 999
+    const enc = (codes: number[]) => {
+      const b = new DataView(new ArrayBuffer(codes.length * 4));
+      codes.forEach((c, i) => b.setUint32(i * 4, c, true));
+      return btoa(String.fromCharCode(...new Uint8Array(b.buffer)));
+    };
+    const link = `ydke://${enc([1, 1, 11])}!${enc([2])}!${enc([3, 999])}!`;
+    const r = ydkeFormat.import(link, index);
+    expect(r.sections).toEqual({
+      main: { Ash: 3 },
+      extra: { Dragon: 1 },
+      side: { 'Side Card': 1 },
+    });
+    expect(r.unknown).toEqual(['Unknown passcode 999']);
+  });
+  it('round-trips through export', () => {
+    const deck = { main: { Ash: 2 }, extra: { Dragon: 1 }, side: {} };
+    const out = ydkeFormat.export(deck, index);
+    expect(out.startsWith('ydke://')).toBe(true);
+    expect(ydkeFormat.import(out, index).sections).toEqual({
+      main: { Ash: 2 },
+      extra: { Dragon: 1 },
+    });
+  });
+  it('rejects text that is not a link', () => {
+    expect(ydkeFormat.import('hello', index).unknown).toEqual(['hello']);
   });
 });

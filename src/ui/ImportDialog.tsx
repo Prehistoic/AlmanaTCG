@@ -30,14 +30,16 @@ export function ImportDialog({
   const submit = () => {
     const result = parseImport(game, index, text, filename);
     if (!Object.keys(result.sections).length) {
-      setError('No cards could be recognised. Check the format (YDK or "3x Card Name" lines).');
+      setError(
+        'No cards could be recognised. Check the format (YDK, YDKE or "3x Card Name" lines).',
+      );
       return;
     }
     onImport(result, filename?.replace(/\.[^.]+$/, ''));
   };
 
   return (
-    <Modal title="Import deck" onClose={onClose} width={460}>
+    <Modal title="Import deck" onClose={onClose} width={380}>
       <div
         className={`drop-zone ${over ? 'over' : ''}`}
         onDragOver={(e) => {
@@ -53,8 +55,8 @@ export function ImportDialog({
         }}
       >
         <textarea
-          rows={7}
-          placeholder="Paste a deck list here, or drop a .ydk / .txt file"
+          rows={4}
+          placeholder="Paste a deck list or YDKE link, or drop a file"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -70,7 +72,7 @@ export function ImportDialog({
         <input
           ref={fileRef}
           type="file"
-          accept=".ydk,.txt"
+          accept=".ydk,.ydke,.txt"
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];

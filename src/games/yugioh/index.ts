@@ -2,6 +2,7 @@ import { createTextListFormat } from '../textlist';
 import type { GameModule, SectionDef } from '../types';
 import { checkYugiohVersion, subtypesFromTypeLine, syncYugioh } from './sync';
 import { ydkFormat } from './ydk';
+import { ydkeFormat } from './ydke';
 
 const sections: SectionDef[] = [
   { id: 'main', label: 'Main', min: 40, max: 60 },
@@ -52,7 +53,7 @@ export const yugioh: GameModule = {
     { key: 'race', label: 'Type' },
     { key: 'level', label: 'Level / Rank', kind: 'text' },
   ],
-  formats: [ydkFormat, createTextListFormat(sections)],
+  formats: [ydkFormat, ydkeFormat, createTextListFormat(sections)],
   syncCards: syncYugioh,
   checkVersion: checkYugiohVersion,
 };

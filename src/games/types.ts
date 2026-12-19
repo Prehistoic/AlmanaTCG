@@ -64,6 +64,8 @@ export interface DeckFormat {
   id: string;
   label: string;
   extension: string;
+  /** Exported by copying to the clipboard instead of saving a file. */
+  clipboard?: boolean;
   /** True when pasted text looks like this format (formats without it are the fallback). */
   detect?(text: string): boolean;
   import(text: string, index: CardIndex): ImportResult;

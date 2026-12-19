@@ -393,9 +393,14 @@ function Builder({
                     key={f.id}
                     onClick={() => {
                       closeMenu();
-                      download(
-                        `${name.trim() || 'deck'}.${f.extension}`,
-                        f.export(sections, index),
+                      const text = f.export(sections, index);
+                      if (!f.clipboard) {
+                        download(`${name.trim() || 'deck'}.${f.extension}`, text);
+                        return;
+                      }
+                      navigator.clipboard.writeText(text).then(
+                        () => setMsg(`${f.label.replace(' (copy)', '')} copied`),
+                        () => setMsg('Could not copy to the clipboard'),
                       );
                     }}
                   >
