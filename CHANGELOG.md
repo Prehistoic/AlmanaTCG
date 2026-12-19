@@ -5,4 +5,12 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
-- First version: Yu-Gi-Oh! deck builder, collection with rarities and buy list.
+First version.
+
+- Yu-Gi-Oh! support with an auto-updating card database (YGOPRODeck), cached locally.
+- Decks organised in groups; deck builder with filters, search, shortcuts and a chosen deck image.
+- Import and export of YDK, YDKE and text lists, with deck name and group chosen on import.
+- Collection with per-rarity copies, target rarity per card, filters and quick add.
+- Buy list for all decks, any N at once or N per group, with missing and below-target copies.
+- JSON backup and restore.
+- Windows installer built and published by CI on every merge to `main`.

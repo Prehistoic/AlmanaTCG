@@ -3,19 +3,44 @@
 Desktop app (Tauri + React + TypeScript) to build decks for several trading card games, track the
 cards you own with their rarity, and see what you still need to buy.
 
-v1 supports **Yu-Gi-Oh!** (card data from YGOPRODeck, YDK and text-list import/export). Other games
-(Magic, Digimon, Star Wars: Unlimited, Vanguard) appear as "coming soon"; adding one means writing a
-`GameModule` in `src/games/<game>/` and registering it in `src/games/registry.ts`.
+v1 supports **Yu-Gi-Oh!** (card data from YGOPRODeck). Magic: The Gathering, Digimon, Star Wars:
+Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG appear as "coming soon".
 
 ## Features
 
-- Game picker, per-game hub, decks organised in user-defined groups (drag decks between groups).
-- Deck builder: deck on the left, filters + results on the right; click/right-click/shift-click,
-  drag-and-drop, keyboard shortcuts (`/` search, arrows, Enter/`+` add, `-` remove, Ctrl+S save).
-- Collection with rarity badges and a target rarity per card (a higher owned rarity satisfies it).
-- Buy list: build all decks, any N at once, or N per group; include/exclude groups and decks;
+- **Games and decks**: game picker, per-game hub, decks organised in user-defined groups (drag decks
+  between groups). A deck's picture is its first card, or the card you pick with "★ Deck image".
+- **Deck builder**: deck on the left, filters and results on the right. Click adds a copy,
+  right-click removes (or adds, on results), shift-click sends to the side deck, drag and drop,
+  keyboard shortcuts (`/` search, arrows, Enter or `+` add, `-` remove, Ctrl+S save). The toolbar has
+  Save, Import, Export, Deck image, Clear and Delete.
+- **Import and export**: YDK files, YDKE links (paste into the import dialog, or copy one from
+  Export) and plain "3x Card Name" lists. When importing you choose the deck name and its group.
+- **Collection**: three columns — filters, owned cards, add cards. Owned copies are tracked per
+  rarity, with a target rarity per card (a higher owned rarity satisfies it). Click a card name to
+  add another rarity of it. Filters match the deck builder's, plus name and rarity.
+- **Buy list**: build all decks, any N at once, or N per group; include or exclude groups and decks;
   missing copies and copies below target rarity (with tooltip detail); CSV export.
-- Backup/restore of all data as JSON from the home screen.
+- **Backup**: export and restore all data as JSON from the home screen.
+- **Card database**: downloaded on first use, checked for updates (at most every 10 minutes) when a
+  game is reopened, refreshable with "Update cards".
+
+## Architecture
+
+- `src/core/` — pure logic with unit tests: need calculators (all / any N / N per group), rarity
+  status, deck validation, quantity helpers and shared sorting.
+- `src/games/` — one `GameModule` per game (`types.ts`, `registry.ts`, `yugioh/`). A module declares
+  its deck sections, rarities (and how pickers lay them out), filters, import/export formats, card
+  sync and the per-game rules the generic code relies on (`categoryOrder`, `sideSection`,
+  `cardSchemaVersion`, a `primary` filter, format `detect`). Adding a game means writing a module and
+  registering it; the UI and calculators do not change.
+- `src/store/` — zustand store, persisted state model, rarity migration and the card cache.
+- `src/storage/` — key-value storage: SQLite inside the Tauri shell, IndexedDB in a browser.
+- `src/ui/` — screens and shared components (`Select`, `Dropdown`, dialogs, `GameShell`).
+- `src-tauri/` — the Tauri shell (frameless window with a custom title bar, SQL plugin).
+
+Saved data keeps working across versions: removed rarity codes are mapped, and cached cards written by
+an older card schema are re-derived on load.
 
 ## Development
 
