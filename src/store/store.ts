@@ -34,7 +34,7 @@ const STATE_KEY = 'state';
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const lastChecked = new Map<string, number>();
 const cardsKey = (game: string) => `cards:${game}`;
-const emptyCards = (): CardsState => ({ status: 'idle', cards: [], index: buildIndex([]) });
+export const emptyCards = (): CardsState => ({ status: 'idle', cards: [], index: buildIndex([]) });
 export const newId = () => crypto.randomUUID();
 
 interface AppStore {

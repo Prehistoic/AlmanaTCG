@@ -570,11 +570,6 @@ th {
   line-height: 18px;
   border-radius: 6px;
 }
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
 .stat {
   display: inline-block;
   margin-right: 24px;
@@ -638,21 +633,6 @@ th {
 .deck-cards {
   grid-template-columns: repeat(auto-fill, minmax(max(96px, calc((100% - 72px) / 10)), 1fr));
 }
-.content.home {
-  display: flex;
-  flex-direction: column;
-}
-.content.home .page {
-  flex: 1;
-  width: 100%;
-}
-.home-footer {
-  border-top: 1px solid var(--line);
-  padding: 12px 24px;
-  display: flex;
-  justify-content: center;
-  background: var(--panel);
-}
 
 /* selection: UI chrome is not selectable, text inputs and card texts are */
 body {
@@ -662,7 +642,6 @@ body {
 }
 input,
 textarea,
-.selectable,
 .preview .hint,
 .modal-message {
   -webkit-user-select: text;

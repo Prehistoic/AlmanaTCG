@@ -14,7 +14,6 @@ function fixRarity(game: GameModule, code: string): string {
 export function migrateRarities(data: PersistedState): PersistedState {
   const owned: PersistedState['owned'] = {};
   const targets: PersistedState['targets'] = {};
-  const lastRarity: PersistedState['lastRarity'] = {};
 
   for (const [gameId, cards] of Object.entries(data.owned)) {
     const game = games.find((g) => g.id === gameId);
@@ -38,9 +37,5 @@ export function migrateRarities(data: PersistedState): PersistedState {
       Object.entries(byCard).map(([cardId, code]) => [cardId, game ? fixRarity(game, code) : code]),
     );
   }
-  for (const [gameId, code] of Object.entries(data.lastRarity)) {
-    const game = games.find((g) => g.id === gameId);
-    lastRarity[gameId] = game ? fixRarity(game, code) : code;
-  }
-  return { ...data, owned, targets, lastRarity };
+  return { ...data, owned, targets };
 }

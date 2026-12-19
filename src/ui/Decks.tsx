@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { validateDeck, sectionCount } from '../core/deck';
 import { getGame } from '../games/registry';
-import { buildIndex, type CardIndex, type ImportResult } from '../games/types';
+import { type CardIndex, type ImportResult } from '../games/types';
 import type { Deck } from '../store/model';
 import { newId, useStore } from '../store/store';
 import { GameShell } from './common';
@@ -153,7 +153,7 @@ export function Decks({ gameId }: { gameId: string }) {
   return (
     <GameShell gameId={gameId} active="decks">
       {(cards) => {
-        const index = cards.index.byId.size ? cards.index : buildIndex(cards.cards);
+        const index = cards.index;
         const onImport = async (result: ImportResult, suggestedName?: string) => {
           setImporting(false);
           saveDeck({

@@ -54,7 +54,9 @@ export function computeNeeds(decks: readonly DeckNeed[], mode: BuildMode): Map<C
     for (const deck of bucket) {
       for (const [card, qty] of Object.entries(deck.cards)) {
         if (qty <= 0) continue;
-        perCard.set(card, [...(perCard.get(card) ?? []), qty]);
+        const qtys = perCard.get(card);
+        if (qtys) qtys.push(qty);
+        else perCard.set(card, [qty]);
       }
     }
     for (const [card, qtys] of perCard) add(card, sumTopN(qtys, mode.n));

@@ -32,7 +32,6 @@ export interface PersistedState {
   /** game -> card id -> target rarity */
   targets: Record<string, Record<string, string>>;
   scenarios: Record<string, Scenario>;
-  lastRarity: Record<string, string>;
 }
 
 export const emptyState = (): PersistedState => ({
@@ -42,7 +41,6 @@ export const emptyState = (): PersistedState => ({
   owned: {},
   targets: {},
   scenarios: {},
-  lastRarity: {},
 });
 
 export const defaultScenario = (): Scenario => ({ mode: 'all', n: 2, disabledDeckIds: [] });
@@ -68,7 +66,6 @@ export function isPersistedState(value: unknown): value is PersistedState {
     Array.isArray(v.decks) &&
     typeof v.owned === 'object' &&
     typeof v.targets === 'object' &&
-    typeof v.scenarios === 'object' &&
-    typeof v.lastRarity === 'object'
+    typeof v.scenarios === 'object'
   );
 }

@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { getGame } from '../games/registry';
 import type { Card, GameModule } from '../games/types';
-import { useStore, type CardsState, type Route } from '../store/store';
+import { emptyCards, useStore, type CardsState, type Route } from '../store/store';
+
+const EMPTY_CARDS = emptyCards();
 
 export function RarityBadge({ game, code }: { game: GameModule; code: string }) {
   const def = game.rarities.find((r) => r.code === code);
@@ -23,13 +25,7 @@ export function useGameCards(gameId: string): CardsState {
   useEffect(() => {
     void loadCards(gameId);
   }, [gameId, loadCards]);
-  return (
-    state ?? {
-      status: 'idle',
-      cards: [],
-      index: { byId: new Map(), byName: new Map(), byPasscode: new Map() },
-    }
-  );
+  return state ?? EMPTY_CARDS;
 }
 
 const TABS: { label: string; make: (g: string) => Route; name: Route['name'] }[] = [
@@ -48,12 +44,10 @@ export function GameShell({
   gameId,
   active,
   children,
-  needsCards = true,
 }: {
   gameId: string;
   active: Route['name'];
   children: (cards: CardsState) => ReactNode;
-  needsCards?: boolean;
 }) {
   const game = getGame(gameId);
   const navigate = useStore((s) => s.navigate);
@@ -61,7 +55,7 @@ export function GameShell({
   const loadCards = useStore((s) => s.loadCards);
   const cards = useGameCards(gameId);
   const busy = cards.status === 'loading' || cards.status === 'syncing';
-  const blocked = needsCards && cards.cards.length === 0;
+  const blocked = cards.cards.length === 0;
 
   return (
     <div className="app">

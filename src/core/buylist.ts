@@ -27,7 +27,10 @@ export function computeBuyList(input: BuyListInput): BuyRow[] {
   const usedIn = new Map<CardId, string[]>();
   for (const deck of input.decks) {
     for (const [card, qty] of Object.entries(deck.cards)) {
-      if (qty > 0) usedIn.set(card, [...(usedIn.get(card) ?? []), deck.name]);
+      if (qty <= 0) continue;
+      const names = usedIn.get(card);
+      if (names) names.push(deck.name);
+      else usedIn.set(card, [deck.name]);
     }
   }
   const rows: BuyRow[] = [];

@@ -22,7 +22,6 @@ function memoryKV(initial: Record<string, unknown> = {}): KV {
   return {
     get: async <T>(k: string) => data.get(k) as T | undefined,
     set: async (k, v) => void data.set(k, v),
-    del: async (k) => void data.delete(k),
   };
 }
 
