@@ -19,7 +19,6 @@ const OwnedRow = memo(function OwnedRow({
   byRarity,
   total,
   target,
-  below,
   onPick,
 }: {
   game: GameModule;
@@ -29,7 +28,6 @@ const OwnedRow = memo(function OwnedRow({
   byRarity: Record<string, number>;
   total: number;
   target: string;
-  below: number;
   onPick(name: string): void;
 }) {
   const { setOwned, setTarget } = useStore.getState();
@@ -46,11 +44,6 @@ const OwnedRow = memo(function OwnedRow({
         >
           {id}
         </span>
-        {below > 0 && (
-          <span className="badge-bad" style={{ marginLeft: 8 }} title="Copies below target rarity">
-            {below} below target
-          </span>
-        )}
       </td>
       <td className="narrow">
         <div className="chips">
@@ -194,7 +187,6 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                     byRarity={r.byRarity}
                     total={r.total}
                     target={r.target}
-                    below={r.below}
                     onPick={pickCard}
                   />
                 ))}
