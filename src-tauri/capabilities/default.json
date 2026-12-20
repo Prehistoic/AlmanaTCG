@@ -18,6 +18,8 @@
     "opener:default",
     "updater:default",
     "process:allow-restart",
+    "dialog:allow-save",
+    "fs:allow-write-text-file",
     "core:window:allow-set-position"
   ]
 }

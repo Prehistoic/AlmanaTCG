@@ -33,7 +33,7 @@ export function CollectionImportDialog({
   const [fileError, setFileError] = useState('');
   const [outcome, setOutcome] = useState<Outcome | undefined>();
   const [over, setOver] = useState(false);
-  const [templateSaved, setTemplateSaved] = useState(false);
+  const [savedTo, setSavedTo] = useState<string | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const loadFile = async (file: File) => {
@@ -72,13 +72,16 @@ export function CollectionImportDialog({
         href="#template"
         onClick={(e) => {
           e.preventDefault();
-          download('collection-template.csv', collectionTemplateCsv(game, cards), 'text/csv');
-          setTemplateSaved(true);
+          void download(
+            'collection-template.csv',
+            collectionTemplateCsv(game, cards),
+            'text/csv',
+          ).then(setSavedTo);
         }}
       >
         Download the CSV template
       </a>
-      {templateSaved && <span className="hint">collection-template.csv was downloaded.</span>}
+      {savedTo && <span className="hint">Template saved to {savedTo}</span>}
       <div
         className={`drop-zone ${over ? 'over' : ''}`}
         onDragOver={(e) => {
