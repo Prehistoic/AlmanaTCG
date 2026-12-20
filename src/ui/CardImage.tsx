@@ -11,17 +11,30 @@ export function CardImage({
   card,
   className,
   alt = cardLabel(card),
+  full,
 }: {
   card: Card;
   className?: string;
   alt?: string;
+  /** The full-size picture, for the preview; lists use the small version when there is one. */
+  full?: boolean;
 }) {
   // Restarts from the card's own URL when the card changes.
-  return <Picture key={card.imageUrl} card={card} className={className} alt={alt} />;
+  return <Picture key={card.imageUrl} card={card} className={className} alt={alt} full={full} />;
 }
 
-function Picture({ card, className, alt }: { card: Card; className?: string; alt: string }) {
-  const candidates = imageCandidates(card);
+function Picture({
+  card,
+  className,
+  alt,
+  full,
+}: {
+  card: Card;
+  className?: string;
+  alt: string;
+  full?: boolean;
+}) {
+  const candidates = imageCandidates(card, !!full);
   const [attempt, setAttempt] = useState(0);
   const src = candidates[attempt];
   if (src === undefined)
@@ -36,6 +49,7 @@ function Picture({ card, className, alt }: { card: Card; className?: string; alt
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setAttempt(attempt + 1)}
     />
   );

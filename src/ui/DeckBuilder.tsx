@@ -31,6 +31,7 @@ import {
   type ImportResult,
 } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
+import { thumbnailUrl } from './cardImage';
 import { CardImage } from './CardImage';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
@@ -259,6 +260,18 @@ function Builder({
   const usedOf = (card: Card): number => limitUsed.get(limitGroup(card, card.id)) ?? 0;
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
   const currentPage = Math.min(page, pageCount - 1);
+  // Load the pictures of the next page while this one is read, so turning the page is instant.
+  useEffect(() => {
+    const next = results.slice((currentPage + 1) * PAGE, (currentPage + 2) * PAGE);
+    const loading = next.flatMap((c) => {
+      if (!c.imageUrl) return [];
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = thumbnailUrl(c.imageUrl);
+      return [img];
+    });
+    return () => loading.forEach((img) => (img.src = ''));
+  }, [results, currentPage]);
   // Keep the stored page valid when the results shrink, so they do not jump back later.
   useEffect(() => {
     if (page > pageCount - 1) setPage(pageCount - 1);
@@ -727,7 +740,7 @@ function Builder({
         <div className="box preview">
           {preview ? (
             <>
-              <CardImage card={preview} alt="" />
+              <CardImage card={preview} alt="" full />
               <div>
                 <b>{cardLabel(preview)}</b> <span className="muted">· {preview.typeLine}</span>
                 <div className="row" style={{ margin: '4px 0' }}>
