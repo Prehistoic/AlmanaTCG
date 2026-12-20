@@ -38,7 +38,7 @@ const fixture = [
     real_text: '<b>Interrupt</b>: Avoid it &amp; draw.',
   }),
   raw('01050', 'Hulk', 'ally', 'aggression', { subname: 'Bruce Banner', deck_limit: 1, cost: 2 }),
-  raw('62020', 'Hulk', 'ally', 'basic', { subname: 'Bruce Banner' }),
+  raw('62020', 'Hulk', 'ally', 'basic', { subname: 'Bruce Banner', pack_name: 'Gamma' }),
   raw('10001a', 'Hulk', 'hero', 'hero', { card_set_code: 'hulk', card_set_type_name_code: 'hero' }),
   raw('01052', 'Chase Them Down', 'event', 'aggression', { cost: 1 }),
   raw('16041', 'Chase Them Down', 'event', 'aggression', {
@@ -150,6 +150,79 @@ describe('text list', () => {
   });
   it('reports unknown cards', () => {
     expect(fmt.import('1x Nope', index).unknown).toEqual(['1x Nope']);
+  });
+});
+
+describe('MarvelCDB text export', () => {
+  const fmt = marvelchampions.formats.find((f) => f.id === 'text')!;
+  const text = [
+    'My deck (red edition)',
+    '',
+    'Spider-Man',
+    'Packs: Core Set',
+    '',
+    'Events',
+    '2x Backflip (Spider-Man)',
+    '3x Chase Them Down (Core Set)',
+    '',
+    'Allies',
+    '1x Hulk (Core Set)',
+    '1x Daredevil (Core Set)',
+    '',
+    'Supports',
+    '2x Helicarrier (Core Set)',
+    '',
+  ].join('\n');
+  it('reads the hero, the headers and the pack suffixes', () => {
+    const r = fmt.import(text, index);
+    expect(r.unknown).toEqual([]);
+    expect(r.sections).toEqual({
+      hero: { '01001a': 1 },
+      main: { '01003': 2, '01052': 3, '01050': 1, '01060': 1, '01090': 2 },
+    });
+  });
+  it('uses the header and the pack to tell same-named cards apart', () => {
+    const r = fmt.import('Deck\n\nHulk\nPacks: Core Set\n\nAllies\n1x Hulk (Core Set)\n', index);
+    expect(r.sections).toEqual({ hero: { '10001a': 1 }, main: { '01050': 1 } });
+  });
+  it('accepts CRLF line endings and reports what it cannot find', () => {
+    const r = fmt.import(text.replace(/\n/g, '\r\n') + '1x Nope (Core Set)\n', index);
+    expect(r.sections.hero).toEqual({ '01001a': 1 });
+    expect(r.unknown).toEqual(['1x Nope (Core Set)']);
+  });
+  it('picks the hero of a shared name from the signature cards, and variants in turn', () => {
+    const shared = buildIndex(
+      parseCards([
+        raw('a1', 'Twin', 'hero', 'hero', {
+          card_set_code: 'one',
+          card_set_type_name_code: 'hero',
+        }),
+        raw('b1', 'Twin', 'hero', 'hero', {
+          card_set_code: 'two',
+          card_set_type_name_code: 'hero',
+        }),
+        ...['a', 'b'].map((v) =>
+          raw(`c1${v}`, 'Echo', 'event', 'hero', {
+            card_set_code: 'two',
+            card_set_type_name_code: 'hero',
+          }),
+        ),
+      ]),
+    );
+    const r = fmt.import(
+      'D\n\nTwin\nPacks: x\n\nEvents\n1x Echo (Core Set)\n1x Echo (Core Set)\n',
+      shared,
+    );
+    expect(r.unknown).toEqual([]);
+    expect(r.sections).toEqual({ hero: { b1: 1 }, main: { c1a: 1, c1b: 1 } });
+  });
+  it('reports an unknown hero', () => {
+    expect(fmt.import('Deck\n\nNobody\nPacks: x\n', index).unknown).toEqual(['Nobody']);
+  });
+  it('still reads a plain list', () => {
+    expect(fmt.import('Main:\n3x Chase Them Down', index).sections).toEqual({
+      main: { '01052': 3 },
+    });
   });
 });
 
