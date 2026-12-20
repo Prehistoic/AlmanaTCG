@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { yugioh } from '../games/yugioh';
 import type { Card } from '../games/types';
 import { setKV, type KV } from '../storage/kv';
+import { emptyState } from './model';
 import { flushSave, useStore } from './store';
 
 const card = (name: string): Card => ({
@@ -86,5 +87,28 @@ describe('saving', () => {
     expect(await kv.get('state')).toBeUndefined();
     await flushSave();
     expect(await kv.get('state')).toMatchObject({ groups: [{ id: 'g' }] });
+  });
+});
+
+describe('unreadable saved data', () => {
+  const newer = { version: 2, decks: [{ id: 'precious' }] };
+
+  it('is reported and never overwritten', async () => {
+    const kv = memoryKV({ state: newer });
+    setKV(kv);
+    useStore.setState({ loaded: false, dataError: undefined, data: emptyState() });
+    await useStore.getState().init();
+    expect(useStore.getState().dataError).toMatch(/newer version/i);
+    useStore.getState().update((d) => ({ ...d, groups: [{ id: 'g', game: 'yugioh', name: 'G' }] }));
+    await flushSave();
+    expect(await kv.get('state')).toEqual(newer);
+    expect(useStore.getState().data.groups).toEqual([]);
+  });
+
+  it('is not reported when nothing is stored', async () => {
+    setKV(memoryKV());
+    useStore.setState({ loaded: false, dataError: undefined });
+    await useStore.getState().init();
+    expect(useStore.getState()).toMatchObject({ loaded: true, dataError: undefined });
   });
 });

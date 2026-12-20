@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { addOwned, type OwnedEntry } from '../core/collectionCsv';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
-import { loadState } from './migrate';
+import { readSavedState } from './migrate';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,
@@ -47,6 +47,8 @@ export const newId = () => crypto.randomUUID();
 interface AppStore {
   route: Route;
   loaded: boolean;
+  /** Set when the saved data cannot be read; the data is then left untouched and never saved over. */
+  dataError?: string;
   data: PersistedState;
   cards: Record<string, CardsState>;
   navigate(route: Route): void;
@@ -106,10 +108,9 @@ export const useStore = create<AppStore>((set, get) => ({
 
   async init() {
     const stored = await getKV().get<unknown>(STATE_KEY);
-    set({
-      data: loadState(stored) ?? emptyState(),
-      loaded: true,
-    });
+    const result = readSavedState(stored);
+    if (result.ok) set({ data: result.data, loaded: true });
+    else set({ dataError: result.reason, loaded: true });
   },
 
   async loadCards(game) {
@@ -204,6 +205,7 @@ export const useStore = create<AppStore>((set, get) => ({
   },
 
   update(mutator) {
+    if (get().dataError) return;
     const data = mutator(get().data);
     set({ data });
     scheduleSave(data);

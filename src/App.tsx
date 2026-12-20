@@ -41,11 +41,24 @@ function Shell({
   maximized: boolean;
   desktop?: boolean;
 }) {
+  const dataError = useStore((s) => s.dataError);
   return (
     <div className={`shell ${desktop ? 'desktop' : ''} ${maximized ? 'maximized' : ''}`}>
       {desktop && <TitleBar maximized={maximized} />}
       <div className="shell-body">
-        {loaded ? screen(route) : <div className="center">Loading…</div>}
+        {!loaded ? (
+          <div className="center">Loading…</div>
+        ) : dataError ? (
+          <div className="center">
+            <h2>Your data was not opened</h2>
+            <p className="error">{dataError}</p>
+            <p className="muted">
+              Nothing was changed or deleted. Close the app to keep it as it is.
+            </p>
+          </div>
+        ) : (
+          screen(route)
+        )}
       </div>
       <DialogHost />
     </div>
