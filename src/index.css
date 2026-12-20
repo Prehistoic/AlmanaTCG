@@ -1035,3 +1035,14 @@ th.name-col {
   outline: 2px dashed var(--accent2);
   outline-offset: 1px;
 }
+
+.import-result {
+  display: grid;
+  gap: 4px;
+}
+.import-errors {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 140px;
+  overflow-y: auto;
+}
