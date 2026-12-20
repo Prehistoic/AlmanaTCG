@@ -16,13 +16,16 @@ export function Hub({ gameId }: { gameId: string }) {
   return (
     <div className="app">
       <TopBar>
-        <b>{game.name}</b>
-        <span className="muted">{dbStatusText(cards)}</span>
-        <div className="grow" />
         <BackToGames />
       </TopBar>
       <div className="content">
         <div className="page">
+          <div className="row" style={{ marginBottom: 24 }}>
+            <h1>{game.name}</h1>
+            <span className="muted" style={{ marginLeft: 12 }}>
+              {dbStatusText(cards)}
+            </span>
+          </div>
           <div className="hub-grid">
             {SCREENS.map((screen) => (
               <div

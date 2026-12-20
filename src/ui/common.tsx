@@ -100,6 +100,7 @@ export function GameShell({
   return (
     <div className="app">
       <TopBar>
+        <BackToGames />
         <b style={{ cursor: 'pointer' }} onClick={() => navigate({ name: 'hub', game: gameId })}>
           {game.name}
         </b>
@@ -125,7 +126,6 @@ export function GameShell({
         <button disabled={busy} onClick={() => void syncCards(gameId)}>
           Update cards
         </button>
-        <BackToGames />
       </TopBar>
       <div className="content">
         {blocked ? (
