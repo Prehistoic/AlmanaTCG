@@ -9,6 +9,7 @@ import { CardThumb, GameShell, RarityBadge } from './common';
 import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
+import { CollectionImportDialog } from './CollectionImportDialog';
 
 const NONE = {};
 const ADD_RESULTS = 60;
@@ -107,6 +108,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [rarityFilter, setRarityFilter] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const addInput = useRef<HTMLInputElement>(null);
   /** Puts a card of the list into the add box, so another rarity of it can be added. */
@@ -156,7 +158,17 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
         <span className="muted">
           {rows.length} cards · {totalCopies} copies
         </span>
+        <div className="grow" />
+        <button onClick={() => setImporting(true)}>Import CSV…</button>
       </div>
+      {importing && (
+        <CollectionImportDialog
+          game={game}
+          cards={cards}
+          index={index}
+          onClose={() => setImporting(false)}
+        />
+      )}
       <div className="split3">
         <div className="side-col">
           <div className="box filters-box">

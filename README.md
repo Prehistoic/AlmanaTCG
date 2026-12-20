@@ -22,7 +22,9 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
   Export) and plain "3x Card Name" lists. When importing you choose the deck name and its group.
 - **Collection**: three columns — filters, owned cards, add cards. Owned copies are tracked per
   rarity, with a target rarity per card (a higher owned rarity satisfies it). Click a card name to
-  add another rarity of it. Filters match the deck builder's, plus name and rarity.
+  add another rarity of it. Filters match the deck builder's, plus name and rarity. **Import CSV**
+  (columns `Card`, `Rarity`, `Quantity`; a template can be downloaded in the dialog) adds to the
+  quantities you already own; rows that fail, such as unknown card names, are listed in the dialog.
 - **Buy list**: build all decks, any N at once, or N per group; include or exclude groups and decks;
   missing copies and copies below target rarity (with tooltip detail); CSV export.
 - **Backup**: export and restore all data as JSON from the home screen.

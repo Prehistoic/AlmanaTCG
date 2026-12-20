@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { addOwned, type OwnedEntry } from '../core/collectionCsv';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
 import { loadState } from './migrate';
@@ -61,6 +62,8 @@ interface AppStore {
   renameGroup(id: string, name: string): void;
   deleteGroup(id: string): void;
   setOwned(game: string, cardId: string, rarity: string, qty: number): void;
+  /** Adds the entries to the owned quantities of a game (existing quantities are kept). */
+  addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
 }
@@ -261,6 +264,13 @@ export const useStore = create<AppStore>((set, get) => ({
       else gameOwned[cardId] = card;
       return { ...d, owned: { ...d.owned, [game]: gameOwned } };
     });
+  },
+
+  addOwnedEntries(game, entries) {
+    get().update((d) => ({
+      ...d,
+      owned: { ...d.owned, [game]: addOwned(d.owned[game] ?? {}, entries) },
+    }));
   },
 
   setTarget(game, cardId, rarity) {

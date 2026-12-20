@@ -11,6 +11,7 @@ First version.
 - Decks organised in groups; deck builder with filters, search, shortcuts and a chosen deck image.
 - Import and export of YDK, YDKE and text lists, with deck name and group chosen on import.
 - Collection with per-rarity copies, target rarity per card, filters and quick add.
+- Collection import from CSV, with a downloadable template.
 - Buy list for all decks, any N at once or N per group, with missing and below-target copies.
 - JSON backup and restore.
 - Windows installer built and published by CI on every merge to `main`.
