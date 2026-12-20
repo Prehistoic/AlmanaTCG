@@ -16,18 +16,12 @@ const quantities = (deck: DeckSections, id: string): number =>
  */
 export function validateDigimon(deck: DeckSections, index: CardIndex): string[] {
   const issues: string[] = [];
-  const wrong = (section: string, isEgg: boolean) =>
-    Object.entries(deck[section] ?? {})
-      .filter(([id, qty]) => qty > 0 && (index.byId.get(id)?.category === EGG_TYPE) === isEgg)
-      .map(([id]) => index.byId.get(id)?.name ?? id);
-  const strayInEgg = wrong(EGG_SECTION, false);
-  if (strayInEgg.length) {
-    issues.push(`Only Digi-Egg cards belong in the Digi-Egg deck: ${strayInEgg.join(', ')}`);
-  }
-  const strayInMain = wrong(MAIN_SECTION, true);
-  if (strayInMain.length) {
-    issues.push(`Digi-Egg cards belong in the Digi-Egg deck: ${strayInMain.join(', ')}`);
-  }
+  const stray = (section: string, isEgg: boolean) =>
+    Object.entries(deck[section] ?? {}).some(
+      ([id, qty]) => qty > 0 && (index.byId.get(id)?.category === EGG_TYPE) === isEgg,
+    );
+  if (stray(EGG_SECTION, false)) issues.push('Only Digi-Egg cards belong in the Digi-Egg deck');
+  if (stray(MAIN_SECTION, true)) issues.push('Digi-Egg cards belong in the Digi-Egg deck');
 
   const reported = new Set<string>();
   for (const section of Object.values(deck)) {

@@ -154,7 +154,7 @@ describe('version and sync', () => {
   it('changes with the card numbers, not their order', () => {
     expect(versionOf(['A-1', 'B-2'])).toBe(versionOf(['B-2', 'A-1']));
     expect(versionOf(['A-1', 'B-2'])).not.toBe(versionOf(['A-1', 'B-3']));
-    expect(versionOf(['A-1'])).toMatch(/^r1:1:/);
+    expect(versionOf(['A-1'])).toMatch(/^r2:1:/);
   });
 
   it('syncs cards and reports the same version as the cheap check', async () => {
@@ -201,8 +201,10 @@ describe('deck rules', () => {
   it('rejects misplaced cards', () => {
     const issues = validateDigimon({ egg: { 'BT1-010': 1 }, main: { 'BT1-001': 1 } }, index);
     expect(issues).toHaveLength(2);
-    expect(issues[0]).toContain('Only Digi-Egg');
-    expect(issues[1]).toContain('belong in the Digi-Egg deck');
+    expect(issues).toEqual([
+      'Only Digi-Egg cards belong in the Digi-Egg deck',
+      'Digi-Egg cards belong in the Digi-Egg deck',
+    ]);
   });
 
   it('counts cards that share a limit together, reporting the pair once', () => {
@@ -261,5 +263,18 @@ describe('text list', () => {
     const r = parseImport(digimon, idx, lines.join('\n'));
     expect(r.unknown).toEqual([]);
     expect(Object.keys(r.sections.main ?? {}).sort()).toEqual(['BT1-001', 'BT1-010', 'BT1-015']);
+  });
+});
+
+describe('digimon filters', () => {
+  it('files DNA Digimon under Digimon, so there are four types', () => {
+    expect(toCard(dual as never).category).toBe('Digimon');
+    const type = digimon.filters.find((filter) => filter.key === 'category');
+    expect(type?.options).toEqual(['Digi-Egg', 'Digimon', 'Option', 'Tamer']);
+    expect(digimon.subcategories).toBe('none');
+  });
+  it('picks up to two colours with buttons', () => {
+    const color = digimon.filters.find((filter) => filter.key === 'color');
+    expect(color).toMatchObject({ kind: 'colors', max: 2 });
   });
 });

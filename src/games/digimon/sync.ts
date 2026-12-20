@@ -110,6 +110,9 @@ export function sharedNumbersOf(text: string): string[] {
   return m ? [...m[1].matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].trim()) : [];
 }
 
+/** DNA ("Dual") Digimon are filed with the other Digimon. */
+const categoryOf = (type: string): string => (type === 'Dual' ? 'Digimon' : type);
+
 export function toCard(c: ApiCard): Card {
   const colors = [c.color, c.color2].filter((x): x is string => !!x);
   const traits = [c.digi_type, c.digi_type2, c.digi_type3, c.digi_type4, c.digi_type5].filter(
@@ -119,7 +122,7 @@ export function toCard(c: ApiCard): Card {
   const source = clean(c.source_effect);
   const text = [effect, source && `[Digivolution Source] ${source}`].filter(Boolean).join('\n\n');
   const attrs: Record<string, string> = {
-    category: c.type,
+    category: categoryOf(c.type),
     baseName: c.name,
     color: colors.join(COLOR_SEPARATOR),
   };
@@ -137,7 +140,7 @@ export function toCard(c: ApiCard): Card {
   return {
     id: c.id,
     name: c.name,
-    category: c.type,
+    category: categoryOf(c.type),
     typeLine: [c.id, c.type, ...stats, ...traits].join(' · '),
     text,
     imageUrl: NO_PICTURE.test(c.id) ? '' : `${IMAGES}/${encodeURIComponent(c.id)}.png`,
@@ -177,7 +180,7 @@ export function toCards(list: readonly ApiCard[]): Card[] {
  * A cheap version: the data revision, the number of cards and a checksum of their numbers.
  * Bump DATA_REVISION when the cards are built differently, so cached cards are downloaded again.
  */
-const DATA_REVISION = 'r1';
+const DATA_REVISION = 'r2';
 export function versionOf(numbers: readonly string[]): string {
   let hash = 5381;
   for (const n of [...numbers].sort()) {
