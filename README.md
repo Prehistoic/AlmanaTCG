@@ -76,7 +76,19 @@ runner (Ubuntu 22.04) builds the AppImage, `.deb` and `.rpm` packages. A GitHub 
 `v<major>.<minor>.<run number>` (major and minor come from `package.json`) is then published with
 all of them attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
 
-## Install
+### Updates
+
+Releases are signed. The app checks the latest release's `latest.json` on startup (and from
+About → Check for updates), offers the new version and restarts after installing it. The updater
+needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+(created with `npm run tauri signer generate`); the public key is in `src-tauri/tauri.conf.json`.
+The private key is never committed. Only the Windows installer and the Linux AppImage update
+themselves; the `.deb` and `.rpm` packages are updated by downloading the new release.
+
+Your data lives in the app's data folder (a SQLite file), outside the install directory, so an
+update never overwrites it. Before installing, the app copies your data aside; the copy is removed
+once the new version has started and read it. If the new version cannot read the data, the copy is
+put back and the app says so. Data written by a newer version is never opened or overwritten.
 
 Download the latest build from the [releases page](https://github.com/Prehistoic/AlmanaTCG/releases).
 

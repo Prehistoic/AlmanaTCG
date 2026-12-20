@@ -1,8 +1,9 @@
-import { createStore, get, set, type UseStore } from 'idb-keyval';
+import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 
 export interface KV {
   get<T>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 class IndexedDbKV implements KV {
@@ -16,6 +17,9 @@ class IndexedDbKV implements KV {
   }
   set(key: string, value: unknown) {
     return set(key, value, this.db());
+  }
+  remove(key: string) {
+    return del(key, this.db());
   }
 }
 

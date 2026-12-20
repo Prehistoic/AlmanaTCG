@@ -23,4 +23,8 @@ export class SqliteKV implements KV {
       [key, JSON.stringify(value)],
     );
   }
+
+  async remove(key: string): Promise<void> {
+    await (await this.db).execute('DELETE FROM kv WHERE key = $1', [key]);
+  }
 }

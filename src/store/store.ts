@@ -3,6 +3,7 @@ import { addOwned, type OwnedEntry } from '../core/collectionCsv';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
 import { readSavedState } from './migrate';
+import { clearBackup, restoreAfterFailedUpdate, STATE_KEY } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,
@@ -37,7 +38,6 @@ interface StoredCards {
   schemaVersion?: number;
 }
 
-const STATE_KEY = 'state';
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const lastChecked = new Map<string, number>();
 const cardsKey = (game: string) => `cards:${game}`;
@@ -49,6 +49,8 @@ interface AppStore {
   loaded: boolean;
   /** Set when the saved data cannot be read; the data is then left untouched and never saved over. */
   dataError?: string;
+  /** The saved data was unreadable after an update and the pre-update backup was put back. */
+  restoredFromBackup: boolean;
   data: PersistedState;
   cards: Record<string, CardsState>;
   navigate(route: Route): void;
@@ -101,16 +103,27 @@ if (typeof window !== 'undefined') {
 export const useStore = create<AppStore>((set, get) => ({
   route: { name: 'home' },
   loaded: false,
+  restoredFromBackup: false,
   data: emptyState(),
   cards: {},
 
   navigate: (route) => set({ route }),
 
   async init() {
-    const stored = await getKV().get<unknown>(STATE_KEY);
-    const result = readSavedState(stored);
-    if (result.ok) set({ data: result.data, loaded: true });
-    else set({ dataError: result.reason, loaded: true });
+    const kv = getKV();
+    let result = readSavedState(await kv.get<unknown>(STATE_KEY));
+    let restoredFromBackup = false;
+    if (!result.ok) {
+      const data = await restoreAfterFailedUpdate(kv);
+      if (data) {
+        result = { ok: true, data };
+        restoredFromBackup = true;
+      }
+    }
+    if (!result.ok) return set({ dataError: result.reason, loaded: true });
+    // The app started and read its data: the pre-update backup is no longer needed.
+    await clearBackup(kv).catch((e) => console.warn('Could not remove the update backup', e));
+    set({ data: result.data, loaded: true, restoredFromBackup });
   },
 
   async loadCards(game) {
