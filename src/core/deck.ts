@@ -63,6 +63,23 @@ export function cardTotals(deck: DeckSections): Map<string, number> {
   return totals;
 }
 
+/**
+ * Copies across all sections, counted per limit group: cards sharing a `limitKey` (printings of
+ * one card name) count together, the others alone under their id.
+ */
+export function limitTotals(deck: DeckSections, index?: CardIndex): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const [id, q] of cardTotals(deck)) {
+    const key = limitGroup(index?.byId.get(id), id);
+    totals.set(key, (totals.get(key) ?? 0) + q);
+  }
+  return totals;
+}
+
+/** The key under which a card's copies are counted against its limit. */
+export const limitGroup = (card: { limitKey?: string } | undefined, id: string): string =>
+  card?.limitKey ?? id;
+
 export function copiesOf(deck: DeckSections, cardId: string): number {
   return Object.values(deck).reduce((n, s) => n + (s[cardId] ?? 0), 0);
 }
@@ -86,10 +103,21 @@ export function validateDeck(
     if (n < s.min) sectionIssues[s.id] = `${s.label} needs at least ${s.min} cards`;
     else if (n > s.max) sectionIssues[s.id] = `${s.label} allows at most ${s.max} cards`;
   }
-  // A card may carry its own limit (Marvel Champions), which replaces the game's.
-  const overLimit = [...cardTotals(deck)]
-    .filter(([id, q]) => q > cardLimit(index?.byId.get(id), copyLimit))
-    .map(([id]) => id);
+  // A card may carry its own limit (Marvel Champions), which replaces the game's. Cards with a
+  // limit key share their copies; such a group is reported by the name of its first card.
+  const groups = new Map<string, { label: string; copies: number; limit: number }>();
+  for (const [id, q] of cardTotals(deck)) {
+    const card = index?.byId.get(id);
+    const key = limitGroup(card, id);
+    const group = groups.get(key) ?? {
+      label: card?.limitKey ? card.name : id,
+      copies: 0,
+      limit: cardLimit(card, copyLimit),
+    };
+    group.copies += q;
+    groups.set(key, group);
+  }
+  const overLimit = [...groups.values()].filter((g) => g.copies > g.limit).map((g) => g.label);
   return {
     counts,
     sectionIssues,

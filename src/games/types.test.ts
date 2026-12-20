@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cardLabel,
   fitToRuleset,
   hasRarities,
   NO_RARITY,
@@ -96,5 +97,12 @@ describe('rulesets', () => {
   it('keeps sections the ruleset has', () => {
     const deck = { main: { x: 1 }, side: { y: 1 } };
     expect(fitToRuleset(deck, rulesFor(game, 'a'))).toEqual(deck);
+  });
+});
+
+describe('cardLabel', () => {
+  it('adds the variant to the name when there is one', () => {
+    expect(cardLabel({ name: 'Pikachu' })).toBe('Pikachu');
+    expect(cardLabel({ name: 'Pikachu', variant: 'SVI 189' })).toBe('Pikachu (SVI 189)');
   });
 });
