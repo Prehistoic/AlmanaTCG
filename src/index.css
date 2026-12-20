@@ -926,6 +926,19 @@ td.narrow {
   display: inline-block;
   width: auto;
 }
+/* in a row the select keeps a bounded width so the sibling field gets the flexible space */
+.row > .select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 120px;
+  max-width: 40%;
+}
+.select > button > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .select > button {
   width: 100%;
   display: flex;
