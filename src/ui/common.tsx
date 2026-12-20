@@ -46,7 +46,7 @@ export const SCREENS: {
   },
   {
     name: 'builder',
-    label: 'Deck builder',
+    label: 'Deck Builder',
     text: 'Create a new deck',
     icon: <BuilderIcon />,
     route: (game) => ({ name: 'builder', game, deckId: null }),
