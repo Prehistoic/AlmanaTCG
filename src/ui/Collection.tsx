@@ -298,7 +298,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                   <CardThumb card={c} />
                   <span className="grow">{c.name}</span>
                   <button className="primary" onClick={() => addCopy(c)}>
-                    +1 {rarities ? rarity : ''}
+                    +1 {rarity}
                   </button>
                 </div>
               ))}
