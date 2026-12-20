@@ -115,7 +115,7 @@ const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : 
 /** A correctly formatted CSV: the header and one example row. */
 export function collectionTemplateCsv(game: GameModule, cards: readonly Card[]): string {
   const lines = ['Card,Rarity,Quantity'];
-  const example = cards[0];
+  const example = cards.find((c) => /^[\p{L}\p{N}]/u.test(c.name)) ?? cards[0];
   if (example) lines.push([esc(example.name), esc(rarityOrder(game)[0] ?? ''), '1'].join(','));
   return lines.join('\n') + '\n';
 }
