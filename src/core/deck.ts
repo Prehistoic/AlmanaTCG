@@ -59,6 +59,7 @@ export function validateDeck(
   sections: readonly SectionDef[],
   copyLimit: number,
   ruleIssues: readonly string[] = [],
+  index?: CardIndex,
 ): DeckReport {
   const counts: Record<string, number> = {};
   const sectionIssues: Record<string, string> = {};
@@ -68,7 +69,10 @@ export function validateDeck(
     if (n < s.min) sectionIssues[s.id] = `${s.label} needs at least ${s.min} cards`;
     else if (n > s.max) sectionIssues[s.id] = `${s.label} allows at most ${s.max} cards`;
   }
-  const overLimit = [...cardTotals(deck)].filter(([, q]) => q > copyLimit).map(([id]) => id);
+  // A card may carry its own limit (Marvel Champions), which replaces the game's.
+  const overLimit = [...cardTotals(deck)]
+    .filter(([id, q]) => q > (index?.byId.get(id)?.copyLimit ?? copyLimit))
+    .map(([id]) => id);
   return {
     counts,
     sectionIssues,

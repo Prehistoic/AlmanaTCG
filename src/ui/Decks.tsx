@@ -31,6 +31,7 @@ const DeckTile = memo(function DeckTile({
         game.sections,
         game.copyLimit,
         game.validate?.(deck.sections, index),
+        index,
       ),
     [deck.sections, game, index],
   );
