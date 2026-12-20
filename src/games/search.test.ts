@@ -139,3 +139,17 @@ describe('filter matching', () => {
     expect(filterOptions(colored, ['category']).category).toEqual(['Instant']);
   });
 });
+
+describe('result order', () => {
+  it('lists results by rank, then by name, whatever the order of the card list', () => {
+    const list = [mk('Zed Ash', 'x'), mk('Ash B', 'x'), mk('Ash A', 'x'), mk('Maxx', 'ash')];
+    expect(searchCards(list, 'ash', true, {}).map((c) => c.name)).toEqual([
+      'Ash A',
+      'Ash B',
+      'Zed Ash',
+      'Maxx',
+    ]);
+    // The card list itself is not reordered.
+    expect(list.map((c) => c.name)).toEqual(['Zed Ash', 'Ash B', 'Ash A', 'Maxx']);
+  });
+});
