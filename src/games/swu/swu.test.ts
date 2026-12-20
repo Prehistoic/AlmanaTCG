@@ -257,9 +257,19 @@ describe('deck rules', () => {
     deck.main = { ...deck.main, 'Luke Skywalker | Faithful Friend': 1 };
     deck.base = { Vanquish: 1 };
     const issues = swu.validate?.(deck, big) ?? [];
-    expect(issues).toHaveLength(2);
-    expect(issues[0]).toContain('base section holds bases only');
-    expect(issues[1]).toContain('Leaders and bases go in their own section');
+    expect(issues).toEqual([
+      'Only bases belong in the Base section',
+      'Leaders and bases cannot go in the main section',
+    ]);
+  });
+  it('says so when a leader section holds something else, and for the sideboard', () => {
+    const deck = legal();
+    deck.leader = { Vanquish: 1 };
+    deck.side = { 'Luke Skywalker | Faithful Friend': 1 };
+    expect(swu.validate?.(deck, big)).toEqual([
+      'Only leaders belong in the Leader section',
+      'Leaders and bases cannot go in the side section',
+    ]);
   });
 });
 
@@ -358,5 +368,16 @@ describe('module', () => {
     expect(swu.rarityRows?.flat().sort()).toEqual(swu.rarities.map((r) => r.code).sort());
     expect(swu.filters.find(({ key }) => key === 'cost')?.kind).toBe('text');
     expect(swu.filters.filter((f) => f.primary)).toHaveLength(1);
+  });
+});
+
+describe('filters', () => {
+  it('has no set filter and picks aspects with buttons', () => {
+    expect(swu.filters.map((filter) => filter.key)).toEqual(['category', 'aspect', 'cost']);
+    const aspect = swu.filters.find((filter) => filter.key === 'aspect');
+    expect(aspect).toMatchObject({ kind: 'colors', max: 2 });
+  });
+  it('leaves the subcategory off for bases', () => {
+    expect(swu.subcategoryExcludedFor).toEqual(['Base']);
   });
 });

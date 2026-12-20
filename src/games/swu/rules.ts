@@ -15,16 +15,16 @@ export function validateSwuDeck(deck: DeckSections, index: CardIndex): string[] 
   const issues: string[] = [];
   for (const [section, cards] of Object.entries(deck)) {
     const wanted = SECTION_CATEGORY[section];
-    const wrong = Object.keys(cards).filter((id) => {
+    const wrong = Object.keys(cards).some((id) => {
       const category = index.byId.get(id)?.category;
       if (!category || (cards[id] ?? 0) <= 0) return false;
       return wanted ? category !== wanted : category === 'Leader' || category === 'Base';
     });
-    if (!wrong.length) continue;
+    if (!wrong) continue;
     issues.push(
       wanted
-        ? `The ${section} section holds ${wanted.toLowerCase()}s only: ${wrong.join(', ')}`
-        : `Leaders and bases go in their own section, not in the ${section} section: ${wrong.join(', ')}`,
+        ? `Only ${wanted.toLowerCase()}s belong in the ${wanted} section`
+        : `Leaders and bases cannot go in the ${section} section`,
     );
   }
   return issues;
