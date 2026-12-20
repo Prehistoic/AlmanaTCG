@@ -18,14 +18,16 @@
  * Etiquette: `checkVersion` downloads only the sets file; a full sync runs at most four requests
  * at a time and only when the version changed.
  *
- * Cards: a deck is limited per card *name*, so the many printings of a card collapse to one entry
- * (the newest regular printing in a Standard-legal set, whose text and picture are the most
- * current; secret-rare art is not preferred). Entries are told apart only
- * when different kinds of card share a name (a Pokémon and a Trainer "Erika's Jigglypuff", a basic
- * and a special "Darkness Energy"): the less common one gets a suffix. Every printing stays
- * reachable by its set code and number (`externalIds.ptcgl`, e.g. "SVI 189"), which is how
- * Pokémon TCG Live deck lists name cards. Different Pokémon sharing a name (the many Pikachu)
- * collapse too: the list names them by set and number, but this app keeps one card per name.
+ * Cards: every printing is its own card, so a card name appears once per set it was printed in.
+ * `id` is the dataset's printing id ("sv1-189"), `name` the plain card name and `variant` the
+ * code Pokémon TCG Live shows for it ("SVI 189"). A deck is limited per card *name* across all
+ * printings, which is what `limitKey` expresses: the lower-cased name, with a " (kind)" suffix
+ * when different kinds of card share a name (a Pokémon and a Trainer "Erika's Jigglypuff", a
+ * basic and a special "Darkness Energy"), the less common kinds getting the suffix. Every
+ * printing is reachable by its set code and number (`externalIds.ptcgl`), which is how Pokémon
+ * TCG Live deck lists name cards; a list that gives only a name gets the representative printing
+ * of that name (see `preference`: the newest regular printing in a Standard-legal set, whose text
+ * and picture are the most current; secret-rare art is not preferred).
  *
  * Pictures: every card has a PNG (`images.small`, the large one is kept as a fallback). PNG shows
  * in every webview, including WebKitGTK on Linux (no AVIF involved).
@@ -39,7 +41,7 @@ const CONCURRENCY = 4;
 /** Pause before each request of a worker. */
 const REQUEST_DELAY_MS = 50;
 /** Bump when the cards are built differently, so cached cards are downloaded again. */
-const DATA_REVISION = 'r1';
+const DATA_REVISION = 'r2';
 
 export const PTCGL_SCHEME = 'ptcgl';
 /** Copies allowed of a basic Energy: as many as the deck has room for. */
@@ -166,19 +168,6 @@ function printingKeys({ card, set }: Printing): string[] {
   return keys;
 }
 
-const FORMATS = [
-  ['standard', 'Standard'],
-  ['expanded', 'Expanded'],
-] as const;
-
-/** Standard when any printing is legal in Standard, else Expanded, else Unlimited. */
-function formatOf(printings: readonly Printing[]): string {
-  for (const [key, label] of FORMATS) {
-    if (printings.some((p) => p.card.legalities?.[key] === 'Legal')) return label;
-  }
-  return 'Unlimited';
-}
-
 function textOf(c: ApiCard): string {
   const lines: string[] = [];
   for (const a of c.abilities ?? []) {
@@ -201,8 +190,9 @@ function copyLimitOf(c: ApiCard, kind: Kind): number | undefined {
 }
 
 /**
- * How well a printing represents its card: the regular printings (not the secret-rare full arts
- * and special illustrations numbered past the set's printed total) in a Standard-legal set first.
+ * How well a printing represents its card name, lower is better: the regular printings (not the
+ * secret-rare full arts and special illustrations numbered past the set's printed total) in a
+ * Standard-legal set first.
  */
 function preference({ card, set }: Printing): number {
   const number = /^\d+$/.test(card.number) ? Number(card.number) : Infinity;
@@ -210,69 +200,84 @@ function preference({ card, set }: Printing): number {
   return (regular ? 0 : 2) + (card.legalities?.standard === 'Legal' ? 0 : 1);
 }
 
-/** Builds the card of a group of printings of one name, oldest first. */
-function toCard(name: string, kind: Kind, printings: readonly Printing[]): Card {
-  // Best first; the newest of equally good printings wins (the sort is stable).
-  const preferred = [...printings].reverse().sort((a, b) => preference(a) - preference(b));
-  const { card: c, set } = preferred[0];
+/** The preference of a printing, as stored on its card (`attrs.pref`); a card without one ranks best. */
+export const preferenceOf = (card: Card): number => Number(card.attrs.pref ?? 0);
+
+/** How a card name is compared: case and surrounding spaces do not matter. */
+export const nameKey = (name: string): string => name.trim().toLowerCase();
+
+/** The " (kind)" a limit key may end with, naming a less common kind of card of that name. */
+const KIND_SUFFIX = /^(.*) \((.+)\)$/;
+
+/** The kind written after a name in a list, or '' for the first kind of the name. */
+export function kindSuffix(card: Card): string {
+  if (!card.limitKey) return '';
+  const kind = KINDS.find((k) => k.toLowerCase() === KIND_SUFFIX.exec(card.limitKey ?? '')?.[2]);
+  return kind ? ` (${kind})` : '';
+}
+
+/** A card with the kind that tells it apart from the cards sharing its name. */
+interface Entry {
+  card: Card;
+  kind: Kind;
+}
+
+/** The card of one printing; the limit key is added once all kinds of its name are known. */
+function toEntry(p: Printing): Entry | undefined {
+  const { card: c, set } = p;
+  if (!CATEGORIES.some((s) => s === c.supertype)) return undefined;
+  const kind = kindOf(c);
   const subtypes = c.subtypes ?? [];
-  const keys = new Set<string>();
-  for (const p of preferred) for (const k of printingKeys(p)) keys.add(k);
-  const attrs: Record<string, string> = {
-    category: c.supertype,
-    format: formatOf(printings),
-    set: set.name,
-  };
+  const keys = printingKeys(p);
+  const attrs: Record<string, string> = { category: c.supertype, pref: String(preference(p)) };
   const type = c.types?.[0];
   if (type) attrs.type = type;
-  if (c.hp) attrs.hp = c.hp;
-  if (c.regulationMark) attrs.regulation = c.regulationMark;
-  // Any printing with a picture will do when the best one has none.
-  const withImage =
-    preferred.find((p) => p.card.images?.small || p.card.images?.large)?.card.images ?? {};
-  const small = withImage.small ?? '';
-  const large = withImage.large ?? '';
+  const small = c.images?.small ?? '';
+  const large = c.images?.large ?? '';
   const limit = copyLimitOf(c, kind);
   return {
-    id: name,
-    name,
-    category: c.supertype,
-    typeLine: [subtypes.join(' '), c.supertype, ...(c.types ?? []), c.hp ? `${c.hp} HP` : '']
-      .filter(Boolean)
-      .join(' · '),
-    text: textOf(c),
-    imageUrl: small || large,
-    ...(small && large ? { imageFallbacks: [large] } : {}),
-    attrs,
-    ...(keys.size ? { externalIds: { [PTCGL_SCHEME]: [...keys] } } : {}),
-    subtypes,
-    section: 'main',
-    ...(limit === undefined ? {} : { copyLimit: limit }),
+    kind,
+    card: {
+      id: c.id,
+      name: c.name,
+      variant: `${set.ptcgoCode || set.id.toUpperCase()} ${c.number}`,
+      category: c.supertype,
+      typeLine: [subtypes.join(' '), c.supertype, ...(c.types ?? []), c.hp ? `${c.hp} HP` : '']
+        .filter(Boolean)
+        .join(' · '),
+      text: textOf(c),
+      imageUrl: small || large,
+      ...(small && large ? { imageFallbacks: [large] } : {}),
+      attrs,
+      ...(keys.length ? { externalIds: { [PTCGL_SCHEME]: keys } } : {}),
+      subtypes,
+      section: 'main',
+      ...(limit === undefined ? {} : { copyLimit: limit }),
+    },
   };
 }
 
 /**
- * Collapses printings (oldest first) into one card per name. Names shared by different kinds of
- * card keep the bare name for the first kind and get a " (kind)" suffix for the others.
+ * Gives each card its limit key: the name, with a " (kind)" suffix for all but the first kind of
+ * card that has that name.
  */
-export function collapseCards(printings: readonly Printing[]): Card[] {
-  const byName = new Map<string, Map<Kind, Printing[]>>();
-  for (const p of printings) {
-    if (!CATEGORIES.some((c) => c === p.card.supertype)) continue;
-    const kinds = byName.get(p.card.name) ?? new Map<Kind, Printing[]>();
-    const kind = kindOf(p.card);
-    kinds.set(kind, [...(kinds.get(kind) ?? []), p]);
-    byName.set(p.card.name, kinds);
+function withLimitKeys(entries: readonly Entry[]): Card[] {
+  const kindsOf = new Map<string, Set<Kind>>();
+  for (const { card, kind } of entries) {
+    const kinds = kindsOf.get(nameKey(card.name)) ?? new Set<Kind>();
+    kinds.add(kind);
+    kindsOf.set(nameKey(card.name), kinds);
   }
-  const cards: Card[] = [];
-  for (const [name, kinds] of byName) {
-    const ordered = KINDS.filter((k) => kinds.has(k));
-    ordered.forEach((kind, i) => {
-      const group = kinds.get(kind) ?? [];
-      cards.push(toCard(i === 0 ? name : `${name} (${kind})`, kind, group));
-    });
-  }
-  return cards;
+  return entries.map(({ card, kind }) => {
+    const first = KINDS.find((k) => kindsOf.get(nameKey(card.name))?.has(k));
+    const key = nameKey(card.name);
+    return { ...card, limitKey: kind === first ? key : `${key} (${kind.toLowerCase()})` };
+  });
+}
+
+/** One card per printing (oldest first), skipping other kinds of card than Pokémon, Trainer and Energy. */
+export function printingCards(printings: readonly Printing[]): Card[] {
+  return withLimitKeys(printings.flatMap((p) => toEntry(p) ?? []));
 }
 
 /** Orders printings by set release date (the date format sorts as text), keeping file order within a set. */
@@ -311,7 +316,8 @@ export async function syncPokemonWith(
   const sets = await getSets(fetchFn);
   // Oldest first (stable for equal dates), so the newest printing of a card comes last.
   const ordered = [...sets].sort(byRelease);
-  const perSet: ApiCard[][] = new Array<ApiCard[]>(ordered.length);
+  // Each set becomes cards right away, so the downloaded JSON can be freed before the next set.
+  const perSet: Entry[][] = new Array<Entry[]>(ordered.length);
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < ordered.length; i = next++) {
@@ -320,12 +326,11 @@ export async function syncPokemonWith(
       if (!Array.isArray(json) || !json.every(isApiCard)) {
         throw new Error(`Unexpected pokemon-tcg-data cards response for set ${ordered[i].id}`);
       }
-      perSet[i] = json;
+      perSet[i] = json.flatMap((card) => toEntry({ card, set: ordered[i] }) ?? []);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
-  const printings = ordered.flatMap((set, i) => perSet[i].map((card) => ({ card, set })));
-  const cards = collapseCards(printings);
+  const cards = withLimitKeys(perSet.flat());
   if (cards.length === 0) throw new Error('pokemon-tcg-data returned no cards');
   return { cards, version: versionOf(sets) };
 }

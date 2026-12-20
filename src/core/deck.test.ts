@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardIndex, GameModule } from '../games/types';
-import { cardTotals, coverAfterAdd, deckCoverId, sumQty, validateDeck } from './deck';
+import { cardTotals, coverAfterAdd, deckCoverId, limitTotals, sumQty, validateDeck } from './deck';
 
 const sections = [
   { id: 'main', label: 'Main', min: 3, max: 4 },
@@ -81,6 +81,41 @@ describe('per-card copy limits', () => {
   });
   it('uses the game limit when no index is given', () => {
     expect(validateDeck({ main: { a: 2 } }, sections, 3).overLimit).toEqual([]);
+  });
+});
+
+describe('limit keys', () => {
+  const index = {
+    byId: new Map([
+      ['p1', { id: 'p1', name: 'Pika', limitKey: 'pika' }],
+      ['p2', { id: 'p2', name: 'Pika', limitKey: 'pika' }],
+      ['x', { id: 'x', name: 'X', limitKey: 'x', copyLimit: 1 }],
+      ['x2', { id: 'x2', name: 'X', limitKey: 'x', copyLimit: 1 }],
+      ['c', { id: 'c', name: 'C' }],
+    ]),
+  } as unknown as CardIndex;
+
+  it('counts cards sharing a key together, across sections', () => {
+    const deck = { main: { p1: 2, c: 1 }, side: { p2: 2 } };
+    expect([...limitTotals(deck, index)]).toEqual([
+      ['key:pika', 4],
+      ['id:c', 1],
+    ]);
+    expect(validateDeck(deck, sections, 4, [], index).overLimit).toEqual([]);
+  });
+  it('reports a group over the limit once, by card name', () => {
+    expect(validateDeck({ main: { p1: 3, p2: 2 } }, sections, 4, [], index).overLimit).toEqual([
+      'Pika',
+    ]);
+  });
+  it('uses the own limit of the grouped cards', () => {
+    expect(validateDeck({ main: { x: 1, x2: 1 } }, sections, 4, [], index).overLimit).toEqual([
+      'X',
+    ]);
+  });
+  it('keeps counting per id without a key or an index', () => {
+    expect(validateDeck({ main: { c: 4 } }, sections, 3, [], index).overLimit).toEqual(['c']);
+    expect(validateDeck({ main: { p1: 3, p2: 3 } }, sections, 4).overLimit).toEqual([]);
   });
 });
 

@@ -3,7 +3,15 @@ import { sumQty } from '../core/deck';
 import { computeCardStatus } from '../core/rarity';
 import { compareText } from '../core/sort';
 import { getGame } from '../games/registry';
-import { hasRarities, rarityDef, rarityOrder, type Card, type GameModule } from '../games/types';
+import {
+  cardLabel,
+  hasRarities,
+  labelOf,
+  rarityDef,
+  rarityOrder,
+  type Card,
+  type GameModule,
+} from '../games/types';
 import { useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
@@ -19,6 +27,7 @@ const OwnedRow = memo(function OwnedRow({
   order,
   id,
   card,
+  label,
   byRarity,
   total,
   target,
@@ -28,6 +37,8 @@ const OwnedRow = memo(function OwnedRow({
   order: string[];
   id: string;
   card: Card | undefined;
+  /** What the row shows for the card: its name and variant, or the id of a card no longer listed. */
+  label: string;
   byRarity: Record<string, number>;
   total: number;
   target: string;
@@ -44,9 +55,9 @@ const OwnedRow = memo(function OwnedRow({
         <span
           className="card-link"
           title="Add another copy of this card"
-          onClick={() => onPick(id)}
+          onClick={() => onPick(card ? [card.name, card.variant].filter(Boolean).join(' ') : id)}
         >
-          {id}
+          {label}
         </span>
       </td>
       <td>
@@ -141,16 +152,16 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
         const total = sumQty(byRarity);
         const target = targets[id] ?? game.defaultTarget;
         const below = computeCardStatus(total, byRarity, target, order).belowTarget;
-        return { id, card, byRarity, total, target, below };
+        return { id, card, label: labelOf(index, id), byRarity, total, target, below };
       })
       .filter(
         (r) =>
-          (!t || r.id.toLowerCase().includes(t)) &&
+          (!t || r.label.toLowerCase().includes(t)) &&
           (!cardFiltered || (r.card !== undefined && matches(r.card))) &&
           (!rarityFilter || (r.byRarity[rarityFilter] ?? 0) > 0) &&
           (!belowOnly || r.below > 0),
       )
-      .sort((a, b) => compareText(a.id, b.id));
+      .sort((a, b) => compareText(a.label, b.label));
   }, [owned, targets, index, text, filters, rarityFilter, belowOnly, game, order]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
@@ -255,6 +266,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                     order={order}
                     id={r.id}
                     card={r.card}
+                    label={r.label}
                     byRarity={r.byRarity}
                     total={r.total}
                     target={r.target}
@@ -302,7 +314,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               {addResults.map((c) => (
                 <div key={c.id} className="row">
                   <CardThumb card={c} />
-                  <span className="grow">{c.name}</span>
+                  <span className="grow">{cardLabel(c)}</span>
                   <button className="primary" onClick={() => addCopy(c)}>
                     +1 {rarity}
                   </button>

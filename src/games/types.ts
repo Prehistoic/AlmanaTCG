@@ -20,7 +20,15 @@ export interface Card {
   section: string;
   /** Max copies of this card in a deck, overriding the game's `copyLimit`. */
   copyLimit?: number;
+  /** Tells apart cards that share a name, e.g. the set code and number of a printing ("SVI 189"). */
+  variant?: string;
+  /** Cards sharing a limit key count together for the copy limit (default: each card counts alone). */
+  limitKey?: string;
 }
+
+/** The name of a card as shown in lists: the name, then its variant when it has one. */
+export const cardLabel = (card: Pick<Card, 'name' | 'variant'>): string =>
+  card.variant ? `${card.name} (${card.variant})` : card.name;
 
 export interface RarityDef {
   code: string;
@@ -158,6 +166,12 @@ export function buildIndex(cards: readonly Card[]): CardIndex {
   }
   return { byId, byName, byExternalId };
 }
+
+/** The label of the card with this id, or the id itself when the card is not known. */
+export const labelOf = (index: CardIndex, id: string): string => {
+  const card = index.byId.get(id);
+  return card ? cardLabel(card) : id;
+};
 
 /** A game that is announced but not implemented yet. */
 export interface ComingSoonGame {
