@@ -5,6 +5,7 @@ import { confirmDanger, dialogs, Modal } from './dialog';
 import { download } from './download';
 import { Dropdown } from './Dropdown';
 import { openExternal } from './external';
+import { checkNow } from './updates';
 
 export const REPO_URL = 'https://github.com/Prehistoic/AlmanaTCG';
 
@@ -13,6 +14,7 @@ export function MenuBar() {
   const update = useStore((s) => s.update);
   const fileRef = useRef<HTMLInputElement>(null);
   const [about, setAbout] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState('');
 
   const restore = async (file: File) => {
     try {
@@ -95,7 +97,10 @@ export function MenuBar() {
             <span className="muted">Card data</span>
             <span>YGOPRODeck (Yu-Gi-Oh!)</span>
           </div>
+          {updateStatus && <p className="hint">{updateStatus}</p>}
           <div className="modal-actions">
+            <button onClick={() => void checkNow().then(setUpdateStatus)}>Check for updates</button>
+            <div className="grow" />
             <button className="primary" onClick={() => setAbout(false)}>
               Close
             </button>

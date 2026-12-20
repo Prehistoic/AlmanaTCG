@@ -42,6 +42,16 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZEQTkyMkQ3NkZBMTI2QzcKUldUSEpxRnYxeUtwYmJZa21Ha1ZOeWZZZllQZmc5bW5qdGFaSVduMDhEajBCZUJyUUFpMHBLeG8K",
+      "endpoints": ["https://github.com/Prehistoic/AlmanaTCG/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

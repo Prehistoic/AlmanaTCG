@@ -7,15 +7,28 @@ import { DeckBuilder } from './ui/DeckBuilder';
 import { Collection } from './ui/Collection';
 import { BuyList } from './ui/BuyList';
 import { TitleBar, useMaximized } from './ui/TitleBar';
-import { DialogHost } from './ui/dialog';
+import { DialogHost, dialogs } from './ui/dialog';
+import { useStartupUpdate } from './ui/updates';
 
 export default function App() {
   const route = useStore((s) => s.route);
   const loaded = useStore((s) => s.loaded);
   const init = useStore((s) => s.init);
+  const dataError = useStore((s) => s.dataError);
+  const restored = useStore((s) => s.restoredFromBackup);
   useEffect(() => {
     void init();
   }, [init]);
+
+  useStartupUpdate(loaded && !dataError);
+  useEffect(() => {
+    if (restored)
+      void dialogs.alert({
+        title: 'Your data was restored',
+        message:
+          'After the update, your saved data could not be read by this version, so the backup taken just before the update was put back. The unreadable data was kept aside.',
+      });
+  }, [restored]);
 
   const desktop = '__TAURI_INTERNALS__' in window;
   return desktop ? (
