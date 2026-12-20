@@ -1,6 +1,12 @@
 import type { ComingSoonGame, GameModule } from './types';
+import { digimon } from './digimon';
+import { fab } from './fab';
 import { lorcana } from './lorcana';
 import { marvelchampions } from './marvelchampions';
+import { mtg } from './mtg';
+import { pokemon } from './pokemon';
+import { riftbound } from './riftbound';
+import { swu } from './swu';
 import { yugioh } from './yugioh';
 
 const comingSoon = (id: string, name: string, image: string): ComingSoonGame => ({
@@ -14,13 +20,13 @@ export const games: (GameModule | ComingSoonGame)[] = [
   yugioh,
   lorcana,
   marvelchampions,
-  comingSoon('mtg', 'Magic: The Gathering', '/games/mtg.svg'),
-  comingSoon('digimon', 'Digimon Card Game', '/games/digimon.svg'),
-  comingSoon('swu', 'Star Wars: Unlimited', '/games/swu.svg'),
+  mtg,
+  digimon,
+  swu,
   comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard.svg'),
-  comingSoon('fab', 'Flesh and Blood', '/games/fab.svg'),
-  comingSoon('riftbound', 'Riftbound', '/games/riftbound.svg'),
-  comingSoon('pokemon', 'Pokémon TCG', '/games/pokemon.svg'),
+  fab,
+  riftbound,
+  pokemon,
 ];
 
 /** The implemented game with this id, if any. */
