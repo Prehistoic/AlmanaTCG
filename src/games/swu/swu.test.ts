@@ -28,6 +28,8 @@ const sets = [
   { code: 'JTL', name: 'Jump to Lightspeed', total_cards: 1130 },
   { code: 'SHD', name: 'Shadows of the Galaxy', total_cards: 998 },
   { code: 'P25', name: '2025 Promo', total_cards: 180 },
+  // The weekly play sets have no card count.
+  { code: 'SORP', name: 'Spark of Rebellion Weekly Play', total_cards: null },
 ];
 
 const fixture = [
@@ -162,7 +164,7 @@ describe('card data', () => {
   });
 
   it('turns sets into a version', () => {
-    expect(versionOf(sets)).toBe('r2:4:3299');
+    expect(versionOf(sets)).toBe('r2:5:3299');
   });
 });
 
@@ -196,7 +198,7 @@ describe('sync', () => {
       'https://api.swuapi.com/cards?limit=500&since=1970-01-01T00:00:00Z&after=c2',
     ]);
     expect(result.cards).toHaveLength(3);
-    expect(result.version).toBe('r2:4:3299');
+    expect(result.version).toBe('r2:5:3299');
   });
 
   it('fails when the cursor repeats instead of returning a partial catalogue', async () => {

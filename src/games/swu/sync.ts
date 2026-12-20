@@ -50,7 +50,8 @@ const STANDARD = 'Standard';
 const SET_ORDER = ['SOR', 'SHD', 'TWI', 'JTL', 'LOF', 'SEC', 'LAW', 'ASH', 'HMW', 'IC27'];
 
 interface ApiSet {
-  total_cards: number;
+  /** Null for the weekly play sets. */
+  total_cards: number | null;
 }
 
 interface ApiCard {
@@ -77,7 +78,7 @@ interface ApiCard {
 const isNonEmptyString = (v: unknown): v is string => isString(v) && v.trim() !== '';
 
 export function isApiSet(v: unknown): v is ApiSet {
-  return isRecord(v) && isNumber(v.total_cards);
+  return isRecord(v) && isOptional(v.total_cards, isNumber);
 }
 
 export function isApiCard(v: unknown): v is ApiCard {
@@ -256,7 +257,7 @@ export function parsePage(json: unknown): { cards: ApiCard[]; next: string | nul
  */
 const DATA_REVISION = 'r2';
 export const versionOf = (sets: readonly ApiSet[]): string =>
-  `${DATA_REVISION}:${sets.length}:${sets.reduce((n, s) => n + s.total_cards, 0)}`;
+  `${DATA_REVISION}:${sets.length}:${sets.reduce((n, s) => n + (s.total_cards ?? 0), 0)}`;
 
 export async function checkSwuVersion(): Promise<string> {
   return versionOf(await getSets(fetch));
