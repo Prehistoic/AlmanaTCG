@@ -32,13 +32,26 @@ export function deckCoverId(
   chosen: string | undefined,
   game: GameModule,
   index: CardIndex,
+  rules: { sections: readonly SectionDef[] } = game,
 ): string | undefined {
   if (chosen && Object.values(deck).some((s) => (s[chosen] ?? 0) > 0)) return chosen;
-  const main = Object.keys(deck[game.sections[0]?.id ?? ''] ?? {}).flatMap((id) => {
+  const main = Object.keys(deck[rules.sections[0]?.id ?? ''] ?? {}).flatMap((id) => {
     const card = index.byId.get(id);
     return card ? [card] : [];
   });
   return sortCards(main, game.categoryOrder)[0]?.id;
+}
+
+/**
+ * The deck image after a card is added: the first card put in a deck (or the first one after the
+ * chosen image left the deck) becomes the image, and nothing else changes it.
+ */
+export function coverAfterAdd(
+  deck: DeckSections,
+  coverId: string | undefined,
+  addedId: string,
+): string {
+  return coverId && copiesOf(deck, coverId) > 0 ? coverId : addedId;
 }
 
 /** Copies of each card across all sections of a deck. */

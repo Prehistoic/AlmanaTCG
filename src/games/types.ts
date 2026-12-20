@@ -42,8 +42,35 @@ export interface FilterDef {
   label: string;
   /** The category filter: the others stay disabled until it is chosen, and subcategories follow it. */
   primary?: boolean;
-  /** 'select' (default) lists the values found in the card database; 'text' is typed freely. */
-  kind?: 'select' | 'text';
+  /**
+   * 'select' (default) lists the values found in the card database; 'text' is typed freely;
+   * 'colors' is a row of colour buttons, and a card matches when it has every colour picked.
+   */
+  kind?: 'select' | 'text' | 'colors';
+  /** The values to offer instead of the ones found in the card database. */
+  options?: string[];
+  /** How many colours can be picked together ('colors' filters; default: all of them). */
+  max?: number;
+  /** Width in twelfths of the filter row (default: 4, or 6 for the primary filter). */
+  span?: number;
+  /** Usable before the primary filter has a value. */
+  independent?: boolean;
+}
+
+/** A way of building decks within one game, e.g. Commander or constructed in Magic. */
+export interface Ruleset {
+  id: string;
+  label: string;
+  sections: SectionDef[];
+  /** Section that shift-click adds to. */
+  sideSection?: string;
+  /** Max copies of one card in a deck. */
+  copyLimit: number;
+  validate?: (sections: DeckSections, index: CardIndex) => string[];
+  /** Moves the cards of a deck list written for another ruleset into this one's sections. */
+  adapt?: (sections: DeckSections) => DeckSections;
+  /** True when a pasted deck list is written for this ruleset. */
+  detect?: (text: string) => boolean;
 }
 
 /** Deck contents: section id -> card id -> quantity. */
@@ -89,6 +116,10 @@ export interface GameModule {
   copyLimit: number;
   /** Game-specific deck rules the generic checks cannot express; returns one message per broken rule. */
   validate?: (sections: DeckSections, index: CardIndex) => string[];
+  /** Deck-building variants (Magic: Commander, constructed). The game's own sections are used when absent. */
+  rulesets?: Ruleset[];
+  /** The subcategory filter: a select (default), a text box with suggestions, or none. */
+  subcategories?: 'select' | 'search' | 'none';
   /** Card categories in display order. */
   categoryOrder?: string[];
   /** Bump when `enrich` changes; cached cards with another version are enriched on load. */
@@ -146,3 +177,33 @@ export const NO_RARITY = '';
 /** Rarity codes from lowest to highest; a game without rarities has the single code NO_RARITY. */
 export const rarityOrder = (game: GameModule): string[] =>
   hasRarities(game) ? game.rarities.map((r) => r.code) : [NO_RARITY];
+
+/** The rules a deck is built under: its ruleset when the game has several, else the game's own. */
+export function rulesFor(game: GameModule, rulesetId?: string): Ruleset {
+  const chosen = game.rulesets?.find((r) => r.id === rulesetId) ?? game.rulesets?.[0];
+  if (chosen) return chosen;
+  return {
+    id: 'default',
+    label: game.name,
+    sections: game.sections,
+    sideSection: game.sideSection,
+    copyLimit: game.copyLimit,
+    validate: game.validate,
+  };
+}
+
+/** Moves the cards of sections the ruleset does not have into its first section. */
+export function fitToRuleset(sections: DeckSections, rules: Ruleset): DeckSections {
+  const adapted = rules.adapt ? rules.adapt(sections) : sections;
+  const known = new Set(rules.sections.map((s) => s.id));
+  const first = rules.sections[0]?.id;
+  const out: DeckSections = {};
+  for (const [id, cards] of Object.entries(adapted)) {
+    const target = known.has(id) || !first ? id : first;
+    out[target] ??= {};
+    for (const [card, qty] of Object.entries(cards)) {
+      out[target][card] = (out[target][card] ?? 0) + qty;
+    }
+  }
+  return out;
+}

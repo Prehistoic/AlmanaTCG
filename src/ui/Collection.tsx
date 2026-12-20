@@ -184,7 +184,13 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              <FilterFields game={game} cards={cards} filters={filters} onChange={setFilters} />
+              <FilterFields
+                compact
+                game={game}
+                cards={cards}
+                filters={filters}
+                onChange={setFilters}
+              />
             </div>
             {rarities && (
               <>

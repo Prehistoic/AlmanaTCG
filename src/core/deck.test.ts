@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardIndex, GameModule } from '../games/types';
-import { cardTotals, deckCoverId, sumQty, validateDeck } from './deck';
+import { cardTotals, coverAfterAdd, deckCoverId, sumQty, validateDeck } from './deck';
 
 const sections = [
   { id: 'main', label: 'Main', min: 3, max: 4 },
@@ -81,5 +81,17 @@ describe('per-card copy limits', () => {
   });
   it('uses the game limit when no index is given', () => {
     expect(validateDeck({ main: { a: 2 } }, sections, 3).overLimit).toEqual([]);
+  });
+});
+
+describe('coverAfterAdd', () => {
+  it('makes the first card of a deck its image', () => {
+    expect(coverAfterAdd({}, undefined, 'a')).toBe('a');
+  });
+  it('keeps the image when other cards are added, even in first position', () => {
+    expect(coverAfterAdd({ main: { b: 1 } }, 'b', 'a')).toBe('b');
+  });
+  it('takes the new card when the image left the deck', () => {
+    expect(coverAfterAdd({ main: { c: 1 } }, 'b', 'a')).toBe('a');
   });
 });

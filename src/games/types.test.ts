@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { hasRarities, NO_RARITY, rarityOrder, type GameModule } from './types';
+import {
+  fitToRuleset,
+  hasRarities,
+  NO_RARITY,
+  rarityOrder,
+  rulesFor,
+  type GameModule,
+} from './types';
 
 const game = (rarities: { code: string }[]) => ({ rarities }) as unknown as GameModule;
 
@@ -13,5 +20,63 @@ describe('rarities of a game', () => {
     const g = game([]);
     expect(hasRarities(g)).toBe(false);
     expect(rarityOrder(g)).toEqual([NO_RARITY]);
+  });
+});
+
+describe('rulesets', () => {
+  const sec = (id: string, min = 0, max = 99) => ({ id, label: id, min, max });
+  const game = {
+    name: 'G',
+    sections: [sec('main')],
+    copyLimit: 3,
+    rulesets: [
+      { id: 'a', label: 'A', sections: [sec('main'), sec('side')], copyLimit: 4 },
+      { id: 'b', label: 'B', sections: [sec('main')], copyLimit: 1 },
+    ],
+  } as unknown as GameModule;
+
+  it('picks the chosen ruleset, else the first, else the game itself', () => {
+    expect(rulesFor(game, 'b').copyLimit).toBe(1);
+    expect(rulesFor(game, 'nope').id).toBe('a');
+    expect(rulesFor(game, undefined).id).toBe('a');
+    const plain = { ...game, rulesets: undefined } as unknown as GameModule;
+    expect(rulesFor(plain, 'a')).toMatchObject({ copyLimit: 3, sections: plain.sections });
+  });
+  it('moves the cards of unknown sections into the first section', () => {
+    const fitted = fitToRuleset({ main: { x: 1 }, side: { x: 2, y: 1 } }, rulesFor(game, 'b'));
+    expect(fitted).toEqual({ main: { x: 3, y: 1 } });
+  });
+  it('keeps sections the ruleset has', () => {
+    const deck = { main: { x: 1 }, side: { y: 1 } };
+    expect(fitToRuleset(deck, rulesFor(game, 'a'))).toEqual(deck);
+  });
+});
+
+describe('rulesets', () => {
+  const sec = (id: string, min = 0, max = 99) => ({ id, label: id, min, max });
+  const game = {
+    name: 'G',
+    sections: [sec('main')],
+    copyLimit: 3,
+    rulesets: [
+      { id: 'a', label: 'A', sections: [sec('main'), sec('side')], copyLimit: 4 },
+      { id: 'b', label: 'B', sections: [sec('main')], copyLimit: 1 },
+    ],
+  } as unknown as GameModule;
+
+  it('picks the chosen ruleset, else the first, else the game itself', () => {
+    expect(rulesFor(game, 'b').copyLimit).toBe(1);
+    expect(rulesFor(game, 'nope').id).toBe('a');
+    expect(rulesFor(game, undefined).id).toBe('a');
+    const plain = { ...game, rulesets: undefined } as unknown as GameModule;
+    expect(rulesFor(plain, 'a')).toMatchObject({ copyLimit: 3, sections: plain.sections });
+  });
+  it('moves the cards of unknown sections into the first section', () => {
+    const fitted = fitToRuleset({ main: { x: 1 }, side: { x: 2, y: 1 } }, rulesFor(game, 'b'));
+    expect(fitted).toEqual({ main: { x: 3, y: 1 } });
+  });
+  it('keeps sections the ruleset has', () => {
+    const deck = { main: { x: 1 }, side: { y: 1 } };
+    expect(fitToRuleset(deck, rulesFor(game, 'a'))).toEqual(deck);
   });
 });
