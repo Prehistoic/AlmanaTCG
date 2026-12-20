@@ -29,6 +29,8 @@ export const marvelchampions: GameModule = {
     { key: 'pack', label: 'Pack' },
   ],
   formats: [marvelJsonFormat, createTextListFormat(sections)],
+  importExample:
+    '1x Spider-Man (01001a)\n3x Chase Them Down\n3x Relentless Assault\n\nor a MarvelCDB deck JSON',
   validate: validateMarvelDeck,
   syncCards: syncMarvelChampions,
   checkVersion: checkMarvelChampionsVersion,
