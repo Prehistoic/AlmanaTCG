@@ -10,7 +10,7 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
 
 - **Games and decks**: game picker, per-game hub, decks organised in user-defined groups (drag decks
   between groups). A deck's picture is its first card, or the card you pick with "★ Deck image".
-- **Deck builder**: deck on the left, filters and results on the right. Click adds a copy,
+- **Deck Builder**: deck on the left, filters and results on the right. Click adds a copy,
   right-click removes (or adds, on results), shift-click sends to the side deck, drag and drop,
   keyboard shortcuts (`/` search, arrows, Enter or `+` add, `-` remove, Ctrl+S save). The toolbar has
   Save, Import, Export, Deck image, Clear and Delete.
