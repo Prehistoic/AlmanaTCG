@@ -431,7 +431,7 @@ function Builder({
                       closeMenu();
                       const text = f.export(sections, index);
                       if (!f.clipboard) {
-                        download(`${name.trim() || 'deck'}.${f.extension}`, text);
+                        void download(`${name.trim() || 'deck'}.${f.extension}`, text);
                         return;
                       }
                       navigator.clipboard.writeText(text).then(

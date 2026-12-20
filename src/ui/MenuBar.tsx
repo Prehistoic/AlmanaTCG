@@ -43,7 +43,7 @@ export function MenuBar() {
             <button
               onClick={() => {
                 close();
-                download(
+                void download(
                   'almanatcg-backup.json',
                   JSON.stringify(data, null, 2),
                   'application/json',
