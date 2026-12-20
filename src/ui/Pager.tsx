@@ -1,4 +1,4 @@
-import { pageButtons } from './pager';
+import { pageButtons } from './pagination';
 
 /** Previous / next buttons and numbered pages; renders nothing when everything fits on one page. */
 export function Pager({

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cardLabel, type Card } from '../games/types';
-import { imageCandidates } from './cardImage';
+import { imageCandidates } from './imageSources';
 
 /**
  * A card picture. If it cannot be loaded, the next candidate is tried (see `imageCandidates`), then

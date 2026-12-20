@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageButtons } from './pager';
+import { pageButtons } from './pagination';
 
 describe('pageButtons', () => {
   it('lists every page when there are few', () => {
