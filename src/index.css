@@ -234,8 +234,6 @@ html.desktop #root {
 .game-tile {
   position: relative;
   height: 300px;
-  background-size: cover;
-  background-position: center;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -248,14 +246,29 @@ html.desktop #root {
     transform 0.15s,
     box-shadow 0.15s;
 }
+.game-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tile-image);
+  background-size: cover;
+  background-position: center;
+}
+.game-tile > h2 {
+  position: relative;
+}
 .game-tile:hover:not(.disabled) {
   transform: translateY(-4px);
   box-shadow: 0 12px 30px #0008;
   border-color: var(--accent2);
 }
 .game-tile.disabled {
-  filter: grayscale(0.5) brightness(0.75);
   cursor: default;
+}
+/* Only the picture is blurred and dimmed, so the name stays sharp. */
+.game-tile.disabled::before {
+  filter: blur(5px) grayscale(0.5) brightness(0.75);
+  transform: scale(1.1);
 }
 .game-tile h2 {
   font-size: 26px;

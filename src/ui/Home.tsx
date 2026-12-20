@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { games } from '../games/registry';
 import { useStore } from '../store/store';
 import { MenuBar } from './MenuBar';
@@ -23,9 +24,11 @@ export function Home() {
               <div
                 key={g.id}
                 className={`game-tile ${g.available ? '' : 'disabled'}`}
-                style={{
-                  backgroundImage: `linear-gradient(to top, #000c 0%, #0000 55%), url(${g.image})`,
-                }}
+                style={
+                  {
+                    '--tile-image': `linear-gradient(to top, #000c 0%, #0000 55%), url(${g.image})`,
+                  } as CSSProperties
+                }
                 onClick={() => g.available && navigate({ name: 'hub', game: g.id })}
               >
                 {!g.available && <span className="soon">Coming soon</span>}
