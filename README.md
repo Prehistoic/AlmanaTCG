@@ -67,7 +67,7 @@ npm run tauri build    # production bundle
 ```
 
 Linux needs the Tauri system dependencies (webkit2gtk-4.1, gtk3, ...).
-The card database (~20 MB) is downloaded on first use and cached locally; use "Update cards" to refresh.
+The card database is downloaded on first use and cached locally; use "Update cards" to refresh.
 
 ## CI and releases
 
