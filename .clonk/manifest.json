@@ -144,19 +144,19 @@
       "templateVersion": "1.2.0",
       "mode": 493
     },
-    ".claude/rules/basic-gitflow.md": {
-      "hash": "d17e2f14f3a530787699b7f65032b6a9cdf646b98feed7625656d19dbd6fbce5",
-      "strategy": "file",
-      "components": [
-        "rule/basic-gitflow"
-      ],
-      "templateVersion": "1.2.0"
-    },
     ".claude/rules/commit-messages.md": {
       "hash": "122450cb21d2e4c471a6c275474829d708c102315c7ee6a58346b11d458fa88b",
       "strategy": "file",
       "components": [
         "rule/conventional-commits"
+      ],
+      "templateVersion": "1.2.0"
+    },
+    ".claude/rules/gitflow.md": {
+      "hash": "a306fa3cac6ec4ac65b4d8016111c78e6d506a50fd14be520935f3c99d53e2bc",
+      "strategy": "file",
+      "components": [
+        "rule/gitflow"
       ],
       "templateVersion": "1.2.0"
     },

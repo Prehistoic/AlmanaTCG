@@ -34,7 +34,7 @@ export function MenuBar() {
   };
 
   return (
-    <div className="menubar">
+    <>
       <Dropdown label="Backup ▾">
         {(close) => (
           <>
@@ -102,6 +102,6 @@ export function MenuBar() {
           </div>
         </Modal>
       )}
-    </div>
+    </>
   );
 }

@@ -7,7 +7,6 @@ import { DeckBuilder } from './ui/DeckBuilder';
 import { Collection } from './ui/Collection';
 import { BuyList } from './ui/BuyList';
 import { TitleBar, useMaximized } from './ui/TitleBar';
-import { MenuBar } from './ui/MenuBar';
 import { DialogHost } from './ui/dialog';
 
 export default function App() {
@@ -45,7 +44,6 @@ function Shell({
   return (
     <div className={`shell ${desktop ? 'desktop' : ''} ${maximized ? 'maximized' : ''}`}>
       {desktop && <TitleBar maximized={maximized} />}
-      {route.name === 'home' && <MenuBar />}
       <div className="shell-body">
         {loaded ? screen(route) : <div className="center">Loading…</div>}
       </div>

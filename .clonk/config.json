@@ -3,5 +3,5 @@
   "preset": "default",
   "scm": "github",
   "stack": "typescript",
-  "gitFlow": "main"
+  "gitFlow": "release"
 }
