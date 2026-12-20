@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasActiveFilters, searchCards } from './search';
+import { filterOptions, hasActiveFilters, searchCards } from './search';
 import type { Card } from './types';
 
 const mk = (name: string, text: string, category = 'Monster'): Card => ({
@@ -31,9 +31,125 @@ describe('searchCards', () => {
   });
 });
 
+describe('searchCards with variants', () => {
+  const printings = [
+    { ...mk('Pikachu', ''), id: 'a-2', variant: 'ABC 2' },
+    { ...mk('Pikachu', ''), id: 'a-10', variant: 'ABC 10' },
+    { ...mk('Pikachu', ''), id: 'b-1', variant: 'XYZ 1' },
+  ];
+  it('finds a printing by its code and orders printings of a name by it', () => {
+    expect(searchCards(printings, 'pikachu abc', false, {}).map((c) => c.id)).toEqual([
+      'a-2',
+      'a-10',
+    ]);
+    expect(searchCards(printings, 'xyz 1', false, {}).map((c) => c.id)).toEqual(['b-1']);
+  });
+});
+
 describe('hasActiveFilters', () => {
   it('ignores blank values', () => {
     expect(hasActiveFilters({ category: ' ', level: '' })).toBe(false);
     expect(hasActiveFilters({ category: 'Spell' })).toBe(true);
+  });
+});
+
+describe('filter matching', () => {
+  const card = (name: string, color: string, category = 'Instant'): Card => ({
+    ...mk(name, ''),
+    category,
+    attrs: { category, color },
+    subtypes: ['Elf', 'Warrior'],
+  });
+  const colored = [
+    card('Bolt', 'Red'),
+    card('Fire // Ice', 'Blue / Red'),
+    card('Counterspell', 'Blue'),
+    card('lower', 'Red', 'instant'),
+  ];
+  const names = (filters: Record<string, string>) =>
+    searchCards(colored, '', false, filters).map((c) => c.name);
+
+  it('ignores case', () => {
+    expect(names({ category: 'INSTANT' })).toEqual([
+      'Bolt',
+      'Counterspell',
+      'Fire // Ice',
+      'lower',
+    ]);
+  });
+  it('needs every picked colour on the card', () => {
+    expect(names({ color: 'Red' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
+    expect(names({ color: 'Red / Blue' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'Green' })).toEqual([]);
+  });
+  it('with the only flag, excludes combinations with other colours', () => {
+    expect(names({ color: 'Red', 'color:only': '1' })).toEqual(['Bolt', 'lower']);
+    expect(names({ color: 'Blue / Red', 'color:only': '1' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'red', 'color:only': '' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
+  });
+  it('does not count the only flag alone as a filter', () => {
+    expect(hasActiveFilters({ 'color:only': '1' })).toBe(false);
+    expect(names({ 'color:only': '1' })).toHaveLength(4);
+  });
+  it('matches a subtype exactly or by part of its name', () => {
+    expect(names({ subtype: 'elf' })).toHaveLength(4);
+    expect(names({ subtype: 'Wa' })).toEqual([]);
+    expect(names({ subtypeText: 'warr' })).toHaveLength(4);
+  });
+  it('lists one spelling of values that differ only by case', () => {
+    expect(filterOptions(colored, ['category']).category).toEqual(['Instant']);
+  });
+});
+
+describe('filter matching', () => {
+  const card = (name: string, color: string, category = 'Instant'): Card => ({
+    ...mk(name, ''),
+    category,
+    attrs: { category, color },
+    subtypes: ['Elf', 'Warrior'],
+  });
+  const colored = [
+    card('Bolt', 'Red'),
+    card('Fire // Ice', 'Blue / Red'),
+    card('Counterspell', 'Blue'),
+    card('lower', 'Red', 'instant'),
+  ];
+  const names = (filters: Record<string, string>) =>
+    searchCards(colored, '', false, filters).map((c) => c.name);
+
+  it('ignores case', () => {
+    expect(names({ category: 'INSTANT' })).toEqual([
+      'Bolt',
+      'Counterspell',
+      'Fire // Ice',
+      'lower',
+    ]);
+  });
+  it('needs every picked colour on the card', () => {
+    expect(names({ color: 'Red' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
+    expect(names({ color: 'Red / Blue' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'Green' })).toEqual([]);
+  });
+  it('matches a subtype exactly or by part of its name', () => {
+    expect(names({ subtype: 'elf' })).toHaveLength(4);
+    expect(names({ subtype: 'Wa' })).toEqual([]);
+    expect(names({ subtypeText: 'warr' })).toHaveLength(4);
+  });
+  it('lists one spelling of values that differ only by case', () => {
+    expect(filterOptions(colored, ['category']).category).toEqual(['Instant']);
+  });
+});
+
+describe('result order', () => {
+  it('lists results by rank, then by name, whatever the order of the card list', () => {
+    const list = [mk('Zed Ash', 'x'), mk('Ash B', 'x'), mk('Ash A', 'x'), mk('Maxx', 'ash')];
+    expect(searchCards(list, 'ash', true, {}).map((c) => c.name)).toEqual([
+      'Ash A',
+      'Ash B',
+      'Zed Ash',
+      'Maxx',
+    ]);
+    // The card list itself is not reordered.
+    expect(list.map((c) => c.name)).toEqual(['Zed Ash', 'Ash B', 'Ash A', 'Maxx']);
   });
 });

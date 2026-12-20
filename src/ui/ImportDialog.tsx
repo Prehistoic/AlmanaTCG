@@ -1,14 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
 import { parseImport } from '../games/import';
-import type { CardIndex, GameModule, ImportResult } from '../games/types';
+import { rulesFor, type CardIndex, type GameModule, type ImportResult } from '../games/types';
 import { forGame } from '../store/model';
 import { useStore } from '../store/store';
 import { Modal } from './dialog';
 import { GroupSelect } from './GroupSelect';
+import { Select } from './Select';
 
 export interface ImportChoice {
   name: string;
   groupId: string | null;
+  /** Id of the ruleset the deck is built under. */
+  ruleset: string;
 }
 
 /** Compact import dialog: paste a deck list or load a file (also accepts a dropped file). */
@@ -17,6 +20,7 @@ export function ImportDialog({
   index,
   defaultName = '',
   defaultGroupId = null,
+  defaultRuleset,
   onClose,
   onImport,
 }: {
@@ -24,6 +28,7 @@ export function ImportDialog({
   index: CardIndex;
   defaultName?: string;
   defaultGroupId?: string | null;
+  defaultRuleset?: string;
   onClose(): void;
   onImport(result: ImportResult, choice: ImportChoice): void;
 }) {
@@ -32,6 +37,8 @@ export function ImportDialog({
   const [name, setName] = useState(defaultName);
   const [nameEdited, setNameEdited] = useState(false);
   const [groupId, setGroupId] = useState<string | null>(defaultGroupId);
+  const [rulesetId, setRulesetId] = useState(() => rulesFor(game, defaultRuleset).id);
+  const [rulesetEdited, setRulesetEdited] = useState(false);
   const [text, setText] = useState('');
   const [filename, setFilename] = useState<string | undefined>();
   const [error, setError] = useState('');
@@ -39,8 +46,17 @@ export function ImportDialog({
   const fileRef = useRef<HTMLInputElement>(null);
   const formatNames = game.formats.map((f) => f.label.replace(' (copy)', '')).join(', ');
 
+  // A list written for one ruleset (a Commander header) selects it, until the user picks one.
+  const detectRuleset = (value: string) => {
+    if (rulesetEdited) return;
+    const found = game.rulesets?.find((r) => r.detect?.(value));
+    if (found) setRulesetId(found.id);
+  };
+
   const loadFile = async (file: File) => {
-    setText(await file.text());
+    const content = await file.text();
+    detectRuleset(content);
+    setText(content);
     setFilename(file.name);
     if (!nameEdited) setName(file.name.replace(/\.[^.]+$/, ''));
     setError('');
@@ -52,7 +68,7 @@ export function ImportDialog({
       setError(`No cards could be recognised. Check the format (${formatNames}).`);
       return;
     }
-    onImport(result, { name: name.trim(), groupId });
+    onImport(result, { name: name.trim(), groupId, ruleset: rulesetId });
   };
 
   return (
@@ -72,11 +88,12 @@ export function ImportDialog({
         }}
       >
         <textarea
-          rows={4}
-          placeholder="Paste a deck list, or drop a file"
+          rows={6}
+          placeholder={`Paste a deck list, or drop a file.${game.importExample ? `\n\nExample:\n${game.importExample}` : ''}`}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
+            detectRuleset(e.target.value);
             setFilename(undefined);
             setError('');
           }}
@@ -99,6 +116,20 @@ export function ImportDialog({
         <span>Group</span>
         <GroupSelect groups={groups} value={groupId} onChange={setGroupId} />
       </div>
+      {game.rulesets && (
+        <div className="field">
+          <span>Format</span>
+          <Select
+            ariaLabel="Format"
+            value={rulesetId}
+            onChange={(id) => {
+              setRulesetId(id);
+              setRulesetEdited(true);
+            }}
+            options={game.rulesets.map((r) => ({ value: r.id, label: r.label }))}
+          />
+        </div>
+      )}
       <div className="modal-actions">
         <button onClick={() => fileRef.current?.click()}>Open file…</button>
         <input

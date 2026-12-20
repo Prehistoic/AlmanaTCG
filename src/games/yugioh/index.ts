@@ -61,6 +61,8 @@ export const yugioh: GameModule = {
     { key: 'level', label: 'Level / Rank', kind: 'text' },
   ],
   formats: [ydkFormat, ydkeFormat, createTextListFormat(sections)],
+  importExample:
+    'Main:\n3x Ash Blossom & Joyous Spring\n2x Called by the Grave\nExtra:\n1x Accesscode Talker',
   syncCards: syncYugioh,
   checkVersion: checkYugiohVersion,
 };

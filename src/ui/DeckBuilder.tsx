@@ -2,28 +2,51 @@ import {
   memo,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { cardTotals, deckCoverId, sectionCount, sumQty, validateDeck } from '../core/deck';
+import {
+  cardLimit,
+  cardTotals,
+  limitGroup,
+  limitTotals,
+  coverAfterAdd,
+  deckCoverId,
+  sectionCount,
+  sumQty,
+  validateDeck,
+} from '../core/deck';
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
-import type { Card, DeckSections, ImportResult } from '../games/types';
+import {
+  cardLabel,
+  fitToRuleset,
+  hasRarities,
+  rulesFor,
+  type Card,
+  type DeckSections,
+  type ImportResult,
+} from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
+import { thumbnailUrl } from './cardImage';
+import { CardImage } from './CardImage';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
 import { confirmDanger, confirmDelete, dialogs } from './dialog';
 import { GroupSelect } from './GroupSelect';
+import { Select } from './Select';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
+import { Pager } from './Pager';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { hasActiveFilters, searchCards } from '../games/search';
 import { forGame } from '../store/model';
 import { promptNewGroup } from './groups';
 
-const PAGE = 120;
+const PAGE = 28;
 
 const CARD_GAP = 8;
 const CARD_RATIO = 86 / 59;
@@ -80,6 +103,8 @@ interface TileActions {
 const CardTile = memo(function CardTile(props: {
   card: Card;
   qty: number;
+  /** Copies counted against the limit when several cards share it (default: `qty`). */
+  used?: number;
   limit: number;
   actions: TileActions;
   section?: string;
@@ -91,16 +116,20 @@ const CardTile = memo(function CardTile(props: {
   draggable?: boolean;
 }) {
   const { card, qty, selected, section, actions } = props;
+  const [tipAt, setTipAt] = useState<DOMRect | null>(null);
   return (
     <div
       className={`ct ${selected ? 'sel' : ''} ${props.pickCover ? 'pick' : ''}`}
       data-card={card.id}
-      title={card.name}
       draggable={props.draggable}
       onDragStart={
         props.draggable ? (e) => e.dataTransfer.setData('text/card', card.id) : undefined
       }
-      onMouseEnter={() => actions.hover(card)}
+      onMouseEnter={(e) => {
+        actions.hover(card);
+        setTipAt(e.currentTarget.getBoundingClientRect());
+      }}
+      onMouseLeave={() => setTipAt(null)}
       onClick={(e) =>
         props.pickCover
           ? actions.cover(card)
@@ -112,16 +141,47 @@ const CardTile = memo(function CardTile(props: {
         else actions.add(card);
       }}
     >
-      <img src={card.imageUrl} alt={card.name} loading="lazy" />
+      <CardImage card={card} />
       {props.cover && (
         <span className="cover-badge" title="Deck image">
           ★
         </span>
       )}
-      {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
+      {qty > 0 && (
+        <span className={`qty ${(props.used ?? qty) >= props.limit ? 'full' : ''}`}>{qty}</span>
+      )}
+      {tipAt && <NameTip name={cardLabel(card)} anchor={tipAt} />}
     </div>
   );
 });
+
+/** The card name under a tile, kept inside the window however long it is or near which edge. */
+function NameTip({ name, anchor }: { name: string; anchor: DOMRect }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.min(
+      Math.max(margin, anchor.left + anchor.width / 2 - width / 2),
+      window.innerWidth - width - margin,
+    );
+    const below = anchor.bottom + 6;
+    const top = below + height > window.innerHeight - margin ? anchor.top - height - 6 : below;
+    setPos({ left, top });
+  }, [anchor, name]);
+  return (
+    <span
+      ref={ref}
+      className="name-tip"
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+    >
+      {name}
+    </span>
+  );
+}
 
 export function DeckBuilder({ gameId, deckId }: { gameId: string; deckId: string | null }) {
   return (
@@ -156,12 +216,21 @@ function Builder({
   const [sections, setSections] = useState<DeckSections>(() =>
     structuredClone(stored?.sections ?? {}),
   );
-  const [coverId, setCoverId] = useState<string | undefined>(stored?.coverId);
+  const [rulesetId, setRulesetId] = useState<string>(() => rulesFor(game, stored?.ruleset).id);
+  const rules = useMemo(() => rulesFor(game, rulesetId), [game, rulesetId]);
+  // The deck image is the first card put in the deck until another one is chosen.
+  const [coverId, setCoverId] = useState<string | undefined>(
+    () =>
+      stored?.coverId ??
+      (stored
+        ? deckCoverId(stored.sections, undefined, game, index, rulesFor(game, stored.ruleset))
+        : undefined),
+  );
   const [pickingCover, setPickingCover] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [msg, setMsg] = useState('');
@@ -176,11 +245,41 @@ function Builder({
     [cards, deferredQ, filters, searching],
   );
   const report = useMemo(
-    () => validateDeck(sections, game.sections, game.copyLimit),
-    [sections, game],
+    () =>
+      validateDeck(
+        sections,
+        rules.sections,
+        rules.copyLimit,
+        rules.validate?.(sections, index),
+        index,
+      ),
+    [sections, rules, index],
   );
   const totals = useMemo(() => cardTotals(sections), [sections]);
-  const visible = useMemo(() => results.slice(0, shown), [results, shown]);
+  const limitUsed = useMemo(() => limitTotals(sections, index), [sections, index]);
+  const usedOf = (card: Card): number => limitUsed.get(limitGroup(card, card.id)) ?? 0;
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
+  const currentPage = Math.min(page, pageCount - 1);
+  // Load the pictures of the next page while this one is read, so turning the page is instant.
+  useEffect(() => {
+    const next = results.slice((currentPage + 1) * PAGE, (currentPage + 2) * PAGE);
+    const loading = next.flatMap((c) => {
+      if (!c.imageUrl) return [];
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = thumbnailUrl(c.imageUrl);
+      return [img];
+    });
+    return () => loading.forEach((img) => (img.src = ''));
+  }, [results, currentPage]);
+  // Keep the stored page valid when the results shrink, so they do not jump back later.
+  useEffect(() => {
+    if (page > pageCount - 1) setPage(pageCount - 1);
+  }, [page, pageCount]);
+  const visible = useMemo(
+    () => results.slice(currentPage * PAGE, (currentPage + 1) * PAGE),
+    [results, currentPage],
+  );
 
   const edit = (next: DeckSections) => {
     setSections(next);
@@ -188,23 +287,27 @@ function Builder({
   };
 
   const add = (card: Card, section = card.section) => {
-    const def = game.sections.find((s) => s.id === section);
+    const def =
+      rules.sections.find((s) => s.id === section) ??
+      rules.sections.find((s) => s.id === card.section);
     if (!def) return;
-    if ((totals.get(card.id) ?? 0) >= game.copyLimit)
-      return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
-    if (sectionCount(sections, section) >= def.max)
+    const limit = cardLimit(card, rules.copyLimit);
+    if (usedOf(card) >= limit) return setMsg(`${card.name}: limit is ${limit} copies`);
+    if (sectionCount(sections, def.id) >= def.max)
       return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
+    // The first card of a deck becomes its image; after that only the Deck image button changes it.
+    setCoverId(coverAfterAdd(sections, coverId, card.id));
     edit({
       ...sections,
-      [section]: { ...sections[section], [card.id]: (sections[section]?.[card.id] ?? 0) + 1 },
+      [def.id]: { ...sections[def.id], [card.id]: (sections[def.id]?.[card.id] ?? 0) + 1 },
     });
   };
 
   const remove = (card: Card, section?: string) => {
     const from =
       section ??
-      [card.section, ...game.sections.map((s) => s.id)].find(
+      [card.section, ...rules.sections.map((s) => s.id)].find(
         (s) => (sections[s]?.[card.id] ?? 0) > 0,
       );
     if (!from) return;
@@ -215,6 +318,14 @@ function Builder({
     edit({ ...sections, [from]: next });
   };
 
+  const changeRuleset = (id: string) => {
+    if (id === rules.id) return;
+    const next = rulesFor(game, id);
+    setRulesetId(next.id);
+    edit(fitToRuleset(sections, next));
+    setMsg('');
+  };
+
   const save = () => {
     saveDeck({
       id,
@@ -222,6 +333,7 @@ function Builder({
       name: name.trim() || 'New deck',
       groupId,
       coverId,
+      ruleset: rules.id,
       sections,
       updatedAt: Date.now(),
     });
@@ -325,7 +437,7 @@ function Builder({
   const ownedTotal = (c: Card) => sumQty(owned?.[c.id] ?? {});
   const sorted = useMemo(() => {
     return Object.fromEntries(
-      game.sections.map((s) => [
+      rules.sections.map((s) => [
         s.id,
         sortCards(
           Object.keys(sections[s.id] ?? {})
@@ -335,10 +447,10 @@ function Builder({
         ),
       ]),
     );
-  }, [sections, index, game]);
+  }, [sections, index, game, rules]);
   const cover = useMemo(
-    () => deckCoverId(sections, coverId, game, index),
-    [sections, coverId, game, index],
+    () => deckCoverId(sections, coverId, game, index, rules),
+    [sections, coverId, game, index, rules],
   );
   const actions = useMemo<TileActions>(
     () => ({
@@ -364,7 +476,11 @@ function Builder({
       );
       if (!ok) return;
     }
-    edit(result.sections);
+    const next = rulesFor(game, choice.ruleset);
+    const imported = fitToRuleset(result.sections, next);
+    setRulesetId(next.id);
+    edit(imported);
+    setCoverId(deckCoverId(imported, undefined, game, index, next));
     if (choice.name) setName(choice.name);
     setGroupId(choice.groupId);
     setMsg(
@@ -399,6 +515,14 @@ function Builder({
                 setDirty(true);
               }}
             />
+            {game.rulesets && (
+              <Select
+                ariaLabel="Format"
+                value={rules.id}
+                onChange={changeRuleset}
+                options={game.rulesets.map((r) => ({ value: r.id, label: r.label }))}
+              />
+            )}
             <GroupSelect
               groups={groups}
               value={groupId}
@@ -466,7 +590,7 @@ function Builder({
           </div>
         </div>
         <div className="box scroll grow deck-sections">
-          {game.sections.map((s) => {
+          {rules.sections.map((s) => {
             const issue = report.sectionIssues[s.id];
             const list = sorted[s.id];
             return (
@@ -495,7 +619,8 @@ function Builder({
                       key={c.id}
                       card={c}
                       qty={sections[s.id][c.id]}
-                      limit={game.copyLimit}
+                      used={c.limitKey ? usedOf(c) : undefined}
+                      limit={cardLimit(c, rules.copyLimit)}
                       section={s.id}
                       cover={c.id === cover}
                       pickCover={pickingCover}
@@ -521,6 +646,11 @@ function Builder({
           {report.overLimit.length > 0 && (
             <p className="error">Over the copy limit: {report.overLimit.join(', ')}</p>
           )}
+          {report.ruleIssues.map((issue) => (
+            <p key={issue} className="error">
+              {issue}
+            </p>
+          ))}
         </div>
       </div>
 
@@ -536,7 +666,7 @@ function Builder({
               onChange={(e) => {
                 setQ(e.target.value);
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             />
             <FilterFields
@@ -546,7 +676,7 @@ function Builder({
               onChange={(next) => {
                 setFilters(next);
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             />
           </div>
@@ -555,7 +685,7 @@ function Builder({
               className="primary"
               onClick={() => {
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
                 if (!q) searchRef.current?.focus();
               }}
             >
@@ -566,7 +696,7 @@ function Builder({
                 setQ('');
                 setFilters({});
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             >
               Reset
@@ -583,20 +713,25 @@ function Builder({
                 <CardTile
                   card={c}
                   qty={totals.get(c.id) ?? 0}
-                  limit={game.copyLimit}
+                  used={c.limitKey ? usedOf(c) : undefined}
+                  limit={cardLimit(c, rules.copyLimit)}
                   selected={i === cursor}
-                  shiftSection={game.sideSection}
+                  shiftSection={rules.sideSection}
                   draggable
                   actions={actions}
                 />
               </div>
             ))}
           </div>
-          {results.length > shown && (
-            <button style={{ marginTop: 10 }} onClick={() => setShown(shown + PAGE)}>
-              Show more
-            </button>
-          )}
+          <Pager
+            page={currentPage}
+            pageCount={pageCount}
+            onChange={(p) => {
+              setPage(p);
+              setCursor(null);
+              gridRef.current?.scrollIntoView({ block: 'start' });
+            }}
+          />
           {!searching && (
             <p className="muted">Type a name or card text, or pick a filter, to see cards.</p>
           )}
@@ -605,17 +740,19 @@ function Builder({
         <div className="box preview">
           {preview ? (
             <>
-              <img src={preview.imageUrl} alt="" />
+              <CardImage card={preview} alt="" full />
               <div>
-                <b>{preview.name}</b> <span className="muted">· {preview.typeLine}</span>
+                <b>{cardLabel(preview)}</b> <span className="muted">· {preview.typeLine}</span>
                 <div className="row" style={{ margin: '4px 0' }}>
                   <span>
                     Owned: <b>{ownedTotal(preview)}</b>
                   </span>
-                  <span>
-                    Target: <RarityBadge game={game} code={target} />
-                  </span>
-                  <span className="muted">Limit {game.copyLimit}</span>
+                  {hasRarities(game) && (
+                    <span>
+                      Target: <RarityBadge game={game} code={target} />
+                    </span>
+                  )}
+                  <span className="muted">Limit {cardLimit(preview, rules.copyLimit)}</span>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
                   {preview.text}
@@ -633,6 +770,7 @@ function Builder({
           index={index}
           defaultName={name}
           defaultGroupId={groupId}
+          defaultRuleset={rules.id}
           onClose={() => setImporting(false)}
           onImport={(r, c) => void onImport(r, c)}
         />

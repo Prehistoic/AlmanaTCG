@@ -1,4 +1,12 @@
 import type { ComingSoonGame, GameModule } from './types';
+import { digimon } from './digimon';
+import { fab } from './fab';
+import { lorcana } from './lorcana';
+import { marvelchampions } from './marvelchampions';
+import { mtg } from './mtg';
+import { pokemon } from './pokemon';
+import { riftbound } from './riftbound';
+import { swu } from './swu';
 import { yugioh } from './yugioh';
 
 const comingSoon = (id: string, name: string, image: string): ComingSoonGame => ({
@@ -8,15 +16,24 @@ const comingSoon = (id: string, name: string, image: string): ComingSoonGame => 
   available: false,
 });
 
-export const games: (GameModule | ComingSoonGame)[] = [
+const all: (GameModule | ComingSoonGame)[] = [
   yugioh,
-  comingSoon('mtg', 'Magic: The Gathering', '/games/mtg.svg'),
-  comingSoon('digimon', 'Digimon Card Game', '/games/digimon.svg'),
-  comingSoon('swu', 'Star Wars: Unlimited', '/games/swu.svg'),
-  comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard.svg'),
-  comingSoon('fab', 'Flesh and Blood', '/games/fab.svg'),
-  comingSoon('riftbound', 'Riftbound', '/games/riftbound.svg'),
-  comingSoon('pokemon', 'Pokémon TCG', '/games/pokemon.svg'),
+  lorcana,
+  marvelchampions,
+  mtg,
+  digimon,
+  swu,
+  // The picture is pre-blurred (an SVG filter, drawn once) instead of blurred live by the browser.
+  comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard-soon.svg'),
+  fab,
+  riftbound,
+  pokemon,
+];
+
+/** The games shown on the home screen: the ones that are implemented first, coming soon ones last. */
+export const games: (GameModule | ComingSoonGame)[] = [
+  ...all.filter((g) => g.available),
+  ...all.filter((g) => !g.available),
 ];
 
 /** The implemented game with this id, if any. */

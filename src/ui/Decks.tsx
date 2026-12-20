@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import { deckCoverId, validateDeck, sectionCount } from '../core/deck';
 import { getGame } from '../games/registry';
-import { type CardIndex, type ImportResult } from '../games/types';
+import { fitToRuleset, rulesFor, type CardIndex, type ImportResult } from '../games/types';
 import { forGame, groupDecks, type Deck, type Group } from '../store/model';
 import { newId, useStore } from '../store/store';
 import { GameShell } from './common';
@@ -24,13 +24,21 @@ const DeckTile = memo(function DeckTile({
 }) {
   const game = getGame(gameId);
   const { navigate, deleteDeck, saveDeck } = useStore.getState();
+  const rules = useMemo(() => rulesFor(game, deck.ruleset), [game, deck.ruleset]);
   const report = useMemo(
-    () => validateDeck(deck.sections, game.sections, game.copyLimit),
-    [deck.sections, game],
+    () =>
+      validateDeck(
+        deck.sections,
+        rules.sections,
+        rules.copyLimit,
+        rules.validate?.(deck.sections, index),
+        index,
+      ),
+    [deck.sections, rules, index],
   );
   const first = useMemo(
-    () => deckCoverId(deck.sections, deck.coverId, game, index),
-    [deck.sections, deck.coverId, game, index],
+    () => deckCoverId(deck.sections, deck.coverId, game, index, rules),
+    [deck.sections, deck.coverId, game, index, rules],
   );
   const cover = first ? index.byId.get(first)?.imageUrl : undefined;
   const fmt = game.formats[0];
@@ -46,11 +54,11 @@ const DeckTile = memo(function DeckTile({
         <b>{deck.name}</b>
         <div className="row">
           <span className="muted">
-            {game.sections.map((s) => sectionCount(deck.sections, s.id)).join(' / ')}
+            {rules.sections.map((s) => sectionCount(deck.sections, s.id)).join(' / ')}
           </span>
           <span
             className={report.valid ? 'badge-ok' : 'badge-bad'}
-            title={Object.values(report.sectionIssues).join('\n')}
+            title={[...Object.values(report.sectionIssues), ...report.ruleIssues].join('\n')}
           >
             {report.valid ? 'valid' : 'invalid'}
           </span>
@@ -185,12 +193,17 @@ export function Decks({ gameId }: { gameId: string }) {
         const index = cards.index;
         const onImport = async (result: ImportResult, choice: ImportChoice) => {
           setImporting(false);
+          const game = getGame(gameId);
+          const rules = rulesFor(game, choice.ruleset);
+          const sections = fitToRuleset(result.sections, rules);
           saveDeck({
             id: newId(),
             game: gameId,
             name: choice.name || 'Imported deck',
             groupId: choice.groupId,
-            sections: result.sections,
+            ruleset: rules.id,
+            coverId: deckCoverId(sections, undefined, game, index, rules),
+            sections,
             updatedAt: Date.now(),
           });
           if (result.unknown.length) {

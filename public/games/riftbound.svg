@@ -1,16 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><radialGradient id="g" cx="50%" cy="45%" r="80%"><stop offset="0" stop-color="#2a2160"/><stop offset=".6" stop-color="#120f33"/><stop offset="1" stop-color="#07061a"/></radialGradient>
-<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#9fe9ff" stop-opacity=".7"/><stop offset="1" stop-color="#6a3cff" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2f8fe0"/><stop offset=".55" stop-color="#12417a"/><stop offset="1" stop-color="#040d1f"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g transform="translate(400 265)">
-<circle r="215" fill="url(#glow)" opacity=".35"/>
-<circle r="190" fill="none" stroke="#d9d2ff" stroke-opacity=".5" stroke-width="2"/>
-<circle r="150" fill="none" stroke="#d9d2ff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 10"/>
-<path d="M-6 -150L24 -60L-18 -10L30 55L-4 150L-26 60L12 -5L-32 -62Z" fill="#fff" stroke="#9fe9ff" stroke-width="3" stroke-linejoin="round"/>
-<path d="M-6 -150L24 -60L-18 -10L30 55L-4 150L-26 60L12 -5L-32 -62Z" fill="url(#glow)" opacity=".8"/>
-<g stroke="#0a0820" stroke-width="3">
-<circle cx="0" cy="-190" r="17" fill="#e5484d"/><circle cx="165" cy="-95" r="17" fill="#3fb67a"/><circle cx="165" cy="95" r="17" fill="#3b82f6"/>
-<circle cx="0" cy="190" r="17" fill="#f08a24"/><circle cx="-165" cy="95" r="17" fill="#9b5de5"/><circle cx="-165" cy="-95" r="17" fill="#f2c94c"/>
-</g>
-</g>
+<g opacity=".25" fill="none" stroke="#9ccbff" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250)"><polygon points="0,-160 139,-80 139,80 0,160 -139,80 -139,-80" fill="#0c0f1c" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/><polygon points="0,-105 62,0 0,105 -62,0" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/><polygon points="0,-60 30,0 0,60 -30,0" fill="url(#gold)"/><path d="M-139 -80 L-62 0 L-139 80 M139 -80 L62 0 L139 80" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".7"/></g>
 </svg>

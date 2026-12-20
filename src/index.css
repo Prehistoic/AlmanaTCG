@@ -126,6 +126,16 @@ html.desktop #root {
 .shell.desktop {
   color-scheme: dark;
 }
+/* An opaque window (Linux, see tauri.linux.conf.json) has no rounded corners to show. */
+html.linux,
+html.linux body,
+html.linux #root {
+  background: var(--bg);
+}
+html.linux .shell.desktop,
+html.linux .shell.desktop .titlebar {
+  border-radius: 0;
+}
 .shell-body {
   flex: 1;
   min-height: 0;
@@ -234,8 +244,6 @@ html.desktop #root {
 .game-tile {
   position: relative;
   height: 300px;
-  background-size: cover;
-  background-position: center;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -244,17 +252,28 @@ html.desktop #root {
   flex-direction: column;
   justify-content: flex-end;
   padding: 22px;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
+  /* A static shadow and a promoted layer: hovering only moves the layer, nothing is repainted. */
+  box-shadow: 0 8px 20px #0006;
+  will-change: transform;
+  contain: paint;
+  transition: transform 0.15s;
+}
+.game-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tile-image);
+  background-size: cover;
+  background-position: center;
+}
+.game-tile > h2 {
+  position: relative;
 }
 .game-tile:hover:not(.disabled) {
   transform: translateY(-4px);
-  box-shadow: 0 12px 30px #0008;
   border-color: var(--accent2);
 }
 .game-tile.disabled {
-  filter: grayscale(0.5) brightness(0.75);
   cursor: default;
 }
 .game-tile h2 {
@@ -416,14 +435,8 @@ html.desktop #root {
 }
 .filters {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 8px;
-}
-.filters .span2 {
-  grid-column: span 2;
-}
-.filters .span3 {
-  grid-column: span 3;
 }
 .filters .wide {
   grid-column: 1 / -1;
@@ -442,7 +455,8 @@ html.desktop #root {
   background: var(--bg);
   aspect-ratio: 59/86;
 }
-.ct img {
+.ct img,
+.ct .no-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -500,11 +514,19 @@ html.desktop #root {
 .preview {
   display: grid;
   grid-template-columns: 90px 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
-  max-height: 190px;
+  /* A fixed size whatever the card text: the details scroll instead of stretching the box. */
+  height: 190px;
+  flex: none;
+  overflow: hidden;
+}
+.preview > div {
+  min-height: 0;
   overflow: auto;
 }
-.preview img {
+.preview img,
+.preview .no-image {
   width: 90px;
   border-radius: 6px;
 }
@@ -830,10 +852,6 @@ button.danger-fill {
   opacity: 1;
   border-color: #fff;
 }
-.filters.compact .span2,
-.filters.compact .span3 {
-  grid-column: span 3;
-}
 
 .add-search {
   margin-top: 12px;
@@ -1028,4 +1046,95 @@ th.name-col {
   padding-left: 18px;
   max-height: 140px;
   overflow-y: auto;
+}
+
+/* shown in place of a card picture that cannot be loaded */
+.no-image {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  overflow: hidden;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  aspect-ratio: 5 / 7;
+}
+
+.color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  /* A light rim keeps dark colours visible on the dark panel; the shine gives them some depth. */
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background-image: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), transparent 60%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  opacity: 0.75;
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+.swatch:hover {
+  opacity: 1;
+}
+.swatch.on {
+  opacity: 1;
+  border-color: #fff;
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 2px var(--accent2),
+    0 0 8px var(--accent2);
+}
+.only-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.only-toggle input {
+  margin: 0;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  /* Stays at the bottom of the scrolling results, so the pages are always within reach. */
+  position: sticky;
+  bottom: -12px;
+  margin: 12px -12px -12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  z-index: 5;
+}
+.pager button {
+  min-width: 34px;
+}
+.name-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #000;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
 }

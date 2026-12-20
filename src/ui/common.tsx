@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { getGame } from '../games/registry';
 import { rarityDef, type Card, type GameModule } from '../games/types';
 import { BuilderIcon, CartIcon, CollectionIcon, DecksIcon } from './icons';
+import { CardImage } from './CardImage';
 import { BackToGames, TopBar } from './TopBar';
 import { emptyCards, useStore, type CardsState, type Route } from '../store/store';
 
@@ -18,7 +19,7 @@ export function RarityBadge({ game, code }: { game: GameModule; code: string }) 
 
 export function CardThumb({ card, className = 'thumb' }: { card?: Card; className?: string }) {
   if (!card) return <div className={className} />;
-  return <img className={className} src={card.imageUrl} alt={card.name} loading="lazy" />;
+  return <CardImage card={card} className={className} />;
 }
 
 export function useGameCards(gameId: string): CardsState {
@@ -55,7 +56,7 @@ export const SCREENS: {
   {
     name: 'collection',
     label: 'Collection',
-    text: 'Cards you own, with rarities',
+    text: 'Cards you own',
     icon: <CollectionIcon />,
     route: (game) => ({ name: 'collection', game }),
   },
@@ -133,9 +134,7 @@ export function GameShell({
             {busy ? (
               <>
                 <h2>Downloading card database…</h2>
-                <p className="muted">
-                  One-time download (about 20 MB). It is cached locally afterwards.
-                </p>
+                <p className="muted">One-time download. It is cached locally afterwards.</p>
               </>
             ) : (
               <>

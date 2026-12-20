@@ -5,6 +5,16 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
+- Magic: The Gathering, Digimon Card Game, Star Wars: Unlimited, Flesh and Blood, Riftbound and Pokémon TCG support (card data, deck rules, text list import and export).
+- Card pictures that cannot be loaded fall back to the other .png/.jpg extension, then to the card name. Lorcana pictures now show on Linux (JPEG source instead of AVIF). The game tiles share one look. Lorcana: free-text cost filter, no set filter. The import box shows an example deck list for each game.
+- Marvel Champions: the MarvelCDB text export (deck name, hero, `Packs:` line, `2x Card (Pack)` lines) can be imported.
+
+## 1.0.0 - 2026-12-20
+
+- Disney Lorcana support (Lorcast card data, text-list import and export, two-ink and 60-card rules).
+- Marvel Champions: The Card Game support (MarvelCDB card data and JSON/text decklists, hero, signature card and aspect rules, per-card copy limits).
+- Rarity is optional per game: games without rarities only track quantities in the collection, deck builder and buy list.
+
 ## 0.2.0 - 2026-12-20
 
 - Saving a file (backup, deck export, buy list, CSV template) opens the system save dialog, starting in the downloads folder, instead of writing into the app's working directory.

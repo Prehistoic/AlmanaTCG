@@ -5,10 +5,14 @@
 <h1 align="center">AlmanaTCG</h1>
 
 Desktop app (Tauri + React + TypeScript) to build decks for several trading card games, track the
-cards you own with their rarity, and see what you still need to buy.
+cards you own (with their rarity where it matters), and see what you still need to buy.
 
-v1 supports **Yu-Gi-Oh!** (card data from YGOPRODeck). Magic: The Gathering, Digimon, Star Wars:
-Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG appear as "coming soon".
+Supported games: **Yu-Gi-Oh!** (YGOPRODeck), **Disney Lorcana** (Lorcast), **Marvel Champions: The
+Card Game** (MarvelCDB), **Magic: The Gathering** (Scryfall), **Digimon Card Game** (digimoncard.io),
+**Star Wars: Unlimited** (SWU-DB), **Flesh and Blood** (the-fab-cube community dataset),
+**Riftbound** (Riftcodex) and **Pokémon TCG** (pokemon-tcg-data). Rarity is only tracked for games
+that declare rarities (Yu-Gi-Oh!, Star Wars: Unlimited); the others count quantities.
+Cardfight!! Vanguard appears as "coming soon" (no stable free card data source yet).
 
 ## Features
 
@@ -21,7 +25,8 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
 - **Import and export**: YDK files, YDKE links (paste into the import dialog, or copy one from
   Export) and plain "3x Card Name" lists. When importing you choose the deck name and its group.
 - **Collection**: three columns — filters, owned cards, add cards. Owned copies are tracked per
-  rarity, with a target rarity per card (a higher owned rarity satisfies it). Click a card name to
+  rarity, with a target rarity per card (a higher owned rarity satisfies it); games where rarity
+  does not matter (`rarities: []` in the game module) only track quantities. Click a card name to
   add another rarity of it. Filters match the deck builder's, plus name and rarity. **Import CSV**
   (columns `Card`, `Rarity`, `Quantity`; a template can be downloaded in the dialog) adds to the
   quantities you already own; rows that fail, such as unknown card names, are listed in the dialog.
@@ -35,8 +40,8 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
 
 - `src/core/` — pure logic with unit tests: need calculators (all / any N / N per group), rarity
   status, deck validation, quantity helpers and shared sorting.
-- `src/games/` — one `GameModule` per game (`types.ts`, `registry.ts`, `yugioh/`). A module declares
-  its deck sections, rarities (and how pickers lay them out), filters, import/export formats, card
+- `src/games/` — one `GameModule` per game (`types.ts`, `registry.ts`, `yugioh/` and one folder per other game). A module declares its deck sections, rarities (none when rarity does not
+  matter, and how pickers lay them out), an optional `validate` for game rules and per-card `copyLimit`, filters, import/export formats, card
   sync and the per-game rules the generic code relies on (`categoryOrder`, `sideSection`,
   `cardSchemaVersion`, a `primary` filter, format `detect`). Adding a game means writing a module and
   registering it; the UI and calculators do not change.
@@ -62,7 +67,7 @@ npm run tauri build    # production bundle
 ```
 
 Linux needs the Tauri system dependencies (webkit2gtk-4.1, gtk3, ...).
-The card database (~20 MB) is downloaded on first use and cached locally; use "Update cards" to refresh.
+The card database is downloaded on first use and cached locally; use "Update cards" to refresh.
 
 ## CI and releases
 

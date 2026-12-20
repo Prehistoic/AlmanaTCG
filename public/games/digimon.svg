@@ -1,15 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b7be0"/><stop offset="1" stop-color="#071433"/></linearGradient>
-<radialGradient id="egg" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe6ff"/></radialGradient>
-<clipPath id="clip"><path id="shape" d="M0 -140C75 -140 112 -50 112 20C112 90 62 135 0 135C-62 135 -112 90 -112 20C-112 -50 -75 -140 0 -140Z"/></clipPath></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#25c2e6"/><stop offset=".55" stop-color="#0d4a63"/><stop offset="1" stop-color="#031620"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g stroke="#7fd0ff" stroke-opacity=".35" stroke-width="2" fill="none"><path d="M0 120H220L260 160H520M0 300H140L190 350H330M800 200H600L560 240H480M800 430H650L600 380H540M200 600V470L250 420"/></g>
-<g fill="#7fd0ff"><circle cx="220" cy="120" r="6"/><circle cx="520" cy="160" r="6"/><circle cx="330" cy="350" r="6"/><circle cx="480" cy="240" r="6"/><circle cx="540" cy="380" r="6"/></g>
-<g transform="translate(400 265)">
-<ellipse cx="0" cy="150" rx="110" ry="16" fill="#000" opacity=".25"/>
-<use href="#shape" fill="url(#egg)"/>
-<g clip-path="url(#clip)" fill="#2d8cf0" opacity=".9"><path d="M-120 -20L-60 -60L0 -20L60 -60L120 -20V10L60 -30L0 10L-60 -30L-120 10Z"/><path d="M-120 60L-60 20L0 60L60 20L120 60V90L60 50L0 90L-60 50L-120 90Z"/><circle cx="-50" cy="-95" r="14"/><circle cx="35" cy="-105" r="10"/><circle cx="62" cy="-78" r="8"/><circle cx="-20" cy="118" r="12"/><circle cx="50" cy="112" r="9"/></g>
-<use href="#shape" fill="none" stroke="#9fe0ff" stroke-width="6"/>
-<ellipse cx="-38" cy="-80" rx="16" ry="30" fill="#fff" opacity=".55" transform="rotate(25 -38 -80)"/>
-</g>
+<g opacity=".25" fill="none" stroke="#9be8ff" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250)"><path d="M0 -160 C95 -160 130 -20 130 40 C130 115 75 150 0 150 C-75 150 -130 115 -130 40 C-130 -20 -95 -160 0 -160Z" fill="#0c0f1c" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/><path d="M-126 20 L-84 -10 L-42 20 L0 -10 L42 20 L84 -10 L126 20" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/><circle cx="-50" cy="85" r="14" fill="url(#gold)"/><circle cx="35" cy="100" r="9" fill="url(#gold)"/><circle cx="55" cy="60" r="11" fill="url(#gold)"/><circle cx="-30" cy="-80" r="10" fill="url(#gold)"/><circle cx="30" cy="-95" r="7" fill="url(#gold)"/></g>
 </svg>

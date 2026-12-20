@@ -1,4 +1,10 @@
-import { rarityOrder, type Card, type CardIndex, type GameModule } from '../games/types';
+import {
+  hasRarities,
+  rarityOrder,
+  type Card,
+  type CardIndex,
+  type GameModule,
+} from '../games/types';
 
 export const MAX_CSV_BYTES = 2_000_000;
 const MAX_QTY = 9999;
@@ -74,7 +80,8 @@ export function parseCollectionCsv(
   const col = (name: string) => header.findIndex((h) => norm(h) === name);
   const cardCol = col('card');
   if (cardCol < 0) throw new Error('The header must contain a "Card" column.');
-  const rarityCol = col('rarity');
+  // Rarity only matters to some games: elsewhere the column is ignored.
+  const rarityCol = hasRarities(game) ? col('rarity') : -1;
   const qtyCol = col('quantity');
 
   const defaultRarity = rarityOrder(game)[0] ?? '';
@@ -98,7 +105,7 @@ export function parseCollectionCsv(
 
     const rarityText = rarityCol < 0 ? '' : (cells[rarityCol] ?? '').trim();
     const rarity = rarityText ? rarityByKey.get(norm(rarityText)) : defaultRarity;
-    if (!rarity) return fail(`Rarity "${rarityText}" not recognised`);
+    if (rarity === undefined) return fail(`Rarity "${rarityText}" not recognised`);
 
     const qtyText = qtyCol < 0 ? '' : (cells[qtyCol] ?? '').trim();
     const qty = qtyText ? Number(qtyText) : 1;
@@ -114,9 +121,13 @@ const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : 
 
 /** A correctly formatted CSV: the header and one example row. */
 export function collectionTemplateCsv(game: GameModule, cards: readonly Card[]): string {
-  const lines = ['Card,Rarity,Quantity'];
+  const withRarity = hasRarities(game);
+  const lines = [withRarity ? 'Card,Rarity,Quantity' : 'Card,Quantity'];
   const example = cards.find((c) => /^[\p{L}\p{N}]/u.test(c.name)) ?? cards[0];
-  if (example) lines.push([esc(example.name), esc(rarityOrder(game)[0] ?? ''), '1'].join(','));
+  if (example)
+    lines.push(
+      [esc(example.name), ...(withRarity ? [esc(rarityOrder(game)[0] ?? '')] : []), '1'].join(','),
+    );
   return lines.join('\n') + '\n';
 }
 

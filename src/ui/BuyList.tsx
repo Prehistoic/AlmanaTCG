@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
 import { getGame } from '../games/registry';
-import { rarityOrder } from '../games/types';
+import { compareText } from '../core/sort';
+import { hasRarities, labelOf, rarityOrder } from '../games/types';
 import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
@@ -43,6 +44,7 @@ type Tab = 'missing' | 'upgrade' | 'complete';
 
 function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
+  const rarities = hasRarities(game);
   const { index } = cardsState;
   const allDecks = useStore((s) => s.data.decks);
   const allGroups = useStore((s) => s.data.groups);
@@ -67,7 +69,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
 
   const rows = useMemo(() => {
     const enabled = decks.filter((d) => !disabled.has(d.id));
-    return computeBuyList({
+    const list = computeBuyList({
       decks: enabled.map((d) => ({
         id: d.id,
         name: d.name,
@@ -80,7 +82,9 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       rarityOrder: rarityOrder(game),
       defaultTarget: game.defaultTarget,
     });
-  }, [decks, scenario, disabled, owned, targets, game]);
+    // Sorted by what the screen shows: the name and variant, not the card id.
+    return list.sort((a, b) => compareText(labelOf(index, a.cardId), labelOf(index, b.cardId)));
+  }, [decks, scenario, disabled, owned, targets, game, index]);
 
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
@@ -229,15 +233,17 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
             <span className="stat">
               <b>{summary.missingCopies}</b>copies to buy ({summary.missingCards} cards)
             </span>
-            <span className="stat">
-              <b>{summary.upgradeCopies}</b>copies to upgrade ({summary.upgradeCards} cards)
-            </span>
+            {rarities && (
+              <span className="stat">
+                <b>{summary.upgradeCopies}</b>copies to upgrade ({summary.upgradeCards} cards)
+              </span>
+            )}
           </div>
           <div className="row" style={{ marginBottom: 8 }}>
             {(
               [
                 ['missing', 'Missing'],
-                ['upgrade', 'Upgrade'],
+                ...(rarities ? [['upgrade', 'Upgrade'] as const] : []),
                 ['complete', 'Complete'],
               ] as const
             ).map(([t, label]) => (
@@ -254,7 +260,12 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
               onClick={() =>
                 void download(
                   'buy-list.csv',
-                  toCsv(rows.filter((r) => r.missing > 0 || r.belowTarget > 0)),
+                  toCsv(
+                    rows
+                      .filter((r) => r.missing > 0 || r.belowTarget > 0)
+                      .map((r) => ({ ...r, cardId: index.byId.get(r.cardId)?.name ?? r.cardId })),
+                    rarities,
+                  ),
                   'text/csv',
                 )
               }
@@ -273,8 +284,12 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                   <th>Need</th>
                   <th>Own</th>
                   <th>Missing</th>
-                  <th>Target</th>
-                  <th>Below target</th>
+                  {rarities && (
+                    <>
+                      <th>Target</th>
+                      <th>Below target</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -285,26 +300,30 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                     </td>
                     <td>
                       <span className="tip">
-                        {r.cardId}
+                        {labelOf(index, r.cardId)}
                         <span className="tt">Used in: {r.usedIn.join(', ')}</span>
                       </span>
                     </td>
                     <td>{r.need}</td>
                     <td>{r.owned}</td>
                     <td>{r.missing > 0 ? <b className="error">{r.missing}</b> : '–'}</td>
-                    <td>
-                      <RarityBadge game={game} code={r.target} />
-                    </td>
-                    <td>
-                      {r.belowTarget > 0 ? (
-                        <span className="tip">
-                          {r.belowTarget}
-                          <span className="tt">{tooltip(r)}</span>
-                        </span>
-                      ) : (
-                        '–'
-                      )}
-                    </td>
+                    {rarities && (
+                      <>
+                        <td>
+                          <RarityBadge game={game} code={r.target} />
+                        </td>
+                        <td>
+                          {r.belowTarget > 0 ? (
+                            <span className="tip">
+                              {r.belowTarget}
+                              <span className="tt">{tooltip(r)}</span>
+                            </span>
+                          ) : (
+                            '–'
+                          )}
+                        </td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
