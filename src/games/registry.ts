@@ -23,7 +23,8 @@ const all: (GameModule | ComingSoonGame)[] = [
   mtg,
   digimon,
   swu,
-  comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard.svg'),
+  // The picture is pre-blurred (an SVG filter, drawn once) instead of blurred live by the browser.
+  comingSoon('vanguard', 'Cardfight!! Vanguard', '/games/vanguard-soon.svg'),
   fab,
   riftbound,
   pokemon,
