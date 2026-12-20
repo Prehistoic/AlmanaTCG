@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from './model';
-import { loadState, migrateRarities } from './migrate';
+import { loadState, migrateRarities, readSavedState } from './migrate';
 
 describe('migrateRarities', () => {
   it('maps legacy codes, merges copies and falls back for unknown ones', () => {
@@ -28,5 +28,25 @@ describe('loadState', () => {
   it('migrates the rarities of valid data', () => {
     const out = loadState({ ...emptyState(), owned: { yugioh: { Ash: { SP: 1 } } } });
     expect(out?.owned.yugioh.Ash).toEqual({ C: 1 });
+  });
+});
+
+describe('readSavedState', () => {
+  it('treats a missing state as a fresh start', () => {
+    expect(readSavedState(undefined)).toEqual({ ok: true, data: emptyState() });
+  });
+  it('loads a valid state', () => {
+    const data = { ...emptyState(), groups: [{ id: 'g', game: 'yugioh', name: 'G' }] };
+    expect(readSavedState(data)).toEqual({ ok: true, data });
+  });
+  it('refuses data written by a newer version instead of treating it as empty', () => {
+    const r = readSavedState({ version: 2, decks: [] });
+    expect(r).toMatchObject({ ok: false });
+    expect(!r.ok && r.reason).toMatch(/newer version/i);
+  });
+  it('refuses data that is not readable', () => {
+    const r = readSavedState({ nonsense: true });
+    expect(r).toMatchObject({ ok: false });
+    expect(!r.ok && r.reason).toMatch(/not readable/i);
   });
 });

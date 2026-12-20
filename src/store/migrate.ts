@@ -44,3 +44,22 @@ export function migrateRarities(data: PersistedState): PersistedState {
 export function loadState(raw: unknown): PersistedState | undefined {
   return isPersistedState(raw) ? migrateRarities({ ...emptyState(), ...raw }) : undefined;
 }
+
+export type SavedStateResult = { ok: true; data: PersistedState } | { ok: false; reason: string };
+
+/**
+ * Reads the state found in storage. Nothing stored is a fresh start; stored data that cannot be
+ * read (for example written by a newer version) is reported so that it is never overwritten.
+ */
+export function readSavedState(raw: unknown): SavedStateResult {
+  if (raw === undefined || raw === null) return { ok: true, data: emptyState() };
+  const data = loadState(raw);
+  if (data) return { ok: true, data };
+  const version = (raw as { version?: unknown }).version;
+  if (typeof version === 'number' && version > emptyState().version)
+    return {
+      ok: false,
+      reason: `Your saved data was written by a newer version of AlmanaTCG (data version ${version}). Update the app to open it.`,
+    };
+  return { ok: false, reason: 'Your saved data is not readable by this version of AlmanaTCG.' };
+}
