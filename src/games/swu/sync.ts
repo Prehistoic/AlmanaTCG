@@ -50,8 +50,6 @@ const STANDARD = 'Standard';
 const SET_ORDER = ['SOR', 'SHD', 'TWI', 'JTL', 'LOF', 'SEC', 'LAW', 'ASH', 'HMW', 'IC27'];
 
 interface ApiSet {
-  code: string;
-  name: string;
   total_cards: number;
 }
 
@@ -79,7 +77,7 @@ interface ApiCard {
 const isNonEmptyString = (v: unknown): v is string => isString(v) && v.trim() !== '';
 
 export function isApiSet(v: unknown): v is ApiSet {
-  return isRecord(v) && isNonEmptyString(v.code) && isString(v.name) && isNumber(v.total_cards);
+  return isRecord(v) && isNumber(v.total_cards);
 }
 
 export function isApiCard(v: unknown): v is ApiCard {
@@ -188,6 +186,7 @@ export function collapseCards(printings: readonly ApiCard[]): Card[] {
   // Different cards can share a title (an event and an upgrade): the type then tells them apart.
   const typesByKey = new Map<string, Set<string>>();
   for (const p of standard) {
+    if (!DECK_TYPES.has(p.type)) continue; // tokens do not rename the card that shares their title
     const key = cardKey(p.name, p.subtitle);
     typesByKey.set(key, (typesByKey.get(key) ?? new Set()).add(p.type));
   }
@@ -277,7 +276,8 @@ export async function syncSwuWith(fetchFn: Fetch): Promise<{ cards: Card[]; vers
     const { cards, next } = parsePage(json);
     printings.push(...cards);
     // The last page has no cursor; a cursor that repeats would never end.
-    finished = !next || next === after;
+    if (next && next === after) throw new Error('SWU API repeated a cursor');
+    finished = !next;
     after = next;
   }
   if (!finished) throw new Error('SWU API returned too many pages');

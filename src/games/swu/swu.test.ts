@@ -166,6 +166,16 @@ describe('card data', () => {
   });
 });
 
+describe('titles shared with a token', () => {
+  it('keeps the plain name of a card that only shares its title with a token', () => {
+    const cards = collapseCards([
+      printing('SOR', '10', 'Battle Droid'),
+      printing('JTL', 'T02', 'Battle Droid', { type: 'Token Unit' }),
+    ] as never);
+    expect(cards.map((c) => c.name)).toEqual(['Battle Droid']);
+  });
+});
+
 describe('sync', () => {
   const json = (body: unknown) => new Response(JSON.stringify(body));
 
@@ -187,6 +197,12 @@ describe('sync', () => {
     ]);
     expect(result.cards).toHaveLength(3);
     expect(result.version).toBe('r2:4:3299');
+  });
+
+  it('fails when the cursor repeats instead of returning a partial catalogue', async () => {
+    const stuck = async (url: string) =>
+      url.endsWith('/sets') ? json({ sets }) : json(page([fixture[0]], 'same'));
+    await expect(syncSwuWith(stuck)).rejects.toThrow('repeated a cursor');
   });
 
   it('fails on an error response, an unexpected payload or a cursor that never ends', async () => {
