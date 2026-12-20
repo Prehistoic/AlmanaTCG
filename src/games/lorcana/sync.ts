@@ -16,12 +16,15 @@
  * oldest first, so one request per set instead of paging through the whole card search.
  * The same card appears in many printings (reprints, promos, other sets): they share a name and
  * version, which is how the game identifies a card, so they collapse to one entry (the oldest
- * printing). Cards without an ink (Illumineer's Quest cards) cannot go in a deck and are skipped.
+ * printing). Pictures: Lorcast only serves AVIF, which WebKitGTK (Linux) cannot show, so the JPEG
+ * from TCGplayer's image CDN (by the card's TCGplayer id, which Lorcast provides) comes first and the
+ * AVIF is the fallback. TCGplayer publishes no hotlinking terms for that CDN. Cards without an ink (Illumineer's Quest cards) cannot go in a deck and are skipped.
  */
 import type { Card } from '../types';
 
 const API = 'https://api.lorcast.com/v0';
 /** Pause between requests to api.lorcast.com, as the API documentation asks. */
+const TCGPLAYER_IMAGES = 'https://product-images.tcgplayer.com/fit-in/437x610';
 const REQUEST_DELAY_MS = 100;
 /** Separates the inks of a dual-ink card in `attrs.ink`. */
 export const INK_SEPARATOR = ' / ';
@@ -44,6 +47,7 @@ interface ApiCard {
   classifications?: string[] | null;
   image_uris?: { digital?: { small?: string; normal?: string } } | null;
   set?: { name?: string } | null;
+  tcgplayer_id?: number | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -77,7 +81,8 @@ export function isApiCard(v: unknown): v is ApiCard {
     isOptional(v.text, isString) &&
     isOptional(v.classifications, isStringArray) &&
     isOptional(v.image_uris, isRecord) &&
-    isOptional(v.set, isRecord)
+    isOptional(v.set, isRecord) &&
+    isOptional(v.tcgplayer_id, isNumber)
   );
 }
 
@@ -98,14 +103,18 @@ export function toCard(c: ApiCard): Card | null {
   };
   if (c.cost !== undefined && c.cost !== null) attrs.cost = String(c.cost);
   if (c.set?.name) attrs.set = c.set.name;
-  const images = c.image_uris?.digital;
+  const lorcast = c.image_uris?.digital?.small ?? c.image_uris?.digital?.normal ?? '';
+  // Lorcast only serves AVIF, which some webviews (WebKitGTK on Linux) cannot decode: the JPEG
+  // from TCGplayer's image CDN, identified by the card's TCGplayer id, shows everywhere.
+  const jpeg = c.tcgplayer_id ? `${TCGPLAYER_IMAGES}/${c.tcgplayer_id}.jpg` : '';
   return {
     id: key,
     name: key,
     category,
     typeLine: [c.type.join(' - '), ...(c.classifications ?? [])].join(' · '),
     text: c.text ?? '',
-    imageUrl: images?.small ?? images?.normal ?? '',
+    imageUrl: jpeg || lorcast,
+    ...(jpeg && lorcast ? { imageFallbacks: [lorcast] } : {}),
     attrs,
     subtypes,
     section: 'main',
@@ -117,7 +126,14 @@ export function collapseCards(printings: readonly ApiCard[]): Card[] {
   const byId = new Map<string, Card>();
   for (const printing of printings) {
     const card = toCard(printing);
-    if (card && !byId.has(card.id)) byId.set(card.id, card);
+    if (!card) continue;
+    const first = byId.get(card.id);
+    if (!first) byId.set(card.id, card);
+    // A promo or first printing may lack a JPEG that a later printing of the same card has.
+    else if (!first.imageFallbacks && card.imageFallbacks) {
+      first.imageUrl = card.imageUrl;
+      first.imageFallbacks = card.imageFallbacks;
+    }
   }
   return [...byId.values()];
 }
@@ -138,9 +154,13 @@ async function getSets(fetchFn: Fetch): Promise<ApiSet[]> {
   return json.results;
 }
 
-/** A cheap version string: the number of sets and the latest release date. */
+/**
+ * A cheap version string: the data revision, the number of sets and the latest release date.
+ * Bump DATA_REVISION when the cards are built differently, so cached cards are downloaded again.
+ */
+const DATA_REVISION = 'r2';
 export const versionOf = (sets: readonly ApiSet[]): string =>
-  `${sets.length}:${sets.reduce((latest, s) => (s.released_at > latest ? s.released_at : latest), '')}`;
+  `${DATA_REVISION}:${sets.length}:${sets.reduce((latest, s) => (s.released_at > latest ? s.released_at : latest), '')}`;
 
 export async function checkLorcanaVersion(): Promise<string> {
   return versionOf(await getSets(fetch));

@@ -63,6 +63,33 @@ describe('toCard', () => {
   });
 });
 
+describe('card pictures', () => {
+  it('prefers the TCGplayer JPEG (every webview can show it) and keeps the AVIF as a fallback', () => {
+    const c = toCard({ ...elsa, tcgplayer_id: 494102 });
+    expect(c?.imageUrl).toBe('https://product-images.tcgplayer.com/fit-in/437x610/494102.jpg');
+    expect(c?.imageFallbacks).toEqual(['https://cards.lorcast.io/s.avif']);
+  });
+  it('keeps the AVIF alone when the card has no TCGplayer id', () => {
+    const c = toCard({ ...elsa, tcgplayer_id: null });
+    expect(c?.imageUrl).toBe('https://cards.lorcast.io/s.avif');
+    expect(c?.imageFallbacks).toBeUndefined();
+  });
+  it('takes the JPEG of a later printing when the first one has none', () => {
+    const cards = collapseCards([
+      { ...elsa, tcgplayer_id: null },
+      { ...elsa, set: { name: 'Promo' }, tcgplayer_id: 7 },
+    ]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].imageUrl).toBe('https://product-images.tcgplayer.com/fit-in/437x610/7.jpg');
+    expect(cards[0].attrs.set).toBe('The First Chapter');
+  });
+  it('accepts a payload with a numeric or missing tcgplayer_id only', () => {
+    expect(isApiCard({ ...elsa, tcgplayer_id: 'x' })).toBe(false);
+    expect(isApiCard({ ...elsa, tcgplayer_id: 5 })).toBe(true);
+    expect(isApiCard(elsa)).toBe(true);
+  });
+});
+
 describe('collapseCards', () => {
   it('keeps the first printing of a card', () => {
     const reprint = { ...elsa, set: { name: 'Promo' }, text: 'Other' };
@@ -105,7 +132,7 @@ describe('syncLorcanaWith', () => {
     ]);
     expect(result.cards.map((c) => c.id)).toEqual(['Elsa - Snow Queen', 'Let It Go']);
     expect(result.cards[0].attrs.set).toBe('The First Chapter');
-    expect(result.version).toBe('2:2023-11-17');
+    expect(result.version).toBe('r2:2:2023-11-17');
   });
   it('fails on unexpected payloads and HTTP errors', async () => {
     await expect(syncLorcanaWith(() => respond({ nope: 1 }), 0)).rejects.toThrow(/sets response/);
@@ -121,7 +148,9 @@ describe('syncLorcanaWith', () => {
 
 describe('versionOf', () => {
   it('combines the set count and the latest release date', () => {
-    expect(versionOf([])).toBe('0:');
-    expect(versionOf([{ code: 'a', name: 'A', released_at: '2024-01-01' }])).toBe('1:2024-01-01');
+    expect(versionOf([])).toBe('r2:0:');
+    expect(versionOf([{ code: 'a', name: 'A', released_at: '2024-01-01' }])).toBe(
+      'r2:1:2024-01-01',
+    );
   });
 });

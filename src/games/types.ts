@@ -8,6 +8,8 @@ export interface Card {
   typeLine: string;
   text: string;
   imageUrl: string;
+  /** Other pictures to try, in order, when `imageUrl` cannot be loaded. */
+  imageFallbacks?: string[];
   /** Filterable string attributes (keys match FilterDef.key). */
   attrs: Record<string, string>;
   /** Alternative ids used by import/export formats, per scheme (e.g. Yu-Gi-Oh! `passcode`). */

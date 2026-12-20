@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { Card } from '../games/types';
-import { alternateImageUrl } from './cardImage';
+import { imageCandidates } from './cardImage';
 
 /**
- * A card picture. If it cannot be loaded, the other .png / .jpg extension is tried once, then
+ * A card picture. If it cannot be loaded, the next candidate is tried (see `imageCandidates`), then
  * the card name is shown instead of a broken image (some sources lack pictures for new cards,
  * and a webview may not decode every format).
  */
@@ -21,9 +21,10 @@ export function CardImage({
 }
 
 function Picture({ card, className, alt }: { card: Card; className?: string; alt: string }) {
-  const [src, setSrc] = useState(card.imageUrl);
-  const [failed, setFailed] = useState(!card.imageUrl);
-  if (failed)
+  const candidates = imageCandidates(card);
+  const [attempt, setAttempt] = useState(0);
+  const src = candidates[attempt];
+  if (src === undefined)
     return (
       <div className={`no-image ${className ?? ''}`} title={card.name}>
         {card.name}
@@ -35,12 +36,7 @@ function Picture({ card, className, alt }: { card: Card; className?: string; alt
       src={src}
       alt={alt}
       loading="lazy"
-      onError={() => {
-        // One retry with the other extension, only from the card's own URL.
-        const other = src === card.imageUrl ? alternateImageUrl(src) : undefined;
-        if (other) setSrc(other);
-        else setFailed(true);
-      }}
+      onError={() => setAttempt(attempt + 1)}
     />
   );
 }
