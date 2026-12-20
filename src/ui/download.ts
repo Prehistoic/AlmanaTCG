@@ -21,12 +21,12 @@ export async function download(
     return name;
   }
   try {
-    const [{ save }, { writeTextFile }, { downloadDir, join }] = await Promise.all([
+    const [{ save }, { writeTextFile }, paths] = await Promise.all([
       import('@tauri-apps/plugin-dialog'),
       import('@tauri-apps/plugin-fs'),
       import('@tauri-apps/api/path'),
     ]);
-    const path = await save({ defaultPath: await join(await downloadDir(), name) });
+    const path = await save({ defaultPath: await startPath(paths, name) });
     if (!path) return undefined;
     await writeTextFile(path, content);
     return path;
@@ -37,6 +37,22 @@ export async function download(
     });
     return undefined;
   }
+}
+
+/**
+ * Where the save dialog opens: the downloads folder, else the home folder. Some systems (a Linux
+ * without user directories configured) have no downloads folder and fail with "unknown path";
+ * then the dialog just opens where the system decides.
+ */
+async function startPath(paths: typeof import('@tauri-apps/api/path'), name: string) {
+  for (const dir of [paths.downloadDir, paths.homeDir]) {
+    try {
+      return await paths.join(await dir(), name);
+    } catch {
+      // try the next folder
+    }
+  }
+  return name;
 }
 
 /** The blob lives a while after the click: a webview reads it asynchronously. */
