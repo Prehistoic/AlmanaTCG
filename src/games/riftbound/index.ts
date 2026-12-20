@@ -27,12 +27,21 @@ export const riftbound: GameModule = {
   // No rarities: every card is collected by quantity only.
   rarities: [],
   defaultTarget: '',
+  // One row: type, the domain buttons (a card has up to two domains), energy and might.
+  subcategories: 'none',
   filters: [
-    { key: 'category', label: 'Type', primary: true },
-    { key: 'domain', label: 'Domain' },
-    { key: 'cost', label: 'Energy', kind: 'text' },
-    { key: 'might', label: 'Might', kind: 'text' },
-    { key: 'set', label: 'Set' },
+    { key: 'category', label: 'Type', primary: true, span: 3 },
+    {
+      key: 'domain',
+      label: 'Domain',
+      kind: 'colors',
+      max: 2,
+      span: 5,
+      independent: true,
+      options: ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'],
+    },
+    { key: 'cost', label: 'Energy', kind: 'text', span: 2, independent: true },
+    { key: 'might', label: 'Might', kind: 'text', span: 2, independent: true },
   ],
   formats: [createTextListFormat(sections)],
   importExample:

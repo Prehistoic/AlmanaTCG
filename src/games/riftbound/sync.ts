@@ -9,8 +9,9 @@
  * here and anything unexpected fails the sync instead of corrupting the cache.
  *
  * Etiquette: `GET /cards?size=100&page=n` (100 is the maximum page size) is about 15 requests for
- * the ~1450 printings; they are spaced out by REQUEST_DELAY_MS and the result is cached. The
- * version check is `GET /sets` (one small request).
+ * the ~1450 printings. Each page takes about three seconds, so after the first page they are
+ * fetched CONCURRENCY at a time, with a short pause between batches, and the result is cached.
+ * The version check is `GET /sets` (one small request).
  *
  * Printings: the API lists every printing as its own record, with a suffix on the name for the
  * variants ("(Alternate Art)", "(Overnumbered)", "(Signature)", "(Metal)", ...) and the same
@@ -28,7 +29,9 @@ import { isRecord, isString, isNumber, isStringArray, isOptional, sleep } from '
 const API = 'https://api.riftcodex.com';
 const PAGE_SIZE = 100;
 /** Pause between requests; the API documents no limit. */
-const REQUEST_DELAY_MS = 300;
+const REQUEST_DELAY_MS = 100;
+/** Pages fetched at the same time. */
+const CONCURRENCY = 4;
 /** Separates the domains of a dual-domain card in `attrs.domain`. */
 export const DOMAIN_SEPARATOR = ' / ';
 /** Width of the JPEG pictures, in pixels. */
@@ -213,16 +216,24 @@ export async function syncRiftboundWith(
   delayMs: number,
 ): Promise<{ cards: Card[]; version?: string }> {
   const sets = await getSets(fetchFn);
-  const printings: ApiCard[] = [];
-  let pages = 1;
-  for (let page = 1; page <= pages; page++) {
-    if (page > 1) await sleep(delayMs);
+  const fetchPage = async (page: number): Promise<{ items: ApiCard[]; pages: number }> => {
     const json = await getJson(fetchFn, `/cards?size=${PAGE_SIZE}&page=${page}`);
     if (!isPage(json, isApiCard))
       throw new Error(`Unexpected Riftcodex cards response, page ${page}`);
-    pages = json.pages;
-    printings.push(...json.items);
+    return json;
+  };
+  // The API takes about three seconds per page, so after the first page (which tells how many
+  // there are) the others are fetched a few at a time, in order.
+  const first = await fetchPage(1);
+  const rest: ApiCard[][] = [];
+  for (let from = 2; from <= first.pages; from += CONCURRENCY) {
+    await sleep(delayMs);
+    const batch = Array.from({ length: Math.min(CONCURRENCY, first.pages - from + 1) }, (_, i) =>
+      fetchPage(from + i),
+    );
+    rest.push(...(await Promise.all(batch)).map((p) => p.items));
   }
+  const printings = [...first.items, ...rest.flat()];
   const cards = collapseCards(printings);
   if (cards.length === 0) throw new Error('Riftcodex returned no cards');
   return { cards, version: versionOf(sets) };
