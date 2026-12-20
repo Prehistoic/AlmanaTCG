@@ -1,10 +1,17 @@
 import { games } from '../games/registry';
 import { useStore } from '../store/store';
+import { MenuBar } from './MenuBar';
+import { TopBar } from './TopBar';
 
 export function Home() {
   const navigate = useStore((s) => s.navigate);
   return (
     <div className="app">
+      <TopBar>
+        <b>Games</b>
+        <div className="grow" />
+        <MenuBar />
+      </TopBar>
       <div className="content">
         <div className="page">
           <h1 style={{ marginBottom: 6 }}>AlmanaTCG</h1>

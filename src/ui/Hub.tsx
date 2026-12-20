@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { getGame } from '../games/registry';
 import { useStore } from '../store/store';
 import { dbStatusText, SCREENS, useGameCards } from './common';
+import { BackToGames, TopBar } from './TopBar';
 
 export function Hub({ gameId }: { gameId: string }) {
   const game = getGame(gameId);
@@ -14,15 +15,14 @@ export function Hub({ gameId }: { gameId: string }) {
   }, [ready, gameId, checkUpdate]);
   return (
     <div className="app">
+      <TopBar>
+        <b>{game.name}</b>
+        <span className="muted">{dbStatusText(cards)}</span>
+        <div className="grow" />
+        <BackToGames />
+      </TopBar>
       <div className="content">
         <div className="page">
-          <div className="row" style={{ marginBottom: 24 }}>
-            <button onClick={() => navigate({ name: 'home' })}>← Games</button>
-            <h1>{game.name}</h1>
-            <span className="muted" style={{ marginLeft: 12 }}>
-              {dbStatusText(cards)}
-            </span>
-          </div>
           <div className="hub-grid">
             {SCREENS.map((screen) => (
               <div

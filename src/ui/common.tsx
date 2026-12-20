@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { getGame } from '../games/registry';
 import { rarityDef, type Card, type GameModule } from '../games/types';
 import { BuilderIcon, CartIcon, CollectionIcon, DecksIcon } from './icons';
+import { BackToGames, TopBar } from './TopBar';
 import { emptyCards, useStore, type CardsState, type Route } from '../store/store';
 
 const EMPTY_CARDS = emptyCards();
@@ -98,11 +99,7 @@ export function GameShell({
 
   return (
     <div className="app">
-      <div className="topbar">
-        <span className="brand" onClick={() => navigate({ name: 'home' })}>
-          Home
-        </span>
-        <span className="muted">›</span>
+      <TopBar>
         <b style={{ cursor: 'pointer' }} onClick={() => navigate({ name: 'hub', game: gameId })}>
           {game.name}
         </b>
@@ -128,7 +125,8 @@ export function GameShell({
         <button disabled={busy} onClick={() => void syncCards(gameId)}>
           Update cards
         </button>
-      </div>
+        <BackToGames />
+      </TopBar>
       <div className="content">
         {blocked ? (
           <div className="center">
