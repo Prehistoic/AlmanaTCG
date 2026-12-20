@@ -250,6 +250,10 @@ function Builder({
   const totals = useMemo(() => cardTotals(sections), [sections]);
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
   const currentPage = Math.min(page, pageCount - 1);
+  // Keep the stored page valid when the results shrink, so they do not jump back later.
+  useEffect(() => {
+    if (page > pageCount - 1) setPage(pageCount - 1);
+  }, [page, pageCount]);
   const visible = useMemo(
     () => results.slice(currentPage * PAGE, (currentPage + 1) * PAGE),
     [results, currentPage],
