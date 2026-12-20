@@ -35,15 +35,15 @@ export const swu: GameModule = {
   defaultTarget: 'C',
   // Bases have no subcategory to filter on.
   subcategoryExcludedFor: ['Base'],
-  // One row: type, the aspect buttons (a card has up to two aspects) and cost.
+  // Two full rows: type and subcategory, then the aspect buttons (a card has up to two) and cost.
   filters: [
-    { key: 'category', label: 'Type', primary: true, span: 3 },
+    { key: 'category', label: 'Type', primary: true },
     {
       key: 'aspect',
       label: 'Aspect',
       kind: 'colors',
       max: 2,
-      span: 5,
+      span: 8,
       independent: true,
       options: ['Vigilance', 'Command', 'Aggression', 'Cunning', 'Villainy', 'Heroism'],
     },

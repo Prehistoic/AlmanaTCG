@@ -1,41 +1,47 @@
 import { compareText } from '../core/sort';
 import type { Card } from './types';
 
-type ActiveFilters = [name: string, value: string][];
+type ActiveFilters = { name: string; value: string; only: boolean }[];
+
+/** The filter that turns another one into "exactly these values, not combinations with others". */
+export const onlyKey = (name: string): string => `${name}:only`;
 
 const activeFilters = (filters: Record<string, string>): ActiveFilters =>
   Object.entries(filters)
-    .map(([name, raw]): [string, string] => [name, raw.trim()])
-    .filter(([, value]) => value !== '');
+    .filter(([name]) => !name.endsWith(':only'))
+    .map(([name, raw]) => ({ name, value: raw.trim(), only: !!filters[onlyKey(name)] }))
+    .filter(({ value }) => value !== '');
 
 /** Separates the values of a card that has several ("Blue / Red"). */
 export const MULTI = ' / ';
 
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
-/** The value matches when the card has all of its parts ("Red" matches "Blue / Red"), ignoring case. */
-function matchesAttr(attr: string | undefined, value: string): boolean {
+/**
+ * The value matches when the card has all of its parts ("Red" matches "Blue / Red"), ignoring case;
+ * with `only`, the card must have those parts and no others.
+ */
+function matchesAttr(attr: string | undefined, value: string, only: boolean): boolean {
   if (attr === undefined) return false;
   const have = attr.toLowerCase().split(MULTI);
-  return value
-    .toLowerCase()
-    .split(MULTI)
-    .every((part) => have.includes(part));
+  const wanted = value.toLowerCase().split(MULTI);
+  return wanted.every((part) => have.includes(part)) && (!only || have.length === wanted.length);
 }
 
 const matchesActive = (card: Card, active: ActiveFilters): boolean =>
-  active.every(([name, value]) => {
+  active.every(({ name, value, only }) => {
     if (name === 'subtype') return card.subtypes.some((t) => same(t, value));
     if (name === 'subtypeText') {
       const needle = value.toLowerCase();
       return card.subtypes.some((t) => t.toLowerCase().includes(needle));
     }
-    return matchesAttr(card.attrs[name], value);
+    return matchesAttr(card.attrs[name], value, only);
   });
 
 /**
  * A predicate for the non-empty filters: values match ignoring case, a multi-part value needs every
- * part on the card, `subtype` matches one of the card's subtypes and `subtypeText` part of one.
+ * part on the card (and no other when the filter's `:only` flag is set), `subtype` matches one of
+ * the card's subtypes and `subtypeText` part of one.
  */
 export function filterMatcher(filters: Record<string, string>): (card: Card) => boolean {
   const active = activeFilters(filters);

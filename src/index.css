@@ -1090,6 +1090,18 @@ th.name-col {
     0 0 0 2px var(--accent2),
     0 0 8px var(--accent2);
 }
+.only-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.only-toggle input {
+  margin: 0;
+}
 .pager {
   display: flex;
   flex-wrap: wrap;
