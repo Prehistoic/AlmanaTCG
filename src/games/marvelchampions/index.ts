@@ -1,8 +1,8 @@
-import { createTextListFormat } from '../textlist';
 import type { GameModule, SectionDef } from '../types';
 import { marvelJsonFormat } from './json';
 import { validateMarvelDeck } from './rules';
 import { checkMarvelChampionsVersion, syncMarvelChampions } from './sync';
+import { createMarvelTextFormat } from './text';
 
 // The hero identity is a section of its own so that it is not counted in the 40-50 cards.
 const sections: SectionDef[] = [
@@ -28,9 +28,9 @@ export const marvelchampions: GameModule = {
     { key: 'cost', label: 'Cost', kind: 'text' },
     { key: 'pack', label: 'Pack' },
   ],
-  formats: [marvelJsonFormat, createTextListFormat(sections)],
+  formats: [marvelJsonFormat, createMarvelTextFormat(sections)],
   importExample:
-    '1x Spider-Man (01001a)\n3x Chase Them Down\n3x Relentless Assault\n\nor a MarvelCDB deck JSON',
+    '1x Spider-Man (01001a)\n3x Chase Them Down\n3x Relentless Assault\n\nor a MarvelCDB deck JSON or text export',
   validate: validateMarvelDeck,
   syncCards: syncMarvelChampions,
   checkVersion: checkMarvelChampionsVersion,
