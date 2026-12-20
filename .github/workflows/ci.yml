@@ -163,7 +163,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          gh release create "v${VERSION}" bundles/* \
+          # upload-artifact keeps the folder layout of each bundle type, so list the files only
+          mapfile -t files < <(find bundles -type f)
+          gh release create "v${VERSION}" "${files[@]}" \
             --target "${GITHUB_SHA}" \
             --title "AlmanaTCG v${VERSION}" \
             --generate-notes
