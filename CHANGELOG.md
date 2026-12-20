@@ -14,4 +14,4 @@ First version.
 - Collection import from CSV, with a downloadable template.
 - Buy list for all decks, any N at once or N per group, with missing and below-target copies.
 - JSON backup and restore.
-- Windows installer built and published by CI on every merge to `main`.
+- Windows installer and Linux packages (AppImage, `.deb`, `.rpm`) built and published by CI on every merge to `main`.

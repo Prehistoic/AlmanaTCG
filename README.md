@@ -71,6 +71,17 @@ lint and static analysis (eslint + eslint-plugin-security), prettier check, type
 `npm audit` and a secrets scan (betterleaks). These are the same checks as the clonk hooks in
 `.claude/toolchain/typescript.tsv`.
 
-On a push to `main`, once the checks pass, a Windows runner builds the NSIS installer and publishes a
-GitHub release tagged `v<major>.<minor>.<run number>` (major and minor come from `package.json`)
-with the installer attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
+On a push to `main`, once the checks pass, a Windows runner builds the NSIS installer and a Linux
+runner (Ubuntu 22.04) builds the AppImage, `.deb` and `.rpm` packages. A GitHub release tagged
+`v<major>.<minor>.<run number>` (major and minor come from `package.json`) is then published with
+all of them attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
+
+## Install
+
+Download the latest build from the [releases page](https://github.com/Prehistoic/AlmanaTCG/releases).
+
+- **Windows**: run the `*-setup.exe` installer.
+- **Linux**: `chmod +x AlmanaTCG_*.AppImage && ./AlmanaTCG_*.AppImage`, or install the `.deb`
+  (`sudo apt install ./AlmanaTCG_*.deb`) or the `.rpm` (`sudo dnf install ./AlmanaTCG-*.rpm`).
+  Runtime dependencies: `webkit2gtk-4.1` and `gtk3` (installed automatically with the `.deb` and
+  `.rpm`; the AppImage needs them on the system and FUSE 2 to run).
