@@ -5,8 +5,9 @@ import {
   type CardIndex,
   type DeckFormat,
   type DeckSections,
+  type SectionDef,
 } from '../types';
-import { CATEGORIES, PTCGL_SCHEME, ptcglKey } from './sync';
+import { CATEGORIES, PTCGL_SCHEME, kindSuffix, preferenceOf, ptcglKey } from './sync';
 
 /** "Pokémon: 12", "Trainer: 36", "Energy: 12" lines. */
 const HEADER = /^(pok[eé]mon|trainers?|energy|main|main deck|deck)\s*:?\s*\d*$/i;
@@ -39,10 +40,33 @@ const symbolEnergy = (name: string): string =>
     SYMBOL_OF[type] ? `Basic {${SYMBOL_OF[type]}} Energy` : all,
   );
 
+// Cards by name, built once per card index (an index is replaced when the cards change).
+const byNameCache = new WeakMap<CardIndex, Map<string, Card>>();
+
+/**
+ * The card standing for each name: the printing that represents it best (see `preferenceOf`), the
+ * newest one among equals, since cards come oldest first. `index.byName` is not used: it keeps
+ * whichever printing comes last.
+ */
+function representatives(index: CardIndex): Map<string, Card> {
+  let found = byNameCache.get(index);
+  if (!found) {
+    found = new Map();
+    for (const card of index.byId.values()) {
+      const key = card.limitKey ?? card.name.toLowerCase();
+      const have = found.get(key);
+      if (!have || preferenceOf(card) <= preferenceOf(have)) found.set(key, card);
+    }
+    byNameCache.set(index, found);
+  }
+  return found;
+}
+
 function findByName(name: string, index: CardIndex): Card | undefined {
-  const spelled = spellEnergy(name).toLowerCase();
+  const spelled = spellEnergy(name).trim().toLowerCase();
+  const byName = representatives(index);
   // Older basic Energy cards are named "Fire Energy" without "Basic".
-  return index.byName.get(spelled) ?? index.byName.get(spelled.replace(/^basic /, ''));
+  return byName.get(spelled) ?? byName.get(spelled.replace(/^basic /, ''));
 }
 
 /** Matches a line by set code and number first, then by the whole text, then by the name before the set. */
@@ -93,7 +117,11 @@ export const ptcglFormat: DeckFormat = {
     for (const category of CATEGORIES) {
       const group = entries
         .filter((e) => e.card.category === category)
-        .sort((a, b) => a.card.name.localeCompare(b.card.name));
+        .sort(
+          (a, b) =>
+            a.card.name.localeCompare(b.card.name) ||
+            (a.card.variant ?? '').localeCompare(b.card.variant ?? ''),
+        );
       if (!group.length) continue;
       out.push(`${category}: ${group.reduce((n, e) => n + e.qty, 0)}`);
       for (const { card, qty } of group) out.push(exportLine(qty, card));
@@ -103,3 +131,34 @@ export const ptcglFormat: DeckFormat = {
     return out.join('\n');
   },
 };
+
+/** The name a card has in a plain list: its name, with the kind when other cards share it. */
+const listName = (card: Card): string => `${card.name}${kindSuffix(card)}`;
+
+/**
+ * "4x Card Name" lists. A name stands for the representative printing of the card, so printings
+ * of one name are merged on export and the list reads back as the same cards by name.
+ */
+export const plainFormat = (sections: SectionDef[]): DeckFormat => ({
+  id: 'plain',
+  label: 'Plain text',
+  extension: 'txt',
+  import: ptcglFormat.import,
+  export(deck: DeckSections, index: CardIndex) {
+    const out: string[] = [];
+    for (const s of sections) {
+      const counts = new Map<string, number>();
+      for (const [id, qty] of Object.entries(deck[s.id] ?? {})) {
+        if (qty <= 0) continue;
+        const card = index.byId.get(id);
+        const name = card ? listName(card) : id;
+        counts.set(name, (counts.get(name) ?? 0) + qty);
+      }
+      if (!counts.size) continue;
+      out.push(`${s.label}:`);
+      for (const [name, qty] of counts) out.push(`${qty}x ${name}`);
+      out.push('');
+    }
+    return out.join('\n');
+  },
+});
