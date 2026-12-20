@@ -95,7 +95,7 @@ export function MenuBar() {
               {REPO_URL.replace('https://', '')}
             </a>
             <span className="muted">Card data</span>
-            <span>YGOPRODeck (Yu-Gi-Oh!)</span>
+            <span>YGOPRODeck (Yu-Gi-Oh!), Lorcast (Lorcana), MarvelCDB (Marvel Champions)</span>
           </div>
           {updateStatus && <p className="hint">{updateStatus}</p>}
           <div className="modal-actions">
