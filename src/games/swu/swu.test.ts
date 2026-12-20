@@ -5,73 +5,91 @@ import { buildIndex, type CardIndex, type DeckSections, type GameModule } from '
 import { swu } from './index';
 import { swuJsonFormat } from './json';
 import { createSwuTextFormat } from './text';
-import { collapseCards, isApiCard, isoDate, parseSearch, syncSwuWith, versionOf } from './sync';
+import { collapseCards, isApiCard, parsePage, syncSwuWith, versionOf } from './sync';
 
 /** The deck report the app shows: generic checks, card limits and the game's own rules. */
 const validateGameDeck = (deck: DeckSections, game: GameModule, index: CardIndex) =>
   validateDeck(deck, game.sections, game.copyLimit, game.validate?.(deck, index), index);
 
 const printing = (set: string, number: string, name: string, extra = {}) => ({
-  Set: set,
-  Number: number,
-  Name: name,
-  Type: 'Unit',
-  Aspects: [],
-  Rarity: 'Common',
-  FrontArt: `https://cdn.swu-db.com/images/cards/${set}/${number}.png`,
+  uuid: `${set}-${number}-${name}`,
+  collector_number: `${set}_${number}`,
+  set_code: set,
+  name,
+  type: 'Unit',
+  variant_type: 'Standard',
+  aspects: [],
+  front_image_url: `https://cdn.starwarsunlimited.com//card_${set}_${number}.png`,
   ...extra,
 });
 
 const sets = [
-  { setId: 'SOR', fullName: 'Spark of Rebellion', numberCards: 252, releaseDate: '3/8/24' },
-  { setId: 'JTL', fullName: 'Jump To Lightspeed', numberCards: 262, releaseDate: '3/14/25' },
-  { setId: 'SHD', fullName: 'Shadows of the Galaxy', numberCards: 262, releaseDate: '7/12/24' },
-  { setId: 'P25', fullName: '2025 Promos', numberCards: 36 },
+  { code: 'SOR', name: 'Spark of Rebellion', total_cards: 991 },
+  { code: 'JTL', name: 'Jump to Lightspeed', total_cards: 1130 },
+  { code: 'SHD', name: 'Shadows of the Galaxy', total_cards: 998 },
+  { code: 'P25', name: '2025 Promo', total_cards: 180 },
 ];
 
 const fixture = [
   printing('SOR', '005', 'Luke Skywalker', {
-    Subtitle: 'Faithful Friend',
-    Type: 'Leader',
-    Aspects: ['Vigilance', 'Heroism'],
-    Cost: '5',
-    Rarity: 'Legendary',
-    FrontText: 'Action [Exhaust]: Give a Shield token.',
-    EpicAction: 'Epic Action: Deploy this leader.',
-    BackText: 'On Attack: Give a Shield token.',
+    subtitle: 'Faithful Friend',
+    type: 'Leader',
+    aspects: ['Vigilance', 'Heroism'],
+    cost: 5,
+    front_text: 'Action [Exhaust]: Give a Shield token.',
+    epic_action: 'Epic Action: Deploy this leader.',
+    back_text: 'On Attack: Give a Shield token.',
   }),
   printing('SOR', '029', "Administrator's Tower", {
-    Subtitle: 'Cloud City',
-    Type: 'Base',
-    Aspects: ['Cunning'],
+    subtitle: 'Cloud City',
+    type: 'Base',
+    aspects: ['Cunning'],
   }),
-  // The same card printed again later, in another rarity.
-  printing('JTL', '150', 'Vanquish', {
-    Type: 'Event',
-    Aspects: ['Command'],
-    Cost: '5',
-    Rarity: 'Uncommon',
-    tcgplayerId: '12345',
-  }),
-  printing('SOR', '120', 'Vanquish', { Type: 'Event', Aspects: ['Command'], Cost: '5' }),
+  // The same card printed again later.
+  printing('JTL', '150', 'Vanquish', { type: 'Event', aspects: ['Command'], cost: 5 }),
+  printing('SOR', '120', 'Vanquish', { type: 'Event', aspects: ['Command'], cost: 5 }),
   printing('SHD', '010', 'Rebel Pathfinder', {
-    Aspects: ['Aggression', 'Heroism'],
-    Cost: '2',
-    Power: '2',
-    HP: '3',
-    Traits: ['REBEL', 'SPECIAL FORCES'],
-    Arenas: ['Ground'],
-    tcgplayerId: '777',
+    aspects: ['Aggression', 'Heroism'],
+    cost: 2,
+    power: 2,
+    hp: 3,
+    traits: ['Rebel', 'Special Forces'],
+    arena: 'Ground',
   }),
-  printing('SOR', '215', 'Snapshot Reflexes', { Type: 'Event', Cost: '1' }),
-  printing('SHD', '223', 'Snapshot Reflexes', { Type: 'Upgrade', Cost: '1' }),
-  printing('JTL', 'T01', 'X-Wing', { Type: 'Token Unit' }),
-  printing('SOR', '300', 'Headhunter Squadron ', { Cost: '3' }),
-  { Set: 'SOR', Name: 'broken' },
+  printing('SOR', '215', 'Snapshot Reflexes', { type: 'Event', cost: 0 }),
+  printing('SHD', '223', 'Snapshot Reflexes', { type: 'Upgrade', cost: 1 }),
+  printing('JTL', 'T01', 'X-Wing', { type: 'Token Unit' }),
+  printing('SOR', '300', 'Headhunter Squadron ', { cost: 3, subtitle: null }),
+  // Other printings of Vanquish: a hyperspace one with a number of its own, a foil that shares the
+  // standard number, and a promo whose number is another card's.
+  printing('SOR', '400', 'Vanquish', {
+    type: 'Event',
+    variant_type: 'Hyperspace',
+    variant_of_uuid: 'SOR-120-Vanquish',
+  }),
+  printing('SOR', '120', 'Vanquish', {
+    uuid: 'foil',
+    type: 'Event',
+    variant_type: 'Standard Foil',
+    variant_of_uuid: 'SOR-120-Vanquish',
+  }),
+  printing('SOR', '005', 'Vanquish', {
+    uuid: 'promo',
+    type: 'Event',
+    variant_type: 'Weekly Play',
+    variant_of_uuid: 'SOR-120-Vanquish',
+  }),
+  // A printing of an unknown card links nowhere.
+  printing('P25', '001', 'Orphan', { variant_type: 'Showcase', variant_of_uuid: 'missing' }),
+  { collector_number: 'SOR_999', name: 'broken' },
   'junk',
 ];
 
-const cards = collapseCards(parseSearch({ total_cards: fixture.length, data: fixture }), sets);
+const page = (cards: unknown[], next: string | null = null) => ({
+  cards,
+  pagination: { limit: 500, total: cards.length, next_cursor: next },
+});
+const cards = collapseCards(parsePage(page(fixture)).cards);
 const index = buildIndex(cards);
 const byId = (id: string) => index.byId.get(id)!;
 
@@ -97,72 +115,111 @@ describe('card data', () => {
     expect(byId("Administrator's Tower | Cloud City").section).toBe('base');
     const pathfinder = byId('Rebel Pathfinder');
     expect(pathfinder.section).toBe('main');
-    expect(pathfinder.subtypes).toEqual(['Rebel', 'Special forces']);
+    expect(pathfinder.subtypes).toEqual(['Rebel', 'Special Forces']);
     expect(pathfinder.typeLine).toBe('Unit · Aggression · Heroism · Ground · 2/3');
+    expect(byId('Snapshot Reflexes (Event)').attrs.cost).toBe('0');
   });
 
   it('collapses reprints into the oldest printing and keeps every printing id resolvable', () => {
     const vanquish = byId('Vanquish');
     expect(vanquish.attrs.set).toBe('SOR');
-    expect(vanquish.externalIds?.swudb).toEqual(['SOR_120', 'JTL_150']);
+    expect(vanquish.externalIds?.swudb).toEqual(['SOR_120', 'JTL_150', 'SOR_400']);
     expect(index.byExternalId.get('swudb:JTL_150')).toBe(vanquish);
+    // The hyperspace number resolves to the card; a number of another card is not taken over.
+    expect(index.byExternalId.get('swudb:SOR_400')).toBe(vanquish);
+    expect(index.byExternalId.get('swudb:SOR_005')).toBe(byId('Luke Skywalker | Faithful Friend'));
+    expect(index.byExternalId.has('swudb:P25_001')).toBe(false);
   });
 
-  it('uses the SWU-DB picture, with the TCGplayer JPEG as fallback when there is an id', () => {
+  it('puts the main sets in release order before the others', () => {
+    const early = printing('SHD', '001', 'Old Friend');
+    const late = printing('P25', '001', 'Old Friend');
+    const sameCard = collapseCards([late, early].map((p) => ({ ...p, subtitle: null })));
+    expect(sameCard).toHaveLength(1);
+    expect(sameCard[0].attrs.set).toBe('SHD');
+  });
+
+  it('uses the picture on the card CDN, without a fallback', () => {
     const pathfinder = byId('Rebel Pathfinder');
-    expect(pathfinder.imageUrl).toBe('https://cdn.swu-db.com/images/cards/SHD/010.png');
-    expect(pathfinder.imageFallbacks).toEqual([
-      'https://product-images.tcgplayer.com/fit-in/437x610/777.jpg',
-    ]);
-    expect(byId('Vanquish').imageFallbacks).toBeUndefined();
+    expect(pathfinder.imageUrl).toBe('https://cdn.starwarsunlimited.com//card_SHD_010.png');
+    expect(pathfinder.imageFallbacks).toBeUndefined();
   });
 
   it('does not trust pictures from other hosts', () => {
-    const evil = printing('SOR', '1', 'Evil', { FrontArt: 'https://evil.example/a.png' });
-    const [card] = collapseCards(parseSearch({ data: [evil] }), sets);
+    const evil = printing('SOR', '1', 'Evil', { front_image_url: 'https://evil.example/a.png' });
+    const [card] = collapseCards(parsePage(page([evil])).cards);
     expect(card.imageUrl).toBe('');
   });
 
   it('validates the API payload', () => {
-    expect(() => parseSearch([])).toThrow();
-    expect(() => parseSearch({ data: 'x' })).toThrow();
-    expect(isApiCard(printing('SOR', '1', 'A', { Cost: 3 }))).toBe(false);
+    expect(() => parsePage([])).toThrow();
+    expect(() => parsePage({ cards: 'x', pagination: {} })).toThrow();
+    expect(() => parsePage({ cards: [] })).toThrow();
+    expect(() => parsePage(page([], ''))).toThrow('cursor');
+    expect(parsePage({ cards: [], pagination: {} }).next).toBeNull();
+    expect(isApiCard(printing('SOR', '1', 'A', { cost: '3' }))).toBe(false);
+    expect(isApiCard(printing('SOR', '1', 'A', { cost: null, subtitle: null }))).toBe(true);
   });
 
-  it('turns release dates into sortable text and sets into a version', () => {
-    expect(isoDate('3/8/24')).toBe('2024-03-08');
-    expect(isoDate(undefined)).toBe('');
-    expect(versionOf(sets)).toBe('r1:4:812');
+  it('turns sets into a version', () => {
+    expect(versionOf(sets)).toBe('r2:4:3299');
+  });
+});
+
+describe('titles shared with a token', () => {
+  it('keeps the plain name of a card that only shares its title with a token', () => {
+    const cards = collapseCards([
+      printing('SOR', '10', 'Battle Droid'),
+      printing('JTL', 'T02', 'Battle Droid', { type: 'Token Unit' }),
+    ] as never);
+    expect(cards.map((c) => c.name)).toEqual(['Battle Droid']);
   });
 });
 
 describe('sync', () => {
   const json = (body: unknown) => new Response(JSON.stringify(body));
 
-  it('downloads the sets once and one search per rarity', async () => {
+  it('downloads the sets once, then the card pages by cursor until the last one', async () => {
     const urls: string[] = [];
     const fetchFn = async (url: string) => {
       urls.push(url);
-      return url.endsWith('/sets') ? json(sets) : json({ total_cards: 1, data: [fixture[0]] });
+      if (url.endsWith('/sets')) return json({ sets });
+      if (url.includes('after=c2')) return json(page([fixture[2]]));
+      if (url.includes('after=c1')) return json(page([fixture[1]], 'c2'));
+      return json(page([fixture[0]], 'c1'));
     };
-    const result = await syncSwuWith(fetchFn, 0);
-    expect(urls).toHaveLength(6);
-    expect(urls.slice(1).map((u) => u.split('q=')[1])).toEqual(['r:c', 'r:u', 'r:r', 'r:l', 'r:s']);
-    expect(result.cards).toHaveLength(1);
-    expect(result.version).toBe('r1:4:812');
+    const result = await syncSwuWith(fetchFn);
+    expect(urls).toEqual([
+      'https://api.swuapi.com/sets',
+      'https://api.swuapi.com/cards?limit=500&since=1970-01-01T00:00:00Z',
+      'https://api.swuapi.com/cards?limit=500&since=1970-01-01T00:00:00Z&after=c1',
+      'https://api.swuapi.com/cards?limit=500&since=1970-01-01T00:00:00Z&after=c2',
+    ]);
+    expect(result.cards).toHaveLength(3);
+    expect(result.version).toBe('r2:4:3299');
   });
 
-  it('fails on an error response or an unexpected payload', async () => {
-    await expect(syncSwuWith(async () => new Response('', { status: 500 }), 0)).rejects.toThrow(
-      '500',
-    );
-    await expect(syncSwuWith(async () => json({}), 0)).rejects.toThrow();
+  it('fails when the cursor repeats instead of returning a partial catalogue', async () => {
+    const stuck = async (url: string) =>
+      url.endsWith('/sets') ? json({ sets }) : json(page([fixture[0]], 'same'));
+    await expect(syncSwuWith(stuck)).rejects.toThrow('repeated a cursor');
+  });
+
+  it('fails on an error response, an unexpected payload or a cursor that never ends', async () => {
+    await expect(syncSwuWith(async () => new Response('', { status: 500 }))).rejects.toThrow('500');
+    await expect(syncSwuWith(async () => json({}))).rejects.toThrow();
+    await expect(syncSwuWith(async () => json({ sets: [{ code: 'SOR' }] }))).rejects.toThrow();
+    const endless = async (url: string) =>
+      url.endsWith('/sets') ? json({ sets }) : json(page([fixture[0]], `c${Math.random()}`));
+    await expect(syncSwuWith(endless)).rejects.toThrow('too many pages');
+    const empty = async (url: string) => (url.endsWith('/sets') ? json({ sets }) : json(page([])));
+    await expect(syncSwuWith(empty)).rejects.toThrow('no cards');
   });
 });
 
 describe('deck rules', () => {
   const filler = [...Array(20).keys()].map((i) => printing('SOR', String(500 + i), `Filler ${i}`));
-  const big = buildIndex([...cards, ...collapseCards(parseSearch({ data: filler }), sets)]);
+  const big = buildIndex([...cards, ...collapseCards(parsePage(page(filler)).cards)]);
   /** 50 cards: 16 fillers in three copies and one in two. */
   const main = (): Record<string, number> => {
     const out: Record<string, number> = {};
