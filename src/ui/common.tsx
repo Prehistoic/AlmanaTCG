@@ -55,7 +55,7 @@ export const SCREENS: {
   {
     name: 'collection',
     label: 'Collection',
-    text: 'Cards you own, with rarities',
+    text: 'Cards you own',
     icon: <CollectionIcon />,
     route: (game) => ({ name: 'collection', game }),
   },

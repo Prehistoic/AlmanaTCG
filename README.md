@@ -21,7 +21,8 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
 - **Import and export**: YDK files, YDKE links (paste into the import dialog, or copy one from
   Export) and plain "3x Card Name" lists. When importing you choose the deck name and its group.
 - **Collection**: three columns — filters, owned cards, add cards. Owned copies are tracked per
-  rarity, with a target rarity per card (a higher owned rarity satisfies it). Click a card name to
+  rarity, with a target rarity per card (a higher owned rarity satisfies it); games where rarity
+  does not matter (`rarities: []` in the game module) only track quantities. Click a card name to
   add another rarity of it. Filters match the deck builder's, plus name and rarity. **Import CSV**
   (columns `Card`, `Rarity`, `Quantity`; a template can be downloaded in the dialog) adds to the
   quantities you already own; rows that fail, such as unknown card names, are listed in the dialog.

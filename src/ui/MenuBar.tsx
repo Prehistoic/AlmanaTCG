@@ -78,8 +78,8 @@ export function MenuBar() {
       {about && (
         <Modal title="About AlmanaTCG" onClose={() => setAbout(false)} width={440}>
           <p className="modal-message">
-            Build decks for several trading card games, track the cards you own with their rarities
-            and see what you still need to buy.
+            Build decks for several trading card games, track the cards you own and see what you
+            still need to buy.
           </p>
           <div className="about-grid">
             <span className="muted">Version</span>
