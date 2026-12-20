@@ -31,7 +31,7 @@ import {
   type ImportResult,
 } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
-import { thumbnailUrl } from './cardImage';
+import { thumbnailUrl } from './imageSources';
 import { CardImage } from './CardImage';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
