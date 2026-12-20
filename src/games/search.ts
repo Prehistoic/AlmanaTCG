@@ -65,6 +65,20 @@ function lowerCase(card: Card, withText: boolean) {
   return entry;
 }
 
+// Cards in name order, built once per card list: a search then keeps that order within each rank
+// instead of sorting every result list again on every keystroke.
+const byNameOrder = new WeakMap<readonly Card[], Card[]>();
+function inNameOrder(cards: readonly Card[]): readonly Card[] {
+  let sorted = byNameOrder.get(cards);
+  if (!sorted) {
+    sorted = [...cards].sort(
+      (a, b) => compareText(a.name, b.name) || compareText(a.variant ?? '', b.variant ?? ''),
+    );
+    byNameOrder.set(cards, sorted);
+  }
+  return sorted;
+}
+
 export function searchCards(
   cards: readonly Card[],
   q: string,
@@ -73,8 +87,9 @@ export function searchCards(
 ): Card[] {
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
   const active = activeFilters(filters);
-  const matched: { card: Card; rank: number }[] = [];
-  for (const card of cards) {
+  // Name prefix matches, then other name matches, then text matches; each in name order.
+  const ranks: Card[][] = [[], [], []];
+  for (const card of inNameOrder(cards)) {
     if (!matchesActive(card, active)) continue;
     let rank = 0;
     if (tokens.length) {
@@ -83,16 +98,9 @@ export function searchCards(
       else if (inText && text !== undefined && tokens.every((t) => text.includes(t))) rank = 2;
       else continue;
     }
-    matched.push({ card, rank });
+    ranks[rank].push(card);
   }
-  return matched
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        compareText(a.card.name, b.card.name) ||
-        compareText(a.card.variant ?? '', b.card.variant ?? ''),
-    )
-    .map((m) => m.card);
+  return ranks[0].concat(ranks[1], ranks[2]);
 }
 
 // Option lists depend only on the card list, so they are shared by every screen that shows them.
