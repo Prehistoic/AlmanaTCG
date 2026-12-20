@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternateImageUrl, imageCandidates, thumbnailUrl } from './cardImage';
+import { alternateImageUrl, imageCandidates, thumbnailUrl } from './imageSources';
 
 describe('alternateImageUrl', () => {
   it('swaps png and jpg, keeping the rest of the URL', () => {
