@@ -19,6 +19,17 @@ describe('validateDeck', () => {
   });
 });
 
+describe('validateDeck game rules', () => {
+  it('is invalid when the game reports a rule issue', () => {
+    const r = validateDeck({ main: { a: 3 } }, sections, 3, ['Too many inks']);
+    expect(r.ruleIssues).toEqual(['Too many inks']);
+    expect(r.valid).toBe(false);
+  });
+  it('has no rule issues by default', () => {
+    expect(validateDeck({ main: { a: 3 } }, sections, 3).ruleIssues).toEqual([]);
+  });
+});
+
 describe('quantity helpers', () => {
   it('sums a quantity record', () => {
     expect(sumQty({ a: 2, b: 3 })).toBe(5);

@@ -7,6 +7,8 @@ export interface DeckReport {
   sectionIssues: Record<string, string>;
   /** Cards exceeding their copy limit. */
   overLimit: string[];
+  /** Broken game-specific rules (`GameModule.validate`). */
+  ruleIssues: string[];
   valid: boolean;
 }
 
@@ -56,6 +58,7 @@ export function validateDeck(
   deck: DeckSections,
   sections: readonly SectionDef[],
   copyLimit: number,
+  ruleIssues: readonly string[] = [],
 ): DeckReport {
   const counts: Record<string, number> = {};
   const sectionIssues: Record<string, string> = {};
@@ -70,6 +73,8 @@ export function validateDeck(
     counts,
     sectionIssues,
     overLimit,
-    valid: Object.keys(sectionIssues).length === 0 && overLimit.length === 0,
+    ruleIssues: [...ruleIssues],
+    valid:
+      Object.keys(sectionIssues).length === 0 && overLimit.length === 0 && ruleIssues.length === 0,
   };
 }

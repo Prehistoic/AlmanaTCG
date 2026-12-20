@@ -83,6 +83,8 @@ export interface GameModule {
   sideSection?: string;
   /** Max copies of one card in a deck. */
   copyLimit: number;
+  /** Game-specific deck rules the generic checks cannot express; returns one message per broken rule. */
+  validate?: (sections: DeckSections, index: CardIndex) => string[];
   /** Card categories in display order. */
   categoryOrder?: string[];
   /** Bump when `enrich` changes; cached cards with another version are enriched on load. */
