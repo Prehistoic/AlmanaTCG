@@ -15,6 +15,8 @@ async function start() {
   // Inside the Tauri shell data lives in a SQLite file; in a plain browser it falls back to IndexedDB.
   if ('__TAURI_INTERNALS__' in window) {
     document.documentElement.classList.add('desktop');
+    // WebKitGTK renders a transparent window slowly, so on Linux the window is opaque and square.
+    if (navigator.userAgent.includes('Linux')) document.documentElement.classList.add('linux');
     const { SqliteKV } = await import('./storage/sqlite');
     setKV(new SqliteKV());
   }

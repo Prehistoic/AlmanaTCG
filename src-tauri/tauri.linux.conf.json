@@ -1,0 +1,20 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "AlmanaTCG",
+        "width": 1400,
+        "height": 900,
+        "resizable": true,
+        "fullscreen": false,
+        "minWidth": 1000,
+        "minHeight": 650,
+        "decorations": false,
+        "maximizable": true,
+        "minimizable": true,
+        "maximized": true,
+        "transparent": false
+      }
+    ]
+  }
+}

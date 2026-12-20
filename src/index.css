@@ -126,6 +126,16 @@ html.desktop #root {
 .shell.desktop {
   color-scheme: dark;
 }
+/* An opaque window (Linux, see tauri.linux.conf.json) has no rounded corners to show. */
+html.linux,
+html.linux body,
+html.linux #root {
+  background: var(--bg);
+}
+html.linux .shell.desktop,
+html.linux .shell.desktop .titlebar {
+  border-radius: 0;
+}
 .shell-body {
   flex: 1;
   min-height: 0;
