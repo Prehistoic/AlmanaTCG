@@ -31,6 +31,7 @@
  * in every webview, including WebKitGTK on Linux (no AVIF involved).
  */
 import type { Card } from '../types';
+import { isRecord, isString, isNumber, isStringArray, isOptional, sleep } from '../guards';
 
 const BASE = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master';
 /** Requests running at the same time during a full sync. */
@@ -85,13 +86,6 @@ export interface ApiCard {
   images?: { small?: string | null; large?: string | null } | null;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isNumber = (v: unknown): v is number => typeof v === 'number';
-const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | null | undefined =>
-  v === undefined || v === null || check(v);
 const isArrayOf =
   <T>(check: (x: unknown) => x is T) =>
   (v: unknown): v is T[] =>
@@ -308,8 +302,6 @@ async function getSets(fetchFn: Fetch): Promise<ApiSet[]> {
 export async function checkPokemonVersion(): Promise<string> {
   return versionOf(await getSets(fetch));
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function syncPokemonWith(
   fetchFn: Fetch,

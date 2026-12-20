@@ -1,6 +1,7 @@
 import { addCopies } from '../import';
 import { externalKey, type CardIndex, type DeckFormat, type DeckSections } from '../types';
-import { isRecord, SCHEME } from './sync';
+import { isRecord } from '../guards';
+import { SCHEME } from './sync';
 
 const firstId = (id: string, index: CardIndex): string =>
   String(index.byId.get(id)?.externalIds?.[SCHEME]?.[0] ?? id);

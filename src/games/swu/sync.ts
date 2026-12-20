@@ -25,6 +25,7 @@
  * for that CDN.
  */
 import type { Card } from '../types';
+import { isRecord, isString, isStringArray, isOptional, sleep } from '../guards';
 
 const API = 'https://api.swu-db.com';
 const TCGPLAYER_IMAGES = 'https://product-images.tcgplayer.com/fit-in/437x610';
@@ -64,13 +65,6 @@ interface ApiCard {
   FrontArt?: string;
   tcgplayerId?: string;
 }
-
-export const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | null | undefined =>
-  v === undefined || v === null || check(v);
 
 export function isApiSet(v: unknown): v is ApiSet {
   return (
@@ -230,8 +224,6 @@ export const versionOf = (sets: readonly ApiSet[]): string =>
 export async function checkSwuVersion(): Promise<string> {
   return versionOf(await getSets(fetch));
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function syncSwuWith(
   fetchFn: Fetch,

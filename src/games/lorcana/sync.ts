@@ -23,6 +23,7 @@
  * AVIF is the fallback. TCGplayer publishes no hotlinking terms for that CDN.
  */
 import type { Card } from '../types';
+import { isRecord, isString, isNumber, isStringArray, isOptional, sleep } from '../guards';
 
 const API = 'https://api.lorcast.com/v0';
 const TCGPLAYER_IMAGES = 'https://product-images.tcgplayer.com/fit-in/437x610';
@@ -52,14 +53,6 @@ interface ApiCard {
   tcgplayer_id?: number | null;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isStringArray = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === 'string');
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | null | undefined =>
-  v === undefined || v === null || check(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 
 function isApiSet(v: unknown): v is ApiSet {
@@ -167,8 +160,6 @@ export const versionOf = (sets: readonly ApiSet[]): string =>
 export async function checkLorcanaVersion(): Promise<string> {
   return versionOf(await getSets(fetch));
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function syncLorcanaWith(
   fetchFn: Fetch,

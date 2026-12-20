@@ -29,7 +29,9 @@ function namesOnly(index: CardIndex): Map<string, string[]> {
   const map = new Map<string, string[]>();
   for (const card of index.byId.values()) {
     const bare = card.name.split(' | ')[0].toLowerCase();
-    map.set(bare, [...(map.get(bare) ?? []), card.id]);
+    const ids = map.get(bare);
+    if (ids) ids.push(card.id);
+    else map.set(bare, [card.id]);
   }
   return map;
 }
@@ -64,9 +66,9 @@ export function createSwuTextFormat(sections: SectionDef[]): DeckFormat {
           .replace(/\s*\|\s*/, ' | ')
           .trim()
           .toLowerCase();
+        const ids = bare.get(name);
         const card =
-          index.byName.get(name) ??
-          (bare.get(name)?.length === 1 ? index.byId.get(bare.get(name)?.[0] ?? '') : undefined);
+          index.byName.get(name) ?? (ids?.length === 1 ? index.byId.get(ids[0]) : undefined);
         if (!card) {
           unknown.push(line);
           continue;

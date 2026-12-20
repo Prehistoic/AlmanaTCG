@@ -23,6 +23,7 @@
  * 400 px wide JPEG (about 40 KB; WebKitGTK on Linux shows it) and the original PNG is the fallback.
  */
 import type { Card } from '../types';
+import { isRecord, isString, isNumber, isStringArray, isOptional, sleep } from '../guards';
 
 const API = 'https://api.riftcodex.com';
 const PAGE_SIZE = 100;
@@ -64,14 +65,7 @@ interface ApiPage<T> {
   pages: number;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
-const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | null | undefined =>
-  v === undefined || v === null || check(v);
 const fieldsAre = (v: unknown, checks: Record<string, (x: unknown) => boolean>): boolean =>
   isRecord(v) && Object.entries(checks).every(([key, check]) => check(v[key]));
 
@@ -213,8 +207,6 @@ export const versionOf = (sets: readonly ApiSet[]): string =>
 export async function checkRiftboundVersion(): Promise<string> {
   return versionOf(await getSets(fetch));
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function syncRiftboundWith(
   fetchFn: Fetch,

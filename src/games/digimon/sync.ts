@@ -26,6 +26,7 @@
  * left without a picture. images.digimoncard.io answers 403 to plain requests and is not used.
  */
 import type { Card } from '../types';
+import { isRecord, isString, isNumber, isOptional } from '../guards';
 
 const API = 'https://digimoncard.io/api-public';
 const SERIES = 'Digimon Card Game';
@@ -59,13 +60,6 @@ interface ApiCard {
   source_effect?: string | null;
   date_added?: string | null;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isNumber = (v: unknown): v is number => typeof v === 'number';
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | null | undefined =>
-  v === undefined || v === null || check(v);
 
 const OPTIONAL_STRINGS = [
   'color',

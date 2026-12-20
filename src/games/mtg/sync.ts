@@ -29,6 +29,7 @@
  */
 import type { Card } from '../types';
 import { categoryOf, colorLabel, copyLimitOf, subtypesOf } from './rules';
+import { isRecord, isString, isNumber, isStringArray, isOptional, sleep } from '../guards';
 
 const API = 'https://api.scryfall.com';
 /** Pause between requests to api.scryfall.com, as the API documentation asks. */
@@ -79,14 +80,6 @@ interface ApiBulkFile {
   jsonl_download_uri?: string;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isNumber = (v: unknown): v is number => typeof v === 'number';
-const isStringArray = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === 'string');
-const isOptional = <T>(v: unknown, check: (x: unknown) => x is T): v is T | undefined =>
-  v === undefined || check(v);
 const isImages = (v: unknown): v is ApiImages =>
   isRecord(v) && isOptional(v.small, isString) && isOptional(v.normal, isString);
 const isFace = (v: unknown): v is ApiFace =>
@@ -174,8 +167,6 @@ export const versionOf = (file: ApiBulkFile): string => `${DATA_REVISION}:${file
 export async function checkMtgVersion(): Promise<string> {
   return versionOf(await getOracleFile(fetch));
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Adds the card to the map unless there is one of that name already or it is not deckable. */
 function collect(cards: Map<string, Card>, value: unknown, where: string) {

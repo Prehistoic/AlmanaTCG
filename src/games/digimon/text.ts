@@ -1,5 +1,5 @@
 import { addCopies } from '../import';
-import type { CardIndex, DeckFormat, DeckSections, SectionDef } from '../types';
+import type { Card, CardIndex, DeckFormat, DeckSections, SectionDef } from '../types';
 
 const LINE = /^(\d+)\s*x?\s+(.+)$/i;
 /** A card number such as BT1-010, EX12-033, P-021 or ST1-03, bare or in brackets. */
@@ -24,6 +24,21 @@ export function createDigimonTextFormat(sections: SectionDef[]): DeckFormat {
     return null;
   };
 
+  // The oldest card of each plain name, built once per card index.
+  const baseNames = new WeakMap<CardIndex, Map<string, Card>>();
+  const byBaseName = (index: CardIndex): Map<string, Card> => {
+    let map = baseNames.get(index);
+    if (!map) {
+      map = new Map();
+      for (const card of index.byId.values()) {
+        const key = (card.attrs.baseName ?? card.name).toLowerCase();
+        if (!map.has(key)) map.set(key, card);
+      }
+      baseNames.set(index, map);
+    }
+    return map;
+  };
+
   const find = (rest: string, index: CardIndex) => {
     const whole = index.byName.get(rest.toLowerCase());
     if (whole) return whole;
@@ -37,10 +52,7 @@ export function createDigimonTextFormat(sections: SectionDef[]): DeckFormat {
       .toLowerCase();
     const exact = index.byName.get(name);
     if (exact) return exact;
-    for (const card of index.byId.values()) {
-      if ((card.attrs.baseName ?? card.name).toLowerCase() === name) return card;
-    }
-    return undefined;
+    return byBaseName(index).get(name);
   };
 
   return {
