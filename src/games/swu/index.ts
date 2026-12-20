@@ -33,11 +33,21 @@ export const swu: GameModule = {
   ],
   rarityRows: [['C', 'U', 'R', 'L', 'S']],
   defaultTarget: 'C',
+  // Bases have no subcategory to filter on.
+  subcategoryExcludedFor: ['Base'],
+  // One row: type, the aspect buttons (a card has up to two aspects) and cost.
   filters: [
-    { key: 'category', label: 'Type', primary: true },
-    { key: 'aspect', label: 'Aspect' },
-    { key: 'cost', label: 'Cost', kind: 'text' },
-    { key: 'set', label: 'Set' },
+    { key: 'category', label: 'Type', primary: true, span: 3 },
+    {
+      key: 'aspect',
+      label: 'Aspect',
+      kind: 'colors',
+      max: 2,
+      span: 5,
+      independent: true,
+      options: ['Vigilance', 'Command', 'Aggression', 'Cunning', 'Villainy', 'Heroism'],
+    },
+    { key: 'cost', label: 'Cost', kind: 'text', span: 4, independent: true },
   ],
   formats: [swuJsonFormat, createSwuTextFormat(sections)],
   importExample:

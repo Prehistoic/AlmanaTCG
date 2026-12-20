@@ -130,6 +130,8 @@ export interface GameModule {
   rulesets?: Ruleset[];
   /** The subcategory filter: a select (default), a text box with suggestions, or none. */
   subcategories?: 'select' | 'search' | 'none';
+  /** Categories for which the subcategory filter stays disabled. */
+  subcategoryExcludedFor?: string[];
   /** Card categories in display order. */
   categoryOrder?: string[];
   /** Bump when `enrich` changes; cached cards with another version are enriched on load. */

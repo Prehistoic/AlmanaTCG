@@ -29,6 +29,13 @@ const COLOR_SWATCHES: Record<string, string> = {
   chaos: '#a259e6',
   order: '#f5c518',
   // Pokémon energy types
+  // Star Wars: Unlimited aspects
+  vigilance: '#3b82f6',
+  command: '#22a55b',
+  aggression: '#e0262b',
+  cunning: '#f5c518',
+  villainy: '#1c1c22',
+  heroism: '#f4f1e4',
   grass: '#4caf50',
   fire: '#ef5350',
   water: '#42a5f5',
@@ -117,6 +124,9 @@ export function FilterFields({
     () => Object.fromEntries(Object.entries(valueLists).map(([k, v]) => [k, toSelectOptions(v)])),
     [valueLists],
   );
+  const excluded = !!game.subcategoryExcludedFor?.some(
+    (c) => c.toLowerCase() === primaryValue.toLowerCase(),
+  );
   const subtypes = useMemo(
     () => (subcategories === 'none' ? [] : subtypeOptions(cards, primaryValue)),
     [cards, primaryValue, subcategories],
@@ -176,7 +186,7 @@ export function FilterFields({
                 <Select
                   ariaLabel="Subcategory"
                   value={filters.subtype ?? ''}
-                  disabled={!primaryValue}
+                  disabled={!primaryValue || excluded}
                   onChange={(value) => onChange({ ...filters, subtype: value })}
                   options={subtypeSelectOptions}
                 />
