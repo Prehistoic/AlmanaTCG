@@ -98,8 +98,8 @@ describe('limit keys', () => {
   it('counts cards sharing a key together, across sections', () => {
     const deck = { main: { p1: 2, c: 1 }, side: { p2: 2 } };
     expect([...limitTotals(deck, index)]).toEqual([
-      ['pika', 4],
-      ['c', 1],
+      ['key:pika', 4],
+      ['id:c', 1],
     ]);
     expect(validateDeck(deck, sections, 4, [], index).overLimit).toEqual([]);
   });

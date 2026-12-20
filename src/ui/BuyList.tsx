@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
 import { getGame } from '../games/registry';
+import { compareText } from '../core/sort';
 import { hasRarities, labelOf, rarityOrder } from '../games/types';
 import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
@@ -68,7 +69,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
 
   const rows = useMemo(() => {
     const enabled = decks.filter((d) => !disabled.has(d.id));
-    return computeBuyList({
+    const list = computeBuyList({
       decks: enabled.map((d) => ({
         id: d.id,
         name: d.name,
@@ -81,7 +82,9 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       rarityOrder: rarityOrder(game),
       defaultTarget: game.defaultTarget,
     });
-  }, [decks, scenario, disabled, owned, targets, game]);
+    // Sorted by what the screen shows: the name and variant, not the card id.
+    return list.sort((a, b) => compareText(labelOf(index, a.cardId), labelOf(index, b.cardId)));
+  }, [decks, scenario, disabled, owned, targets, game, index]);
 
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
@@ -260,7 +263,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                   toCsv(
                     rows
                       .filter((r) => r.missing > 0 || r.belowTarget > 0)
-                      .map((r) => ({ ...r, cardId: labelOf(index, r.cardId) })),
+                      .map((r) => ({ ...r, cardId: index.byId.get(r.cardId)?.name ?? r.cardId })),
                     rarities,
                   ),
                   'text/csv',

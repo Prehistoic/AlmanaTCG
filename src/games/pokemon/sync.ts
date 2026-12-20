@@ -264,12 +264,12 @@ function toEntry(p: Printing): Entry | undefined {
 function withLimitKeys(entries: readonly Entry[]): Card[] {
   const kindsOf = new Map<string, Set<Kind>>();
   for (const { card, kind } of entries) {
-    const kinds = kindsOf.get(card.name) ?? new Set<Kind>();
+    const kinds = kindsOf.get(nameKey(card.name)) ?? new Set<Kind>();
     kinds.add(kind);
-    kindsOf.set(card.name, kinds);
+    kindsOf.set(nameKey(card.name), kinds);
   }
   return entries.map(({ card, kind }) => {
-    const first = KINDS.find((k) => kindsOf.get(card.name)?.has(k));
+    const first = KINDS.find((k) => kindsOf.get(nameKey(card.name))?.has(k));
     const key = nameKey(card.name);
     return { ...card, limitKey: kind === first ? key : `${key} (${kind.toLowerCase()})` };
   });

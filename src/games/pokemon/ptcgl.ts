@@ -7,7 +7,7 @@ import {
   type DeckSections,
   type SectionDef,
 } from '../types';
-import { CATEGORIES, PTCGL_SCHEME, kindSuffix, preferenceOf, ptcglKey } from './sync';
+import { CATEGORIES, PTCGL_SCHEME, kindSuffix, nameKey, preferenceOf, ptcglKey } from './sync';
 
 /** "Pokémon: 12", "Trainer: 36", "Energy: 12" lines. */
 const HEADER = /^(pok[eé]mon|trainers?|energy|main|main deck|deck)\s*:?\s*\d*$/i;
@@ -53,7 +53,7 @@ function representatives(index: CardIndex): Map<string, Card> {
   if (!found) {
     found = new Map();
     for (const card of index.byId.values()) {
-      const key = card.limitKey ?? card.name.toLowerCase();
+      const key = card.limitKey ?? nameKey(card.name);
       const have = found.get(key);
       if (!have || preferenceOf(card) <= preferenceOf(have)) found.set(key, card);
     }

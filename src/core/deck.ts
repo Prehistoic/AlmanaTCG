@@ -78,7 +78,7 @@ export function limitTotals(deck: DeckSections, index?: CardIndex): Map<string, 
 
 /** The key under which a card's copies are counted against its limit. */
 export const limitGroup = (card: { limitKey?: string } | undefined, id: string): string =>
-  card?.limitKey ?? id;
+  card?.limitKey ? `key:${card.limitKey}` : `id:${id}`;
 
 export function copiesOf(deck: DeckSections, cardId: string): number {
   return Object.values(deck).reduce((n, s) => n + (s[cardId] ?? 0), 0);
