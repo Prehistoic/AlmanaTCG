@@ -2,7 +2,7 @@ import { addCopies } from '../import';
 import { createTextListFormat } from '../textlist';
 import type { Card, CardIndex, DeckFormat, DeckSections, SectionDef } from '../types';
 
-/**
+/*
  * MarvelCDB's "Text" export:
  *
  *     Deck name
@@ -16,6 +16,7 @@ import type { Card, CardIndex, DeckFormat, DeckSections, SectionDef } from '../t
  * The deck name and hero come before the "Packs:" line, the section headers are the plural card
  * types, and every card carries the pack it is from in brackets.
  */
+
 const PACKS_LINE = /^packs?:/i;
 const CARD_LINE = /^(\d+)\s*x\s+(.+)$/i;
 const PACK_SUFFIX = /^(.+?)\s*\(([^()]+)\)$/;
@@ -44,11 +45,19 @@ export function isMarvelCdbText(text: string): boolean {
   return false;
 }
 
-const withName = (index: CardIndex, base: string): Card[] =>
-  [...index.byId.values()].filter((c) => {
-    const n = c.name.toLowerCase();
-    return n === base || (n.startsWith(`${base} (`) && n.endsWith(')'));
-  });
+/** Cards by printed name: "Hulk (01050)" and "Hulk (Bruce Banner)" are both filed under "hulk". */
+type NameIndex = Map<string, Card[]>;
+
+function nameIndex(index: CardIndex): NameIndex {
+  const byBase: NameIndex = new Map();
+  for (const card of index.byId.values()) {
+    const m = PACK_SUFFIX.exec(card.name);
+    for (const key of new Set([card.name, m?.[1]].flatMap((n) => (n ? [n.toLowerCase()] : [])))) {
+      byBase.set(key, [...(byBase.get(key) ?? []), card]);
+    }
+  }
+  return byBase;
+}
 
 /**
  * Finds a card from "Name" or "Name (Pack)". Cards that share a name carry a bracketed
@@ -61,19 +70,21 @@ function findCard(
   name: string,
   category: string | undefined,
   index: CardIndex,
+  names: NameIndex,
   result: DeckSections,
 ): Card | undefined {
   const exact = index.byName.get(name.toLowerCase());
   if (exact) return exact;
   const m = PACK_SUFFIX.exec(name);
   if (!m) return undefined;
-  const sameName = withName(index, m[1].toLowerCase());
+  const sameName = names.get(m[1].toLowerCase()) ?? [];
   const ofType = category ? sameName.filter((c) => c.category === category) : sameName;
   const candidates = ofType.length ? ofType : sameName;
   if (candidates.length === 1) return candidates[0];
   const pack = m[2].toLowerCase();
   const inPack = candidates.filter((c) => c.attrs.pack?.toLowerCase() === pack);
   if (inPack.length === 1) return inPack[0];
+  // Variants of one signature card; with no card in the pack there is no set and no match.
   const set = inPack[0]?.attrs.set;
   if (set && inPack.every((c) => c.attrs.set === set)) {
     return inPack.find((c) => !result[c.section]?.[c.id]);
@@ -86,8 +97,13 @@ function findCard(
  * Forms of one hero (Ant-Man, Wasp, Ironheart) share their set and cannot be told apart by the
  * text: the first is taken, which changes no deck rule.
  */
-function findHero(name: string, index: CardIndex, result: DeckSections): Card | undefined {
-  const heroes = withName(index, name.toLowerCase()).filter((c) => c.category === 'Hero');
+function findHero(
+  name: string,
+  index: CardIndex,
+  names: NameIndex,
+  result: DeckSections,
+): Card | undefined {
+  const heroes = (names.get(name.toLowerCase()) ?? []).filter((c) => c.category === 'Hero');
   if (heroes.length < 2) return heroes[0];
   const sets = new Set(Object.keys(result.main ?? {}).map((id) => index.byId.get(id)?.attrs.set));
   const match = heroes.filter((h) => sets.has(h.attrs.set));
@@ -101,6 +117,7 @@ function importMarvelCdbText(text: string, index: CardIndex) {
   const unknown: string[] = [];
   const all = lines(text);
   const packs = all.findIndex((l) => PACKS_LINE.test(l));
+  const names = nameIndex(index);
   let category: string | undefined;
   for (const line of all.slice(packs + 1)) {
     const m = CARD_LINE.exec(line);
@@ -109,15 +126,15 @@ function importMarvelCdbText(text: string, index: CardIndex) {
       category = HEADER_CATEGORY[line.toLowerCase()];
       continue;
     }
-    const card = findCard(m[2].trim(), category, index, result);
+    const card = findCard(m[2].trim(), category, index, names, result);
     if (card) addCopies(result, card.section, card.id, Number(m[1]));
     else unknown.push(line);
   }
   // The hero is the line above "Packs:" (the deck name above it is not needed). It is resolved
   // last because the cards tell which hero of a shared name it is.
-  const heroName = packs > 0 ? all[packs - 1] : undefined;
+  const heroName = all[packs - 1];
   if (heroName) {
-    const hero = findHero(heroName, index, result);
+    const hero = findHero(heroName, index, names, result);
     if (hero) addCopies(result, hero.section, hero.id, 1);
     else unknown.unshift(heroName);
   }

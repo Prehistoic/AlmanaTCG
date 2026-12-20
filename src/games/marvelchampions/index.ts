@@ -1,8 +1,8 @@
-import { createMarvelTextFormat } from './text';
 import type { GameModule, SectionDef } from '../types';
 import { marvelJsonFormat } from './json';
 import { validateMarvelDeck } from './rules';
 import { checkMarvelChampionsVersion, syncMarvelChampions } from './sync';
+import { createMarvelTextFormat } from './text';
 
 // The hero identity is a section of its own so that it is not counted in the 40-50 cards.
 const sections: SectionDef[] = [
