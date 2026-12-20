@@ -1046,21 +1046,40 @@ th.name-col {
   min-height: 30px;
 }
 .swatch {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid transparent;
-  box-shadow: 0 0 0 1px var(--line);
-  opacity: 0.55;
+  /* A light rim keeps dark colours visible on the dark panel; the shine gives them some depth. */
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background-image: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), transparent 60%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  opacity: 0.75;
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
 }
 .swatch:hover {
-  opacity: 0.9;
+  opacity: 1;
 }
 .swatch.on {
   opacity: 1;
   border-color: #fff;
-  box-shadow: 0 0 0 2px var(--accent2);
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 2px var(--accent2),
+    0 0 8px var(--accent2);
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+.pager button {
+  min-width: 34px;
 }
 .name-tip {
   position: fixed;
