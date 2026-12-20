@@ -27,7 +27,7 @@ const commanderSections: SectionDef[] = [
 const rulesets: Ruleset[] = [
   {
     id: 'constructed',
-    label: 'Constructed (60 cards)',
+    label: 'Constructed',
     sections,
     sideSection: 'sideboard',
     // Four copies of a card by name across the deck and sideboard; basic lands and a few cards

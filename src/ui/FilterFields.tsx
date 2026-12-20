@@ -3,9 +3,13 @@ import { Select } from './Select';
 import { filterOptions, MULTI, subtypeOptions } from '../games/search';
 import type { Card, FilterDef, GameModule } from '../games/types';
 
+/** "(All)" then the values, with "Other" last whatever its alphabetical place. */
 const toSelectOptions = (values: string[]) => [
   { value: '', label: '(All)' },
-  ...values.map((v) => ({ value: v, label: v })),
+  ...[...values.filter((v) => v !== 'Other'), ...values.filter((v) => v === 'Other')].map((v) => ({
+    value: v,
+    label: v,
+  })),
 ];
 
 const COLOR_SWATCHES: Record<string, string> = {
@@ -17,6 +21,24 @@ const COLOR_SWATCHES: Record<string, string> = {
   yellow: '#f5c518',
   purple: '#a259e6',
   colorless: '#9ca3af',
+  // Riftbound domains
+  fury: '#e5484d',
+  body: '#22a55b',
+  mind: '#3b82f6',
+  calm: '#2fb5a8',
+  chaos: '#a259e6',
+  order: '#f5c518',
+  // Pokémon energy types
+  grass: '#4caf50',
+  fire: '#ef5350',
+  water: '#42a5f5',
+  lightning: '#fdd835',
+  psychic: '#ab47bc',
+  fighting: '#a1613a',
+  darkness: '#2b2b33',
+  metal: '#90a4ae',
+  dragon: '#c9a227',
+  fairy: '#f48fb1',
 };
 
 const pickedColors = (value: string | undefined): string[] =>

@@ -44,7 +44,6 @@ export const fab: GameModule = {
     { key: 'cost', label: 'Cost', kind: 'text' },
     { key: 'power', label: 'Power', kind: 'text' },
     { key: 'defense', label: 'Defense', kind: 'text' },
-    { key: 'legality', label: 'Legality' },
   ],
   formats: [fabraryFormat, createTextListFormat(sections)],
   importExample:

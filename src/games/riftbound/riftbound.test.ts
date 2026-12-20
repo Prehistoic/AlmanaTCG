@@ -161,6 +161,27 @@ describe('sync', () => {
     expect(result.version).toBe('r1:1:5:');
   });
 
+  it('fetches the pages after the first a few at a time and keeps their order', async () => {
+    const pages = 6;
+    let running = 0;
+    let peak = 0;
+    const fetchFn = async (url: string) => {
+      if (url.endsWith('/sets')) return page([{ set_id: 'UNL', card_count: 6 }], 1);
+      const n = Number(/page=(\d+)/.exec(url)?.[1]);
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      return page([api(`Card ${n}`, 'Unit', ['Fury'])], pages);
+    };
+    const result = await syncRiftboundWith(fetchFn, 0);
+    expect(result.cards.map((c) => c.name).sort()).toEqual(
+      Array.from({ length: pages }, (_, i) => `Card ${i + 1}`),
+    );
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+  });
+
   it('fails on an HTTP error or an unexpected payload', async () => {
     await expect(
       syncRiftboundWith(async () => new Response('', { status: 500 }), 0),
