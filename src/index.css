@@ -442,7 +442,8 @@ html.desktop #root {
   background: var(--bg);
   aspect-ratio: 59/86;
 }
-.ct img {
+.ct img,
+.ct .no-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -504,7 +505,8 @@ html.desktop #root {
   max-height: 190px;
   overflow: auto;
 }
-.preview img {
+.preview img,
+.preview .no-image {
   width: 90px;
   border-radius: 6px;
 }
@@ -1028,4 +1030,20 @@ th.name-col {
   padding-left: 18px;
   max-height: 140px;
   overflow-y: auto;
+}
+
+/* shown in place of a card picture that cannot be loaded */
+.no-image {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  overflow: hidden;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  aspect-ratio: 5 / 7;
 }
