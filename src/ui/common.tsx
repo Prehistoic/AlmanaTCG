@@ -134,9 +134,7 @@ export function GameShell({
             {busy ? (
               <>
                 <h2>Downloading card database…</h2>
-                <p className="muted">
-                  One-time download (about 20 MB). It is cached locally afterwards.
-                </p>
+                <p className="muted">One-time download. It is cached locally afterwards.</p>
               </>
             ) : (
               <>
