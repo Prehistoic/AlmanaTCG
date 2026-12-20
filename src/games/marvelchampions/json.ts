@@ -1,9 +1,6 @@
 import { addCopies } from '../import';
 import { externalKey, type CardIndex, type DeckFormat, type DeckSections } from '../types';
-import { SCHEME } from './sync';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord, SCHEME } from './sync';
 
 const firstCode = (id: string, index: CardIndex): string =>
   String(index.byId.get(id)?.externalIds?.[SCHEME]?.[0] ?? id);

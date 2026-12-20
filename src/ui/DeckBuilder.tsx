@@ -7,7 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { cardTotals, deckCoverId, sectionCount, sumQty, validateDeck } from '../core/deck';
+import {
+  cardLimit,
+  cardTotals,
+  deckCoverId,
+  sectionCount,
+  sumQty,
+  validateDeck,
+} from '../core/deck';
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import { hasRarities, type Card, type DeckSections, type ImportResult } from '../games/types';
@@ -197,7 +204,7 @@ function Builder({
   const add = (card: Card, section = card.section) => {
     const def = game.sections.find((s) => s.id === section);
     if (!def) return;
-    const limit = card.copyLimit ?? game.copyLimit;
+    const limit = cardLimit(card, game.copyLimit);
     if ((totals.get(card.id) ?? 0) >= limit)
       return setMsg(`${card.name}: limit is ${limit} copies`);
     if (sectionCount(sections, section) >= def.max)
@@ -503,7 +510,7 @@ function Builder({
                       key={c.id}
                       card={c}
                       qty={sections[s.id][c.id]}
-                      limit={c.copyLimit ?? game.copyLimit}
+                      limit={cardLimit(c, game.copyLimit)}
                       section={s.id}
                       cover={c.id === cover}
                       pickCover={pickingCover}
@@ -596,7 +603,7 @@ function Builder({
                 <CardTile
                   card={c}
                   qty={totals.get(c.id) ?? 0}
-                  limit={c.copyLimit ?? game.copyLimit}
+                  limit={cardLimit(c, game.copyLimit)}
                   selected={i === cursor}
                   shiftSection={game.sideSection}
                   draggable
@@ -630,7 +637,7 @@ function Builder({
                       Target: <RarityBadge game={game} code={target} />
                     </span>
                   )}
-                  <span className="muted">Limit {preview.copyLimit ?? game.copyLimit}</span>
+                  <span className="muted">Limit {cardLimit(preview, game.copyLimit)}</span>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
                   {preview.text}
