@@ -3,6 +3,5 @@
 <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
 <g opacity=".25" fill="none" stroke="#f5c24a" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
-<g transform="translate(400 250)"><polygon points="0,-150 140,110 -140,110" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
-<path d="M-85 20 Q0 -55 85 20 Q0 95 -85 20Z" fill="#14092f" stroke="url(#gold)" stroke-width="8"/><circle cx="0" cy="20" r="26" fill="url(#gold)"/><circle cx="0" cy="20" r="10" fill="#14092f"/></g>
+<g transform="translate(400 250)"><polygon points="0,-150 140,110 -140,110" fill="#0c0f1c" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/><path d="M-85 30 Q0 -45 85 30 Q0 105 -85 30Z" fill="#0c0f1c" stroke="url(#gold)" stroke-width="8"/><circle cy="30" r="26" fill="url(#gold)"/><circle cy="30" r="10" fill="#0c0f1c"/></g>
 </svg>

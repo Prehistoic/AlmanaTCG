@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#3fd488"/><stop offset=".55" stop-color="#0f5132"/><stop offset="1" stop-color="#03140c"/></radialGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient>
-<linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9eef5"/><stop offset="1" stop-color="#8794a6"/></linearGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2f8fe0"/><stop offset=".55" stop-color="#12417a"/><stop offset="1" stop-color="#040d1f"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g opacity=".25" fill="none" stroke="#b6f5d3" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
-<g transform="translate(400 250)"><ellipse rx="125" ry="165" fill="#04170f" stroke="url(#gold)" stroke-width="10"/>
-<ellipse rx="85" ry="125" fill="#0b3a26" opacity=".8"/>
-<polygon points="-8,-150 30,-62 -22,-18 34,52 -6,150 -38,42 14,-26 -30,-72" fill="url(#gold)"/></g>
+<g opacity=".25" fill="none" stroke="#9ccbff" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250)"><polygon points="0,-160 139,-80 139,80 0,160 -139,80 -139,-80" fill="#0c0f1c" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/><polygon points="0,-105 62,0 0,105 -62,0" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/><polygon points="0,-60 30,0 0,60 -30,0" fill="url(#gold)"/><path d="M-139 -80 L-62 0 L-139 80 M139 -80 L62 0 L139 80" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".7"/></g>
 </svg>
