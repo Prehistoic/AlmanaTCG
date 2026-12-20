@@ -176,8 +176,8 @@ function Builder({
     [cards, deferredQ, filters, searching],
   );
   const report = useMemo(
-    () => validateDeck(sections, game.sections, game.copyLimit),
-    [sections, game],
+    () => validateDeck(sections, game.sections, game.copyLimit, game.validate?.(sections, index)),
+    [sections, game, index],
   );
   const totals = useMemo(() => cardTotals(sections), [sections]);
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
@@ -521,6 +521,11 @@ function Builder({
           {report.overLimit.length > 0 && (
             <p className="error">Over the copy limit: {report.overLimit.join(', ')}</p>
           )}
+          {report.ruleIssues.map((issue) => (
+            <p key={issue} className="error">
+              {issue}
+            </p>
+          ))}
         </div>
       </div>
 
