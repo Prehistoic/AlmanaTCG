@@ -5,7 +5,7 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
-First version.
+## 0.2.0 - 2026-12-20
 
 - Yu-Gi-Oh! support with an auto-updating card database (YGOPRODeck), cached locally.
 - Decks organised in groups; deck builder with filters, search, shortcuts and a chosen deck image.
