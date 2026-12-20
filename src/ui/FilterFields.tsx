@@ -22,10 +22,10 @@ const COLOR_SWATCHES: Record<string, string> = {
   purple: '#a259e6',
   colorless: '#9ca3af',
   // Riftbound domains
-  fury: '#e5484d',
-  body: '#22a55b',
+  fury: '#e0262b',
+  body: '#f28c28',
   mind: '#3b82f6',
-  calm: '#2fb5a8',
+  calm: '#3dc56b',
   chaos: '#a259e6',
   order: '#f5c518',
   // Pokémon energy types
