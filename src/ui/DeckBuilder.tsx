@@ -19,6 +19,7 @@ import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import { hasRarities, type Card, type DeckSections, type ImportResult } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
+import { CardImage } from './CardImage';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
 import { confirmDanger, confirmDelete, dialogs } from './dialog';
@@ -119,7 +120,7 @@ const CardTile = memo(function CardTile(props: {
         else actions.add(card);
       }}
     >
-      <img src={card.imageUrl} alt={card.name} loading="lazy" />
+      <CardImage card={card} />
       {props.cover && (
         <span className="cover-badge" title="Deck image">
           ★
@@ -625,7 +626,7 @@ function Builder({
         <div className="box preview">
           {preview ? (
             <>
-              <img src={preview.imageUrl} alt="" />
+              <CardImage card={preview} alt="" />
               <div>
                 <b>{preview.name}</b> <span className="muted">· {preview.typeLine}</span>
                 <div className="row" style={{ margin: '4px 0' }}>

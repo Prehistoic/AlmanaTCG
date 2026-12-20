@@ -5,6 +5,8 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
+- Card pictures that cannot be loaded fall back to the other .png/.jpg extension, then to the card name. Lorcana: free-text cost filter, no set filter. The import box shows an example deck list for each game.
+
 ## 1.0.0 - 2026-12-20
 
 - Disney Lorcana support (Lorcast card data, text-list import and export, two-ink and 60-card rules).

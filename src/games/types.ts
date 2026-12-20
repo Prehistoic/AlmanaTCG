@@ -102,6 +102,8 @@ export interface GameModule {
   defaultTarget: string;
   filters: FilterDef[];
   formats: DeckFormat[];
+  /** A few lines of a deck list this game's import accepts; shown as the import box placeholder. */
+  importExample?: string;
   /** Downloads the full card list. Absent for games not implemented yet. */
   syncCards?: () => Promise<{ cards: Card[]; version?: string }>;
   /** Cheap call returning the current remote database version, to detect updates. */

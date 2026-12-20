@@ -72,8 +72,8 @@ export function ImportDialog({
         }}
       >
         <textarea
-          rows={4}
-          placeholder="Paste a deck list, or drop a file"
+          rows={6}
+          placeholder={`Paste a deck list, or drop a file.${game.importExample ? `\n\nExample:\n${game.importExample}` : ''}`}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

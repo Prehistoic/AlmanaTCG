@@ -21,12 +21,12 @@ export const lorcana: GameModule = {
   filters: [
     { key: 'category', label: 'Type', primary: true },
     { key: 'ink', label: 'Ink' },
-    { key: 'cost', label: 'Cost' },
+    { key: 'cost', label: 'Cost', kind: 'text' },
     { key: 'inkwell', label: 'Inkwell' },
-    { key: 'set', label: 'First set' },
   ],
   // "4 Elsa - Snow Queen" lines, as exported by Dreamborn, Inkable and similar tools.
   formats: [createTextListFormat(sections)],
+  importExample: '4 Elsa - Snow Queen\n3 Mickey Mouse - Brave Little Tailor\n2 Be Our Guest',
   syncCards: syncLorcana,
   checkVersion: checkLorcanaVersion,
 };
