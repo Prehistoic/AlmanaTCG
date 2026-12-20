@@ -25,8 +25,14 @@ const DeckTile = memo(function DeckTile({
   const game = getGame(gameId);
   const { navigate, deleteDeck, saveDeck } = useStore.getState();
   const report = useMemo(
-    () => validateDeck(deck.sections, game.sections, game.copyLimit),
-    [deck.sections, game],
+    () =>
+      validateDeck(
+        deck.sections,
+        game.sections,
+        game.copyLimit,
+        game.validate?.(deck.sections, index),
+      ),
+    [deck.sections, game, index],
   );
   const first = useMemo(
     () => deckCoverId(deck.sections, deck.coverId, game, index),
@@ -50,7 +56,7 @@ const DeckTile = memo(function DeckTile({
           </span>
           <span
             className={report.valid ? 'badge-ok' : 'badge-bad'}
-            title={Object.values(report.sectionIssues).join('\n')}
+            title={[...Object.values(report.sectionIssues), ...report.ruleIssues].join('\n')}
           >
             {report.valid ? 'valid' : 'invalid'}
           </span>
