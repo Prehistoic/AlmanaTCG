@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><radialGradient id="g" cx="50%" cy="45%" r="80%"><stop offset="0" stop-color="#5b3619"/><stop offset=".6" stop-color="#3a2212"/><stop offset="1" stop-color="#160c06"/></radialGradient>
-<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa6b8"/></linearGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#c9b24a"/><stop offset=".55" stop-color="#4f4710"/><stop offset="1" stop-color="#120f03"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9eef5"/><stop offset="1" stop-color="#8794a6"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g opacity=".12" fill="#ffcf8a"><circle cx="150" cy="520" r="90"/><circle cx="640" cy="90" r="70"/><circle cx="700" cy="480" r="110"/></g>
-<g transform="translate(400 270)">
-<g transform="rotate(40)"><path d="M0 -190L22 -150V70H-22V-150Z" fill="url(#steel)" stroke="#fff" stroke-width="3"/><rect x="-70" y="70" width="140" height="18" rx="6" fill="#ffd84d"/><rect x="-12" y="88" width="24" height="70" fill="#fff2c9"/><circle cy="170" r="14" fill="#ffd84d"/></g>
-<g transform="rotate(-40)"><path d="M0 -190L22 -150V70H-22V-150Z" fill="url(#steel)" stroke="#fff" stroke-width="3"/><rect x="-70" y="70" width="140" height="18" rx="6" fill="#ffd84d"/><rect x="-12" y="88" width="24" height="70" fill="#fff2c9"/><circle cy="170" r="14" fill="#ffd84d"/></g>
-</g>
+<g opacity=".25" fill="none" stroke="#fff0a8" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250)"><polygon points="0,-165 20,-120 20,45 -20,45 -20,-120" fill="url(#steel)" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/>
+<rect x="-78" y="45" width="156" height="20" rx="8" fill="url(#gold)"/><rect x="-11" y="65" width="22" height="58" rx="6" fill="#2a1a0a" stroke="url(#gold)" stroke-width="4"/><circle cy="132" r="15" fill="url(#gold)"/>
+<path d="M0 -70 C26 -34 36 -14 36 4 C36 24 20 38 0 38 C-20 38 -36 24 -36 4 C-36 -14 -26 -34 0 -70Z" fill="#c0262c" stroke="#ffe9a3" stroke-width="4"/></g>
 </svg>
