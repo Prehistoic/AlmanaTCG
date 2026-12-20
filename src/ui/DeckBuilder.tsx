@@ -10,7 +10,7 @@ import {
 import { cardTotals, deckCoverId, sectionCount, sumQty, validateDeck } from '../core/deck';
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
-import type { Card, DeckSections, ImportResult } from '../games/types';
+import { hasRarities, type Card, type DeckSections, type ImportResult } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
@@ -612,9 +612,11 @@ function Builder({
                   <span>
                     Owned: <b>{ownedTotal(preview)}</b>
                   </span>
-                  <span>
-                    Target: <RarityBadge game={game} code={target} />
-                  </span>
+                  {hasRarities(game) && (
+                    <span>
+                      Target: <RarityBadge game={game} code={target} />
+                    </span>
+                  )}
                   <span className="muted">Limit {game.copyLimit}</span>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>

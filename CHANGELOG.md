@@ -5,6 +5,8 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
+- Rarity is optional per game: games without rarities only track quantities in the collection, deck builder and buy list.
+
 ## 0.2.0 - 2026-12-20
 
 - Saving a file (backup, deck export, buy list, CSV template) opens the system save dialog, starting in the downloads folder, instead of writing into the app's working directory.

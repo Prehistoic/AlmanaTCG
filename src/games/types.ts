@@ -129,5 +129,12 @@ export interface ComingSoonGame {
 export const rarityDef = (game: GameModule, code: string): RarityDef | undefined =>
   game.rarities.find((r) => r.code === code);
 
-/** Rarity codes from lowest to highest. */
-export const rarityOrder = (game: GameModule): string[] => game.rarities.map((r) => r.code);
+/** Whether rarity matters in this game: a game declares `rarities: []` when it does not. */
+export const hasRarities = (game: GameModule): boolean => game.rarities.length > 0;
+
+/** The one implicit rarity of a game without rarities: copies are only counted per card. */
+export const NO_RARITY = '';
+
+/** Rarity codes from lowest to highest; a game without rarities has the single code NO_RARITY. */
+export const rarityOrder = (game: GameModule): string[] =>
+  hasRarities(game) ? game.rarities.map((r) => r.code) : [NO_RARITY];

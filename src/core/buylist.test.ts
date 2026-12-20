@@ -34,3 +34,21 @@ describe('computeBuyList', () => {
     expect(toCsv(rows).split('\n')[0]).toContain('"Card"');
   });
 });
+
+describe('toCsv without rarities', () => {
+  it('leaves out the target and below-target columns', () => {
+    const rows = computeBuyList({
+      decks,
+      mode: { kind: 'all' },
+      owned: { x: { '': 4 } },
+      targets: {},
+      rarityOrder: [''],
+      defaultTarget: '',
+    });
+    const x = rows.find((r) => r.cardId === 'x')!;
+    expect(x).toMatchObject({ need: 6, owned: 4, missing: 2, belowTarget: 0 });
+    const lines = toCsv(rows, false).split('\n');
+    expect(lines[0]).toBe('"Card","Need","Owned","Missing","Used in"');
+    expect(lines[1]).toBe('"x","6","4","2","A; B"');
+  });
+});
