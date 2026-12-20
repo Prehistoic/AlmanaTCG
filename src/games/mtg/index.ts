@@ -1,7 +1,14 @@
 import { addCopies } from '../import';
-import type { CardIndex, DeckFormat, DeckSections, GameModule, SectionDef } from '../types';
+import type {
+  CardIndex,
+  DeckFormat,
+  DeckSections,
+  GameModule,
+  Ruleset,
+  SectionDef,
+} from '../types';
 import { externalKey } from '../types';
-import { CATEGORIES } from './rules';
+import { CATEGORIES, COLOR_NAMES, COMMANDER_SECTION, validateCommander } from './rules';
 import { checkMtgVersion, FACE_SCHEME, syncMtg } from './sync';
 
 // A constructed deck has at least 60 cards and no upper limit; the sideboard holds at most 15.
@@ -10,12 +17,51 @@ const sections: SectionDef[] = [
   { id: 'sideboard', label: 'Sideboard', min: 0, max: 15 },
 ];
 
+// Commander: one commander (two with partners) and 98 or 99 other cards, each name once. There
+// is no sideboard.
+const commanderSections: SectionDef[] = [
+  { id: COMMANDER_SECTION, label: 'Commander', min: 1, max: 2, singleRow: true },
+  { id: 'main', label: 'Main', min: 98, max: 99 },
+];
+
+const rulesets: Ruleset[] = [
+  {
+    id: 'constructed',
+    label: 'Constructed (60 cards)',
+    sections,
+    sideSection: 'sideboard',
+    // Four copies of a card by name across the deck and sideboard; basic lands and a few cards
+    // that say otherwise carry their own `copyLimit`.
+    copyLimit: 4,
+  },
+  {
+    id: 'commander',
+    label: 'Commander',
+    sections: commanderSections,
+    sideSection: COMMANDER_SECTION,
+    copyLimit: 1,
+    validate: validateCommander,
+    // Lists that put the commander in the sideboard (MTGO) or have no sideboard here.
+    adapt: (deck) => {
+      const out = { ...deck };
+      const side = out.sideboard;
+      const size = Object.values(side ?? {}).reduce((n, q) => n + q, 0);
+      if (!out[COMMANDER_SECTION] && side && size > 0 && size <= 2) {
+        out[COMMANDER_SECTION] = side;
+        delete out.sideboard;
+      }
+      return out;
+    },
+    detect: (text) => /^\s*commander\s*:?\s*$/im.test(text),
+  },
+];
+
 const HEADERS: Record<string, string> = {
   deck: 'main',
   main: 'main',
   maindeck: 'main',
   mainboard: 'main',
-  commander: 'main',
+  commander: COMMANDER_SECTION,
   companion: 'sideboard',
   sideboard: 'sideboard',
 };
@@ -63,6 +109,7 @@ function arenaImport(text: string, index: CardIndex) {
 function arenaExport(deck: DeckSections, index: CardIndex): string {
   const blocks: string[] = [];
   for (const [id, label] of [
+    [COMMANDER_SECTION, 'Commander'],
     ['main', 'Deck'],
     ['sideboard', 'Sideboard'],
   ]) {
@@ -90,17 +137,25 @@ export const mtg: GameModule = {
   available: true,
   sections,
   sideSection: 'sideboard',
-  // Four copies of a card by name across the deck and sideboard; basic lands and a few cards
-  // that say otherwise carry their own `copyLimit`.
   copyLimit: 4,
+  rulesets,
   categoryOrder: [...CATEGORIES.filter((c) => c !== 'Land'), 'Land'],
   // Rarity depends on the printing, not the card: collections count copies of a card only.
   rarities: [],
   defaultTarget: '',
+  // One row: type, subtype (typed, with suggestions), mana value and the colour buttons.
+  subcategories: 'search',
   filters: [
-    { key: 'category', label: 'Type', primary: true },
-    { key: 'color', label: 'Color' },
-    { key: 'cost', label: 'Mana value', kind: 'text' },
+    { key: 'category', label: 'Type', primary: true, span: 3, options: [...CATEGORIES] },
+    { key: 'cost', label: 'Mana value', kind: 'text', span: 2, independent: true },
+    {
+      key: 'color',
+      label: 'Color',
+      kind: 'colors',
+      span: 4,
+      independent: true,
+      options: [...Object.values(COLOR_NAMES), 'Colorless'],
+    },
   ],
   formats: [arenaFormat],
   importExample:

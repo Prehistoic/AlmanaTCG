@@ -50,7 +50,7 @@ const SKIPPED_LAYOUTS = new Set([
   'augment',
 ]);
 /** Bump when the cards are built differently, so cached cards are downloaded again. */
-const DATA_REVISION = 'r1';
+const DATA_REVISION = 'r2';
 
 interface ApiImages {
   small?: string;
