@@ -23,14 +23,14 @@ export const pokemon: GameModule = {
   // Every printing is a card of its own, so the list is narrowed by type and by what is on the card.
   subcategories: 'none',
   filters: [
-    { key: 'category', label: 'Type', primary: true, span: 6 },
+    { key: 'category', label: 'Type', primary: true, span: 3 },
     {
       key: 'type',
       label: 'Energy type',
       kind: 'colors',
       max: 1,
       independent: true,
-      span: 6,
+      span: 9,
       options: [
         'Grass',
         'Fire',
