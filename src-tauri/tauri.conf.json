@@ -23,7 +23,8 @@
         "maximizable": true,
         "minimizable": true,
         "maximized": true,
-        "transparent": true
+        "transparent": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {
