@@ -1,6 +1,6 @@
 [package]
 name = "almanatcg"
-version = "0.2.0"
+version = "1.0.0"
 description = "Multi-game TCG deck builder and collection planner"
 license = ""
 repository = ""

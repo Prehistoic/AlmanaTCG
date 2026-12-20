@@ -5,6 +5,8 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-20
+
 - Disney Lorcana support (Lorcast card data, text-list import and export, two-ink and 60-card rules).
 - Marvel Champions: The Card Game support (MarvelCDB card data and JSON/text decklists, hero, signature card and aspect rules, per-card copy limits).
 - Rarity is optional per game: games without rarities only track quantities in the collection, deck builder and buy list.
