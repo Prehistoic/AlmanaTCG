@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><radialGradient id="g" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#8a45e0"/><stop offset=".6" stop-color="#2a1458"/><stop offset="1" stop-color="#0c0720"/></radialGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#e0457b"/><stop offset=".55" stop-color="#5b1a4a"/><stop offset="1" stop-color="#150611"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9eef5"/><stop offset="1" stop-color="#8794a6"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g stroke="#fff" stroke-opacity=".15" stroke-width="3"><path d="M0 520L800 120M0 120L800 520M400 0V600"/></g>
-<g transform="translate(400 255)"><path d="M0 -150L36 -40L150 0L36 40L0 150L-36 40L-150 0L-36 -40Z" fill="#e9dcff" stroke="#fff" stroke-width="4"/>
-<path d="M0 -105L20 -22L105 0L20 22L0 105L-20 22L-105 0L-20 -22Z" fill="#6a2fc4"/>
-</g>
+<g opacity=".25" fill="none" stroke="#ffc2dc" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250)"><circle r="150" fill="#1a0814" stroke="url(#gold)" stroke-width="10"/><circle r="112" fill="none" stroke="url(#gold)" stroke-width="4" opacity=".6"/>
+<polygon points="-92,-82 -42,-82 0,40 42,-82 92,-82 0,128" fill="url(#gold)"/></g>
 </svg>
