@@ -1,7 +1,7 @@
 import type { CardIndex, DeckSections } from '../types';
 import { INK_SEPARATOR } from './sync';
 
-export const MAX_INKS = 2;
+const MAX_INKS = 2;
 
 /** Inks used by the cards of a deck (a dual-ink card counts for both of its inks). */
 export function inksOf(deck: DeckSections, index: CardIndex): string[] {

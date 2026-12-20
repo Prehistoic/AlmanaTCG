@@ -22,7 +22,7 @@ import type { Card } from '../types';
 
 const API = 'https://api.lorcast.com/v0';
 /** Pause between requests to api.lorcast.com, as the API documentation asks. */
-export const REQUEST_DELAY_MS = 100;
+const REQUEST_DELAY_MS = 100;
 /** Separates the inks of a dual-ink card in `attrs.ink`. */
 export const INK_SEPARATOR = ' / ';
 
@@ -56,7 +56,7 @@ const isString = (v: unknown): v is string => typeof v === 'string';
 const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 
-export function isApiSet(v: unknown): v is ApiSet {
+function isApiSet(v: unknown): v is ApiSet {
   return (
     isRecord(v) && isString(v.code) && isString(v.name) && isString(v.released_at) && v.code !== ''
   );
