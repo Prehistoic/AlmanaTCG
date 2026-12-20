@@ -14,6 +14,8 @@ export interface Deck {
   groupId: string | null;
   /** Card shown as the deck picture; the first card of the main section when unset. */
   coverId?: string;
+  /** How the deck is built (a `Ruleset` id); the game's first ruleset when unset. */
+  ruleset?: string;
   sections: DeckSections;
   updatedAt: number;
 }

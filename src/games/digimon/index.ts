@@ -9,6 +9,9 @@ import {
 } from './sync';
 import { createDigimonTextFormat } from './text';
 
+const TYPES = ['Digi-Egg', 'Digimon', 'Option', 'Tamer'];
+const COLORS = ['Red', 'Blue', 'Yellow', 'Green', 'Black', 'Purple', 'White'];
+
 // The Digi-Egg deck is separate from the 50 main cards.
 const sections: SectionDef[] = [
   { id: EGG_SECTION, label: 'Digi-Egg', min: 0, max: 5, singleRow: true },
@@ -25,15 +28,25 @@ export const digimon: GameModule = {
   // 4 copies of a card number; the cards that allow 50 carry their own `copyLimit`.
   copyLimit: DEFAULT_COPIES,
   validate: validateDigimon,
-  categoryOrder: ['Digi-Egg', 'Digimon', 'Dual', 'Tamer', 'Option'],
+  categoryOrder: ['Digi-Egg', 'Digimon', 'Tamer', 'Option'],
   // No rarities: every card is collected by quantity only.
   rarities: [],
   defaultTarget: '',
+  // One row: type, the colour buttons (a card can have two colours), level and play cost.
+  subcategories: 'none',
   filters: [
-    { key: 'category', label: 'Type', primary: true },
-    { key: 'color', label: 'Color' },
-    { key: 'level', label: 'Level', kind: 'text' },
-    { key: 'cost', label: 'Play cost', kind: 'text' },
+    { key: 'category', label: 'Type', primary: true, span: 3, options: TYPES },
+    {
+      key: 'color',
+      label: 'Color',
+      kind: 'colors',
+      max: 2,
+      span: 5,
+      independent: true,
+      options: COLORS,
+    },
+    { key: 'level', label: 'Level', kind: 'text', span: 2, independent: true },
+    { key: 'cost', label: 'Play cost', kind: 'text', span: 2, independent: true },
   ],
   formats: [createDigimonTextFormat(sections)],
   importExample: '4 Yokomon BT1-001\n4 Agumon BT1-010\n3 Greymon BT1-015',

@@ -4,7 +4,15 @@ import { validateDeck } from '../../core/deck';
 import { parseImport } from '../import';
 import { buildIndex, type Card, type DeckSections } from '../types';
 import { mtg } from '.';
-import { categoryOf, colorLabel, copyLimitOf, subtypesOf, UNLIMITED } from './rules';
+import {
+  canBeCommander,
+  categoryOf,
+  colorLabel,
+  copyLimitOf,
+  subtypesOf,
+  UNLIMITED,
+  validateCommander,
+} from './rules';
 import { checkMtgVersion, isApiCard, syncMtgWith, toCard, versionOf } from './sync';
 
 const img = (kind: string) => ({
@@ -67,6 +75,8 @@ describe('rules', () => {
     expect(categoryOf('Basic Snow Land — Island')).toBe('Land');
     expect(categoryOf('Sorcery // Land')).toBe('Sorcery');
     expect(categoryOf('Conspiracy')).toBe('Conspiracy');
+    expect(categoryOf('Artifact Land')).toBe('Land');
+    expect(categoryOf('instant')).toBe('Instant');
   });
   it('lists the subtypes of every face once', () => {
     expect(subtypesOf('Creature — Human Wizard // Creature — Human Insect')).toEqual([
@@ -183,7 +193,7 @@ describe('syncMtgWith', () => {
       'Delver of Secrets // Insectile Aberration',
       'Mountain',
     ]);
-    expect(result.version).toBe('r1:2026-01-01T10:00:00.000+00:00');
+    expect(result.version).toBe('r2:2026-01-01T10:00:00.000+00:00');
   });
   it('fails on unexpected payloads and HTTP errors', async () => {
     await expect(syncMtgWith(() => json({ nope: 1 }), 0)).rejects.toThrow(/bulk-data response/);
@@ -196,13 +206,13 @@ describe('syncMtgWith', () => {
     await expect(syncMtgWith(bad(`${JSON.stringify(token)}\n`), 0)).rejects.toThrow(/no cards/);
   });
   it('builds the version from the oracle file only', () => {
-    expect(versionOf({ type: 'oracle_cards', updated_at: 'T' })).toBe('r1:T');
+    expect(versionOf({ type: 'oracle_cards', updated_at: 'T' })).toBe('r2:T');
   });
   it('checks the version with the cheap bulk-data call', async () => {
     const real = globalThis.fetch;
     globalThis.fetch = () => json(bulk);
     try {
-      await expect(checkMtgVersion()).resolves.toBe('r1:2026-01-01T10:00:00.000+00:00');
+      await expect(checkMtgVersion()).resolves.toBe('r2:2026-01-01T10:00:00.000+00:00');
     } finally {
       globalThis.fetch = real;
     }
@@ -335,5 +345,64 @@ describe('Arena / MTGO text format', () => {
     expect(r.unknown).toEqual([]);
     expect(r.sections.sideboard).toEqual({ 'Smash to Smithereens': 2 });
     expect(r.sections.main?.Mountain).toBe(20);
+  });
+});
+
+describe('rulesets', () => {
+  const legend: Card = {
+    id: 'Atraxa',
+    name: 'Atraxa',
+    category: 'Creature',
+    typeLine: 'Legendary Creature — Phyrexian Angel',
+    text: '',
+    imageUrl: '',
+    attrs: {},
+    subtypes: [],
+    section: 'main',
+  };
+  const index = buildIndex([legend, ...cards]);
+  const commander = mtg.rulesets?.find((r) => r.id === 'commander');
+  const constructed = mtg.rulesets?.find((r) => r.id === 'constructed');
+
+  it('offers constructed and Commander, constructed first', () => {
+    expect(mtg.rulesets?.map((r) => r.id)).toEqual(['constructed', 'commander']);
+    expect(constructed?.copyLimit).toBe(4);
+    expect(commander?.copyLimit).toBe(1);
+    expect(commander?.sections.map((s) => s.id)).toEqual(['commander', 'main']);
+  });
+  it('knows which cards can lead a deck', () => {
+    expect(canBeCommander(legend)).toBe(true);
+    expect(canBeCommander(cards[0])).toBe(false);
+    expect(canBeCommander({ ...cards[0], text: 'Atraxa can be your commander.' })).toBe(true);
+  });
+  it('needs 100 cards with a commander that may lead', () => {
+    const bad = validateCommander(
+      { commander: { 'Lightning Bolt': 1 }, main: { Mountain: 98 } },
+      index,
+    );
+    expect(bad).toEqual([
+      'A Commander deck has exactly 100 cards (found 99)',
+      'A commander must be a legendary creature or say it can be your commander',
+    ]);
+    expect(validateCommander({ commander: { Atraxa: 1 }, main: { Mountain: 99 } }, index)).toEqual(
+      [],
+    );
+  });
+  it('recognises a Commander list and files its commander separately', () => {
+    const text = 'Commander\n1 Atraxa\n\nDeck\n1 Lightning Bolt\n';
+    expect(commander?.detect?.(text)).toBe(true);
+    expect(constructed?.detect).toBeUndefined();
+    expect(parseImport(mtg, index, text).sections).toEqual({
+      commander: { Atraxa: 1 },
+      main: { 'Lightning Bolt': 1 },
+    });
+  });
+  it('takes a sideboard commander (MTGO) as the commander', () => {
+    const adapted = commander?.adapt?.({ main: { Mountain: 99 }, sideboard: { Atraxa: 1 } });
+    expect(adapted).toEqual({ main: { Mountain: 99 }, commander: { Atraxa: 1 } });
+  });
+  it('exports the commander section', () => {
+    const text = mtg.formats[0].export({ commander: { Atraxa: 1 }, main: { Mountain: 2 } }, index);
+    expect(text.startsWith('Commander\n1 Atraxa')).toBe(true);
   });
 });
