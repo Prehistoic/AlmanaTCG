@@ -144,3 +144,28 @@ describe('collectionTemplateCsv example', () => {
     expect(csv.split('\n')[1]).toBe('Dark Magician,C,1');
   });
 });
+
+describe('a game without rarities', () => {
+  const plain = { rarities: [] } as unknown as GameModule;
+
+  it('counts copies per card, ignoring any Rarity column', () => {
+    const r = parseCollectionCsv(
+      'Card,Rarity,Quantity\nDark Magician,SR,2\nPot of Greed,,1',
+      plain,
+      index,
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.entries).toEqual([
+      { cardId: 'Dark Magician', rarity: '', qty: 2 },
+      { cardId: 'Pot of Greed', rarity: '', qty: 1 },
+    ]);
+  });
+
+  it('has a template without the Rarity column that parses back', () => {
+    const csv = collectionTemplateCsv(plain, cards);
+    expect(csv.split('\n')[0]).toBe('Card,Quantity');
+    const r = parseCollectionCsv(csv, plain, index);
+    expect(r.errors).toEqual([]);
+    expect(r.entries).toHaveLength(1);
+  });
+});

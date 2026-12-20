@@ -61,19 +61,18 @@ export function summarize(rows: readonly BuyRow[]) {
   };
 }
 
-export function toCsv(rows: readonly BuyRow[]): string {
+/** CSV of the buy list; without rarities the target and below-target columns are left out. */
+export function toCsv(rows: readonly BuyRow[], withRarity = true): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const lines = [
-    ['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in']
-      .map(esc)
-      .join(','),
-  ];
+  const header = withRarity
+    ? ['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in']
+    : ['Card', 'Need', 'Owned', 'Missing', 'Used in'];
+  const lines = [header.map(esc).join(',')];
   for (const r of rows) {
-    lines.push(
-      [r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')]
-        .map(esc)
-        .join(','),
-    );
+    const cells = withRarity
+      ? [r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')]
+      : [r.cardId, r.need, r.owned, r.missing, r.usedIn.join('; ')];
+    lines.push(cells.map(esc).join(','));
   }
   return lines.join('\n') + '\n';
 }
