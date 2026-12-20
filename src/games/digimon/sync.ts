@@ -27,6 +27,7 @@
  */
 import type { Card } from '../types';
 import { isRecord, isString, isNumber, isOptional } from '../guards';
+import { MULTI } from '../search';
 
 const API = 'https://digimoncard.io/api-public';
 const SERIES = 'Digimon Card Game';
@@ -36,7 +37,6 @@ const NO_PICTURE = /^BD/;
 export const EGG_SECTION = 'egg';
 export const MAIN_SECTION = 'main';
 export const EGG_TYPE = 'Digi-Egg';
-export const COLOR_SEPARATOR = ' / ';
 /** The default copy limit of a card number. */
 export const DEFAULT_COPIES = 4;
 
@@ -124,7 +124,7 @@ export function toCard(c: ApiCard): Card {
   const attrs: Record<string, string> = {
     category: categoryOf(c.type),
     baseName: c.name,
-    color: colors.join(COLOR_SEPARATOR),
+    color: colors.join(MULTI),
   };
   if (c.level != null) attrs.level = String(c.level);
   if (c.play_cost != null) attrs.cost = String(c.play_cost);

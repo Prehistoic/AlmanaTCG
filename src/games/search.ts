@@ -9,7 +9,7 @@ const activeFilters = (filters: Record<string, string>): ActiveFilters =>
     .filter(([, value]) => value !== '');
 
 /** Separates the values of a card that has several ("Blue / Red"). */
-const MULTI = ' / ';
+export const MULTI = ' / ';
 
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 

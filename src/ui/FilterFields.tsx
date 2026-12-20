@@ -1,15 +1,12 @@
 import { useId, useMemo } from 'react';
 import { Select } from './Select';
-import { filterOptions, subtypeOptions } from '../games/search';
+import { filterOptions, MULTI, subtypeOptions } from '../games/search';
 import type { Card, FilterDef, GameModule } from '../games/types';
 
 const toSelectOptions = (values: string[]) => [
   { value: '', label: '(All)' },
   ...values.map((v) => ({ value: v, label: v })),
 ];
-
-/** Separates the colours picked in a 'colors' filter, as on the cards ("Blue / Red"). */
-const COLOR_SEPARATOR = ' / ';
 
 const COLOR_SWATCHES: Record<string, string> = {
   white: '#f4f1e4',
@@ -23,7 +20,7 @@ const COLOR_SWATCHES: Record<string, string> = {
 };
 
 const pickedColors = (value: string | undefined): string[] =>
-  value ? value.split(COLOR_SEPARATOR).filter(Boolean) : [];
+  value ? value.split(MULTI).filter(Boolean) : [];
 
 /** A row of colour buttons; a click picks or drops a colour, and at the limit the oldest pick goes. */
 function ColorPicker({
@@ -39,11 +36,10 @@ function ColorPicker({
 }) {
   const picked = pickedColors(value);
   const toggle = (color: string) => {
-    if (picked.includes(color))
-      return onChange(picked.filter((c) => c !== color).join(COLOR_SEPARATOR));
+    if (picked.includes(color)) return onChange(picked.filter((c) => c !== color).join(MULTI));
     const next = [...picked, color];
     const max = def.max ?? options.length;
-    onChange(next.slice(Math.max(0, next.length - max)).join(COLOR_SEPARATOR));
+    onChange(next.slice(Math.max(0, next.length - max)).join(MULTI));
   };
   return (
     <div className="color-picker" role="group" aria-label={def.label}>
@@ -86,16 +82,27 @@ export function FilterFields({
   const primary = game.filters.find((f) => f.primary)?.key;
   const primaryValue = primary ? (filters[primary] ?? '') : '';
   const subcategories = game.subcategories ?? 'select';
-  const options = useMemo(
-    () =>
-      filterOptions(
-        cards,
-        game.filters.map((f) => f.key),
-      ),
-    [cards, game],
+  const valueLists = useMemo(() => {
+    const found = filterOptions(
+      cards,
+      game.filters.map((filter) => filter.key),
+    );
+    return Object.fromEntries(
+      game.filters.map((filter) => [filter.key, filter.options ?? found[filter.key] ?? []]),
+    );
+  }, [cards, game]);
+  const selectOptions = useMemo(
+    () => Object.fromEntries(Object.entries(valueLists).map(([k, v]) => [k, toSelectOptions(v)])),
+    [valueLists],
   );
-  const valuesOf = (f: FilterDef): string[] => f.options ?? options[f.key] ?? [];
-  const subtypes = useMemo(() => subtypeOptions(cards, primaryValue), [cards, primaryValue]);
+  const subtypes = useMemo(
+    () => (subcategories === 'none' ? [] : subtypeOptions(cards, primaryValue)),
+    [cards, primaryValue, subcategories],
+  );
+  const subtypeSelectOptions = useMemo(
+    () => toSelectOptions(primaryValue ? subtypes : []),
+    [primaryValue, subtypes],
+  );
   const span = (n: number) => ({ gridColumn: `span ${compact ? 6 : n}` });
 
   const change = (f: FilterDef, value: string) => {
@@ -127,7 +134,7 @@ export function FilterFields({
               ) : f.kind === 'colors' ? (
                 <ColorPicker
                   def={f}
-                  options={valuesOf(f)}
+                  options={valueLists[f.key]}
                   value={filters[f.key] ?? ''}
                   onChange={(value) => change(f, value)}
                 />
@@ -137,7 +144,7 @@ export function FilterFields({
                   value={filters[f.key] ?? ''}
                   disabled={gated}
                   onChange={(value) => change(f, value)}
-                  options={toSelectOptions(valuesOf(f))}
+                  options={selectOptions[f.key]}
                 />
               )}
             </div>
@@ -149,7 +156,7 @@ export function FilterFields({
                   value={filters.subtype ?? ''}
                   disabled={!primaryValue}
                   onChange={(value) => onChange({ ...filters, subtype: value })}
-                  options={toSelectOptions(primaryValue ? subtypes : [])}
+                  options={subtypeSelectOptions}
                 />
               </div>
             )}

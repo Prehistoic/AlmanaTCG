@@ -1,3 +1,4 @@
+import { MULTI } from '../search';
 import type { Card, CardIndex, DeckSections } from '../types';
 
 /** Stands for "any number of copies" (basic lands and cards such as Relentless Rats). */
@@ -70,11 +71,10 @@ export const COLOR_NAMES: Record<string, string> = {
   R: 'Red',
   G: 'Green',
 };
-export const COLOR_SEPARATOR = ' / ';
 
 /** "Blue / Red" for a two-colour card, "Colorless" for none. */
 export const colorLabel = (colors: readonly string[]): string =>
-  colors.length === 0 ? 'Colorless' : colors.map((c) => COLOR_NAMES[c] ?? c).join(COLOR_SEPARATOR);
+  colors.length === 0 ? 'Colorless' : colors.map((c) => COLOR_NAMES[c] ?? c).join(MULTI);
 
 export const isBasicLand = (card: Card): boolean => card.copyLimit === UNLIMITED;
 

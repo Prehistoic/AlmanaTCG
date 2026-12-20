@@ -259,18 +259,17 @@ function Builder({
       rules.sections.find((s) => s.id === section) ??
       rules.sections.find((s) => s.id === card.section);
     if (!def) return;
-    section = def.id;
     const limit = cardLimit(card, rules.copyLimit);
     if ((totals.get(card.id) ?? 0) >= limit)
       return setMsg(`${card.name}: limit is ${limit} copies`);
-    if (sectionCount(sections, section) >= def.max)
+    if (sectionCount(sections, def.id) >= def.max)
       return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
     // The first card of a deck becomes its image; after that only the Deck image button changes it.
     setCoverId(coverAfterAdd(sections, coverId, card.id));
     edit({
       ...sections,
-      [section]: { ...sections[section], [card.id]: (sections[section]?.[card.id] ?? 0) + 1 },
+      [def.id]: { ...sections[def.id], [card.id]: (sections[def.id]?.[card.id] ?? 0) + 1 },
     });
   };
 
@@ -446,10 +445,11 @@ function Builder({
       );
       if (!ok) return;
     }
-    const imported = fitToRuleset(result.sections, rulesFor(game, choice.ruleset));
-    setRulesetId(rulesFor(game, choice.ruleset).id);
+    const next = rulesFor(game, choice.ruleset);
+    const imported = fitToRuleset(result.sections, next);
+    setRulesetId(next.id);
     edit(imported);
-    setCoverId(deckCoverId(imported, undefined, game, index, rulesFor(game, choice.ruleset)));
+    setCoverId(deckCoverId(imported, undefined, game, index, next));
     if (choice.name) setName(choice.name);
     setGroupId(choice.groupId);
     setMsg(

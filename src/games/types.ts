@@ -67,6 +67,8 @@ export interface Ruleset {
   /** Max copies of one card in a deck. */
   copyLimit: number;
   validate?: (sections: DeckSections, index: CardIndex) => string[];
+  /** Section that takes the cards of sections this ruleset lacks (default: the first). */
+  fallbackSection?: string;
   /** Moves the cards of a deck list written for another ruleset into this one's sections. */
   adapt?: (sections: DeckSections) => DeckSections;
   /** True when a pasted deck list is written for this ruleset. */
@@ -192,11 +194,11 @@ export function rulesFor(game: GameModule, rulesetId?: string): Ruleset {
   };
 }
 
-/** Moves the cards of sections the ruleset does not have into its first section. */
+/** Moves the cards of sections the ruleset does not have into its fallback (else first) section. */
 export function fitToRuleset(sections: DeckSections, rules: Ruleset): DeckSections {
   const adapted = rules.adapt ? rules.adapt(sections) : sections;
   const known = new Set(rules.sections.map((s) => s.id));
-  const first = rules.sections[0]?.id;
+  const first = rules.fallbackSection ?? rules.sections[0]?.id;
   const out: DeckSections = {};
   for (const [id, cards] of Object.entries(adapted)) {
     const target = known.has(id) || !first ? id : first;

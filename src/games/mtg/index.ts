@@ -40,6 +40,7 @@ const rulesets: Ruleset[] = [
     sections: commanderSections,
     sideSection: COMMANDER_SECTION,
     copyLimit: 1,
+    fallbackSection: 'main',
     validate: validateCommander,
     // Lists that put the commander in the sideboard (MTGO) or have no sideboard here.
     adapt: (deck) => {

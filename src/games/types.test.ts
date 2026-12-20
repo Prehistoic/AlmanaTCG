@@ -46,6 +46,15 @@ describe('rulesets', () => {
     const fitted = fitToRuleset({ main: { x: 1 }, side: { x: 2, y: 1 } }, rulesFor(game, 'b'));
     expect(fitted).toEqual({ main: { x: 3, y: 1 } });
   });
+  it("sends cards to the ruleset's fallback section when it names one", () => {
+    const rules = {
+      ...rulesFor(game, 'a'),
+      sections: [sec('commander'), sec('main')],
+      fallbackSection: 'main',
+    };
+    const side = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`c${i}`, 1]));
+    expect(Object.keys(fitToRuleset({ sideboard: side }, rules))).toEqual(['main']);
+  });
   it('keeps sections the ruleset has', () => {
     const deck = { main: { x: 1 }, side: { y: 1 } };
     expect(fitToRuleset(deck, rulesFor(game, 'a'))).toEqual(deck);
@@ -74,6 +83,15 @@ describe('rulesets', () => {
   it('moves the cards of unknown sections into the first section', () => {
     const fitted = fitToRuleset({ main: { x: 1 }, side: { x: 2, y: 1 } }, rulesFor(game, 'b'));
     expect(fitted).toEqual({ main: { x: 3, y: 1 } });
+  });
+  it("sends cards to the ruleset's fallback section when it names one", () => {
+    const rules = {
+      ...rulesFor(game, 'a'),
+      sections: [sec('commander'), sec('main')],
+      fallbackSection: 'main',
+    };
+    const side = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`c${i}`, 1]));
+    expect(Object.keys(fitToRuleset({ sideboard: side }, rules))).toEqual(['main']);
   });
   it('keeps sections the ruleset has', () => {
     const deck = { main: { x: 1 }, side: { y: 1 } };

@@ -193,7 +193,8 @@ export function Decks({ gameId }: { gameId: string }) {
         const index = cards.index;
         const onImport = async (result: ImportResult, choice: ImportChoice) => {
           setImporting(false);
-          const rules = rulesFor(getGame(gameId), choice.ruleset);
+          const game = getGame(gameId);
+          const rules = rulesFor(game, choice.ruleset);
           const sections = fitToRuleset(result.sections, rules);
           saveDeck({
             id: newId(),
@@ -201,7 +202,7 @@ export function Decks({ gameId }: { gameId: string }) {
             name: choice.name || 'Imported deck',
             groupId: choice.groupId,
             ruleset: rules.id,
-            coverId: deckCoverId(sections, undefined, getGame(gameId), index, rules),
+            coverId: deckCoverId(sections, undefined, game, index, rules),
             sections,
             updatedAt: Date.now(),
           });
