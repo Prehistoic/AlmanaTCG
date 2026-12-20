@@ -7,7 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { cardTotals, deckCoverId, sectionCount, sumQty, validateDeck } from '../core/deck';
+import {
+  cardLimit,
+  cardTotals,
+  deckCoverId,
+  sectionCount,
+  sumQty,
+  validateDeck,
+} from '../core/deck';
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import { hasRarities, type Card, type DeckSections, type ImportResult } from '../games/types';
@@ -176,7 +183,14 @@ function Builder({
     [cards, deferredQ, filters, searching],
   );
   const report = useMemo(
-    () => validateDeck(sections, game.sections, game.copyLimit, game.validate?.(sections, index)),
+    () =>
+      validateDeck(
+        sections,
+        game.sections,
+        game.copyLimit,
+        game.validate?.(sections, index),
+        index,
+      ),
     [sections, game, index],
   );
   const totals = useMemo(() => cardTotals(sections), [sections]);
@@ -190,8 +204,9 @@ function Builder({
   const add = (card: Card, section = card.section) => {
     const def = game.sections.find((s) => s.id === section);
     if (!def) return;
-    if ((totals.get(card.id) ?? 0) >= game.copyLimit)
-      return setMsg(`${card.name}: limit is ${game.copyLimit} copies`);
+    const limit = cardLimit(card, game.copyLimit);
+    if ((totals.get(card.id) ?? 0) >= limit)
+      return setMsg(`${card.name}: limit is ${limit} copies`);
     if (sectionCount(sections, section) >= def.max)
       return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
@@ -495,7 +510,7 @@ function Builder({
                       key={c.id}
                       card={c}
                       qty={sections[s.id][c.id]}
-                      limit={game.copyLimit}
+                      limit={cardLimit(c, game.copyLimit)}
                       section={s.id}
                       cover={c.id === cover}
                       pickCover={pickingCover}
@@ -588,7 +603,7 @@ function Builder({
                 <CardTile
                   card={c}
                   qty={totals.get(c.id) ?? 0}
-                  limit={game.copyLimit}
+                  limit={cardLimit(c, game.copyLimit)}
                   selected={i === cursor}
                   shiftSection={game.sideSection}
                   draggable
@@ -622,7 +637,7 @@ function Builder({
                       Target: <RarityBadge game={game} code={target} />
                     </span>
                   )}
-                  <span className="muted">Limit {game.copyLimit}</span>
+                  <span className="muted">Limit {cardLimit(preview, game.copyLimit)}</span>
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
                   {preview.text}

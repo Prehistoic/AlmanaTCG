@@ -11,11 +11,13 @@ export interface Card {
   /** Filterable string attributes (keys match FilterDef.key). */
   attrs: Record<string, string>;
   /** Alternative ids used by import/export formats, per scheme (e.g. Yu-Gi-Oh! `passcode`). */
-  externalIds?: Record<string, number[]>;
+  externalIds?: Record<string, (number | string)[]>;
   /** Finer classification within the category (e.g. Fusion, Quick-Play). */
   subtypes: string[];
   /** Deck section this card goes to by default. */
   section: string;
+  /** Max copies of this card in a deck, overriding the game's `copyLimit`. */
+  copyLimit?: number;
 }
 
 export interface RarityDef {

@@ -65,3 +65,21 @@ describe('deckCoverId', () => {
     expect(deckCoverId({}, undefined, game, index)).toBeUndefined();
   });
 });
+
+describe('per-card copy limits', () => {
+  const index = {
+    byId: new Map([
+      ['a', { id: 'a', copyLimit: 1 }],
+      ['b', { id: 'b', copyLimit: 6 }],
+      ['c', { id: 'c' }],
+    ]),
+  } as unknown as CardIndex;
+
+  it('replaces the game limit for a card that has its own', () => {
+    const r = validateDeck({ main: { a: 2, b: 5, c: 3 } }, sections, 3, [], index);
+    expect(r.overLimit).toEqual(['a']);
+  });
+  it('uses the game limit when no index is given', () => {
+    expect(validateDeck({ main: { a: 2 } }, sections, 3).overLimit).toEqual([]);
+  });
+});

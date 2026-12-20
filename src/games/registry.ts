@@ -1,5 +1,6 @@
 import type { ComingSoonGame, GameModule } from './types';
 import { lorcana } from './lorcana';
+import { marvelchampions } from './marvelchampions';
 import { yugioh } from './yugioh';
 
 const comingSoon = (id: string, name: string, image: string): ComingSoonGame => ({
@@ -12,6 +13,7 @@ const comingSoon = (id: string, name: string, image: string): ComingSoonGame => 
 export const games: (GameModule | ComingSoonGame)[] = [
   yugioh,
   lorcana,
+  marvelchampions,
   comingSoon('mtg', 'Magic: The Gathering', '/games/mtg.svg'),
   comingSoon('digimon', 'Digimon Card Game', '/games/digimon.svg'),
   comingSoon('swu', 'Star Wars: Unlimited', '/games/swu.svg'),

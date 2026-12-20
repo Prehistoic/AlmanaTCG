@@ -54,11 +54,16 @@ export function copiesOf(deck: DeckSections, cardId: string): number {
   return Object.values(deck).reduce((n, s) => n + (s[cardId] ?? 0), 0);
 }
 
+/** Copies of a card allowed in a deck: its own limit when it has one, else the game's. */
+export const cardLimit = (card: { copyLimit?: number } | undefined, gameLimit: number): number =>
+  card?.copyLimit ?? gameLimit;
+
 export function validateDeck(
   deck: DeckSections,
   sections: readonly SectionDef[],
   copyLimit: number,
   ruleIssues: readonly string[] = [],
+  index?: CardIndex,
 ): DeckReport {
   const counts: Record<string, number> = {};
   const sectionIssues: Record<string, string> = {};
@@ -68,7 +73,10 @@ export function validateDeck(
     if (n < s.min) sectionIssues[s.id] = `${s.label} needs at least ${s.min} cards`;
     else if (n > s.max) sectionIssues[s.id] = `${s.label} allows at most ${s.max} cards`;
   }
-  const overLimit = [...cardTotals(deck)].filter(([, q]) => q > copyLimit).map(([id]) => id);
+  // A card may carry its own limit (Marvel Champions), which replaces the game's.
+  const overLimit = [...cardTotals(deck)]
+    .filter(([id, q]) => q > cardLimit(index?.byId.get(id), copyLimit))
+    .map(([id]) => id);
   return {
     counts,
     sectionIssues,

@@ -7,7 +7,7 @@ export const SCHEME = 'passcode';
 export function sectionPasscodes(deck: DeckSections, section: string, index: CardIndex): number[] {
   return Object.entries(deck[section] ?? {}).flatMap(([id, qty]) => {
     const code = index.byId.get(id)?.externalIds?.[SCHEME]?.[0];
-    return code === undefined ? [] : Array<number>(qty).fill(code);
+    return typeof code === 'number' ? Array<number>(qty).fill(code) : [];
   });
 }
 
