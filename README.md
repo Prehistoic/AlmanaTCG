@@ -7,10 +7,12 @@
 Desktop app (Tauri + React + TypeScript) to build decks for several trading card games, track the
 cards you own (with their rarity where it matters), and see what you still need to buy.
 
-Supported games: **Yu-Gi-Oh!** (card data from YGOPRODeck), **Disney Lorcana** (Lorcast API) and
-**Marvel Champions: The Card Game** (MarvelCDB). Rarity is only tracked for games that declare
-rarities (Yu-Gi-Oh!); the others count quantities. Magic: The Gathering, Digimon, Star Wars:
-Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG appear as "coming soon".
+Supported games: **Yu-Gi-Oh!** (YGOPRODeck), **Disney Lorcana** (Lorcast), **Marvel Champions: The
+Card Game** (MarvelCDB), **Magic: The Gathering** (Scryfall), **Digimon Card Game** (digimoncard.io),
+**Star Wars: Unlimited** (SWU-DB), **Flesh and Blood** (the-fab-cube community dataset),
+**Riftbound** (Riftcodex) and **Pokémon TCG** (pokemon-tcg-data). Rarity is only tracked for games
+that declare rarities (Yu-Gi-Oh!, Star Wars: Unlimited); the others count quantities.
+Cardfight!! Vanguard appears as "coming soon" (no stable free card data source yet).
 
 ## Features
 
@@ -38,8 +40,7 @@ Unlimited, Cardfight!! Vanguard, Flesh and Blood, Riftbound and Pokémon TCG app
 
 - `src/core/` — pure logic with unit tests: need calculators (all / any N / N per group), rarity
   status, deck validation, quantity helpers and shared sorting.
-- `src/games/` — one `GameModule` per game (`types.ts`, `registry.ts`, `yugioh/`, `lorcana/`,
-  `marvelchampions/`). A module declares its deck sections, rarities (none when rarity does not
+- `src/games/` — one `GameModule` per game (`types.ts`, `registry.ts`, `yugioh/` and one folder per other game). A module declares its deck sections, rarities (none when rarity does not
   matter, and how pickers lay them out), an optional `validate` for game rules and per-card `copyLimit`, filters, import/export formats, card
   sync and the per-game rules the generic code relies on (`categoryOrder`, `sideSection`,
   `cardSchemaVersion`, a `primary` filter, format `detect`). Adding a game means writing a module and

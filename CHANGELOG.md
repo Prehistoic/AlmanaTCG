@@ -5,6 +5,7 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
+- Magic: The Gathering, Digimon Card Game, Star Wars: Unlimited, Flesh and Blood, Riftbound and Pokémon TCG support (card data, deck rules, text list import and export).
 - Card pictures that cannot be loaded fall back to the other .png/.jpg extension, then to the card name. Lorcana pictures now show on Linux (JPEG source instead of AVIF). The game tiles share one look. Lorcana: free-text cost filter, no set filter. The import box shows an example deck list for each game.
 
 ## 1.0.0 - 2026-12-20
