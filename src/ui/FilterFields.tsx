@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { Select } from './Select';
-import { filterOptions, MULTI, subtypeOptions } from '../games/search';
+import { filterOptions, MULTI, onlyKey, subtypeOptions } from '../games/search';
 import type { Card, FilterDef, GameModule } from '../games/types';
 
 /** "(All)" then the values, with "Other" last whatever its alphabetical place. */
@@ -56,12 +56,16 @@ function ColorPicker({
   def,
   options,
   value,
+  only,
   onChange,
+  onOnly,
 }: {
   def: FilterDef;
   options: string[];
   value: string;
+  only: boolean;
   onChange(value: string): void;
+  onOnly(only: boolean): void;
 }) {
   const picked = pickedColors(value);
   const toggle = (color: string) => {
@@ -84,6 +88,20 @@ function ColorPicker({
           onClick={() => toggle(color)}
         />
       ))}
+      {(def.max ?? options.length) > 1 && (
+        <label
+          className="only-toggle"
+          title="Only cards of exactly the chosen colours, not combinations with others"
+        >
+          <input
+            type="checkbox"
+            checked={only}
+            disabled={picked.length === 0}
+            onChange={(e) => onOnly(e.target.checked)}
+          />
+          only
+        </label>
+      )}
     </div>
   );
 }
@@ -168,7 +186,9 @@ export function FilterFields({
                   def={f}
                   options={valueLists[f.key]}
                   value={filters[f.key] ?? ''}
+                  only={!!filters[onlyKey(f.key)]}
                   onChange={(value) => change(f, value)}
+                  onOnly={(only) => onChange({ ...filters, [onlyKey(f.key)]: only ? '1' : '' })}
                 />
               ) : (
                 <Select

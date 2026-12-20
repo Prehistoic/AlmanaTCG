@@ -82,6 +82,15 @@ describe('filter matching', () => {
     expect(names({ color: 'Red / Blue' })).toEqual(['Fire // Ice']);
     expect(names({ color: 'Green' })).toEqual([]);
   });
+  it('with the only flag, excludes combinations with other colours', () => {
+    expect(names({ color: 'Red', 'color:only': '1' })).toEqual(['Bolt', 'lower']);
+    expect(names({ color: 'Blue / Red', 'color:only': '1' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'red', 'color:only': '' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
+  });
+  it('does not count the only flag alone as a filter', () => {
+    expect(hasActiveFilters({ 'color:only': '1' })).toBe(false);
+    expect(names({ 'color:only': '1' })).toHaveLength(4);
+  });
   it('matches a subtype exactly or by part of its name', () => {
     expect(names({ subtype: 'elf' })).toHaveLength(4);
     expect(names({ subtype: 'Wa' })).toEqual([]);
