@@ -11,6 +11,8 @@ import {
 import {
   cardLimit,
   cardTotals,
+  limitGroup,
+  limitTotals,
   coverAfterAdd,
   deckCoverId,
   sectionCount,
@@ -20,6 +22,7 @@ import {
 import { sortCards } from '../core/sort';
 import { getGame } from '../games/registry';
 import {
+  cardLabel,
   fitToRuleset,
   hasRarities,
   rulesFor,
@@ -99,6 +102,8 @@ interface TileActions {
 const CardTile = memo(function CardTile(props: {
   card: Card;
   qty: number;
+  /** Copies counted against the limit when several cards share it (default: `qty`). */
+  used?: number;
   limit: number;
   actions: TileActions;
   section?: string;
@@ -141,8 +146,10 @@ const CardTile = memo(function CardTile(props: {
           ★
         </span>
       )}
-      {qty > 0 && <span className={`qty ${qty >= props.limit ? 'full' : ''}`}>{qty}</span>}
-      {tipAt && <NameTip name={card.name} anchor={tipAt} />}
+      {qty > 0 && (
+        <span className={`qty ${(props.used ?? qty) >= props.limit ? 'full' : ''}`}>{qty}</span>
+      )}
+      {tipAt && <NameTip name={cardLabel(card)} anchor={tipAt} />}
     </div>
   );
 });
@@ -248,6 +255,8 @@ function Builder({
     [sections, rules, index],
   );
   const totals = useMemo(() => cardTotals(sections), [sections]);
+  const limitUsed = useMemo(() => limitTotals(sections, index), [sections, index]);
+  const usedOf = (card: Card): number => limitUsed.get(limitGroup(card, card.id)) ?? 0;
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
   const currentPage = Math.min(page, pageCount - 1);
   // Keep the stored page valid when the results shrink, so they do not jump back later.
@@ -270,8 +279,7 @@ function Builder({
       rules.sections.find((s) => s.id === card.section);
     if (!def) return;
     const limit = cardLimit(card, rules.copyLimit);
-    if ((totals.get(card.id) ?? 0) >= limit)
-      return setMsg(`${card.name}: limit is ${limit} copies`);
+    if (usedOf(card) >= limit) return setMsg(`${card.name}: limit is ${limit} copies`);
     if (sectionCount(sections, def.id) >= def.max)
       return setMsg(`${def.label} is full (${def.max})`);
     setMsg('');
@@ -598,6 +606,7 @@ function Builder({
                       key={c.id}
                       card={c}
                       qty={sections[s.id][c.id]}
+                      used={c.limitKey ? usedOf(c) : undefined}
                       limit={cardLimit(c, rules.copyLimit)}
                       section={s.id}
                       cover={c.id === cover}
@@ -691,6 +700,7 @@ function Builder({
                 <CardTile
                   card={c}
                   qty={totals.get(c.id) ?? 0}
+                  used={c.limitKey ? usedOf(c) : undefined}
                   limit={cardLimit(c, rules.copyLimit)}
                   selected={i === cursor}
                   shiftSection={rules.sideSection}
@@ -719,7 +729,7 @@ function Builder({
             <>
               <CardImage card={preview} alt="" />
               <div>
-                <b>{preview.name}</b> <span className="muted">· {preview.typeLine}</span>
+                <b>{cardLabel(preview)}</b> <span className="muted">· {preview.typeLine}</span>
                 <div className="row" style={{ margin: '4px 0' }}>
                   <span>
                     Owned: <b>{ownedTotal(preview)}</b>

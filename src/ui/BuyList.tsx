@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
 import { getGame } from '../games/registry';
-import { hasRarities, rarityOrder } from '../games/types';
+import { hasRarities, labelOf, rarityOrder } from '../games/types';
 import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
@@ -258,7 +258,9 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                 void download(
                   'buy-list.csv',
                   toCsv(
-                    rows.filter((r) => r.missing > 0 || r.belowTarget > 0),
+                    rows
+                      .filter((r) => r.missing > 0 || r.belowTarget > 0)
+                      .map((r) => ({ ...r, cardId: labelOf(index, r.cardId) })),
                     rarities,
                   ),
                   'text/csv',
@@ -295,7 +297,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                     </td>
                     <td>
                       <span className="tip">
-                        {r.cardId}
+                        {labelOf(index, r.cardId)}
                         <span className="tt">Used in: {r.usedIn.join(', ')}</span>
                       </span>
                     </td>

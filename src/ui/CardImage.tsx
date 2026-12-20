@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Card } from '../games/types';
+import { cardLabel, type Card } from '../games/types';
 import { imageCandidates } from './cardImage';
 
 /**
@@ -10,7 +10,7 @@ import { imageCandidates } from './cardImage';
 export function CardImage({
   card,
   className,
-  alt = card.name,
+  alt = cardLabel(card),
 }: {
   card: Card;
   className?: string;
@@ -26,8 +26,8 @@ function Picture({ card, className, alt }: { card: Card; className?: string; alt
   const src = candidates[attempt];
   if (src === undefined)
     return (
-      <div className={`no-image ${className ?? ''}`} title={card.name}>
-        {card.name}
+      <div className={`no-image ${className ?? ''}`} title={cardLabel(card)}>
+        {cardLabel(card)}
       </div>
     );
   return (

@@ -31,6 +31,21 @@ describe('searchCards', () => {
   });
 });
 
+describe('searchCards with variants', () => {
+  const printings = [
+    { ...mk('Pikachu', ''), id: 'a-2', variant: 'ABC 2' },
+    { ...mk('Pikachu', ''), id: 'a-10', variant: 'ABC 10' },
+    { ...mk('Pikachu', ''), id: 'b-1', variant: 'XYZ 1' },
+  ];
+  it('finds a printing by its code and orders printings of a name by it', () => {
+    expect(searchCards(printings, 'pikachu abc', false, {}).map((c) => c.id)).toEqual([
+      'a-2',
+      'a-10',
+    ]);
+    expect(searchCards(printings, 'xyz 1', false, {}).map((c) => c.id)).toEqual(['b-1']);
+  });
+});
+
 describe('hasActiveFilters', () => {
   it('ignores blank values', () => {
     expect(hasActiveFilters({ category: ' ', level: '' })).toBe(false);

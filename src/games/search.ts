@@ -52,7 +52,7 @@ const lowered = new WeakMap<Card, { name: string; text?: string }>();
 function lowerCase(card: Card, withText: boolean) {
   let entry = lowered.get(card);
   if (!entry) {
-    entry = { name: card.name.toLowerCase() };
+    entry = { name: (card.variant ? `${card.name} ${card.variant}` : card.name).toLowerCase() };
     lowered.set(card, entry);
   }
   if (withText) entry.text ??= card.text.toLowerCase();
@@ -80,7 +80,12 @@ export function searchCards(
     matched.push({ card, rank });
   }
   return matched
-    .sort((a, b) => a.rank - b.rank || compareText(a.card.name, b.card.name))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        compareText(a.card.name, b.card.name) ||
+        compareText(a.card.variant ?? '', b.card.variant ?? ''),
+    )
     .map((m) => m.card);
 }
 
