@@ -8,12 +8,35 @@ const activeFilters = (filters: Record<string, string>): ActiveFilters =>
     .map(([name, raw]): [string, string] => [name, raw.trim()])
     .filter(([, value]) => value !== '');
 
-const matchesActive = (card: Card, active: ActiveFilters): boolean =>
-  active.every(([name, value]) =>
-    name === 'subtype' ? card.subtypes.includes(value) : card.attrs[name] === value,
-  );
+/** Separates the values of a card that has several ("Blue / Red"). */
+const MULTI = ' / ';
 
-/** A predicate for the non-empty filters (select filters match exactly, subtype by membership). */
+const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** The value matches when the card has all of its parts ("Red" matches "Blue / Red"), ignoring case. */
+function matchesAttr(attr: string | undefined, value: string): boolean {
+  if (attr === undefined) return false;
+  const have = attr.toLowerCase().split(MULTI);
+  return value
+    .toLowerCase()
+    .split(MULTI)
+    .every((part) => have.includes(part));
+}
+
+const matchesActive = (card: Card, active: ActiveFilters): boolean =>
+  active.every(([name, value]) => {
+    if (name === 'subtype') return card.subtypes.some((t) => same(t, value));
+    if (name === 'subtypeText') {
+      const needle = value.toLowerCase();
+      return card.subtypes.some((t) => t.toLowerCase().includes(needle));
+    }
+    return matchesAttr(card.attrs[name], value);
+  });
+
+/**
+ * A predicate for the non-empty filters: values match ignoring case, a multi-part value needs every
+ * part on the card, `subtype` matches one of the card's subtypes and `subtypeText` part of one.
+ */
 export function filterMatcher(filters: Record<string, string>): (card: Card) => boolean {
   const active = activeFilters(filters);
   return (card) => matchesActive(card, active);
@@ -70,20 +93,32 @@ function cached<T>(cards: readonly Card[], key: string, compute: () => T): T {
   return perCards.get(key) as T;
 }
 
+/** Keeps one spelling of each value, whatever its case, preferring one that is not all lower case. */
+function addValue(found: Map<string, string>, value: string | undefined): void {
+  if (!value) return;
+  const key = value.toLowerCase();
+  const have = found.get(key);
+  if (have === undefined || (have === key && value !== key)) found.set(key, value);
+}
+
 export function filterOptions(cards: readonly Card[], keys: string[]): Record<string, string[]> {
   return cached(cards, `filters:${keys.join(',')}`, () => {
-    const sets: Record<string, Set<string>> = Object.fromEntries(
-      keys.map((k) => [k, new Set<string>()]),
+    const found: Record<string, Map<string, string>> = Object.fromEntries(
+      keys.map((k) => [k, new Map<string, string>()]),
     );
-    for (const c of cards) for (const k of keys) if (c.attrs[k]) sets[k].add(c.attrs[k]);
-    return Object.fromEntries(keys.map((k) => [k, [...sets[k]].sort(compareText)]));
+    for (const c of cards) for (const k of keys) addValue(found[k], c.attrs[k]);
+    return Object.fromEntries(keys.map((k) => [k, [...found[k].values()].sort(compareText)]));
   });
 }
 
+/** The subtypes of the cards of a category, or of all cards when the category is empty. */
 export function subtypeOptions(cards: readonly Card[], category: string): string[] {
   return cached(cards, `subtypes:${category}`, () => {
-    const set = new Set<string>();
-    for (const c of cards) if (c.category === category) for (const t of c.subtypes) set.add(t);
-    return [...set].sort(compareText);
+    const found = new Map<string, string>();
+    for (const c of cards) {
+      if (category && !same(c.category, category)) continue;
+      for (const t of c.subtypes) addValue(found, t);
+    }
+    return [...found.values()].sort(compareText);
   });
 }
