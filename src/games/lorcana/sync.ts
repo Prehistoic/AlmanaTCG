@@ -16,15 +16,17 @@
  * oldest first, so one request per set instead of paging through the whole card search.
  * The same card appears in many printings (reprints, promos, other sets): they share a name and
  * version, which is how the game identifies a card, so they collapse to one entry (the oldest
- * printing). Pictures: Lorcast only serves AVIF, which WebKitGTK (Linux) cannot show, so the JPEG
- * from TCGplayer's image CDN (by the card's TCGplayer id, which Lorcast provides) comes first and the
- * AVIF is the fallback. TCGplayer publishes no hotlinking terms for that CDN. Cards without an ink (Illumineer's Quest cards) cannot go in a deck and are skipped.
+ * printing). Cards without an ink (Illumineer's Quest cards) cannot go in a deck and are skipped.
+ *
+ * Pictures: Lorcast only serves AVIF, which WebKitGTK (Linux) cannot show, so the JPEG from
+ * TCGplayer's image CDN (by the card's TCGplayer id, which Lorcast provides) comes first and the
+ * AVIF is the fallback. TCGplayer publishes no hotlinking terms for that CDN.
  */
 import type { Card } from '../types';
 
 const API = 'https://api.lorcast.com/v0';
-/** Pause between requests to api.lorcast.com, as the API documentation asks. */
 const TCGPLAYER_IMAGES = 'https://product-images.tcgplayer.com/fit-in/437x610';
+/** Pause between requests to api.lorcast.com, as the API documentation asks. */
 const REQUEST_DELAY_MS = 100;
 /** Separates the inks of a dual-ink card in `attrs.ink`. */
 export const INK_SEPARATOR = ' / ';

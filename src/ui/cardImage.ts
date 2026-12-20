@@ -12,5 +12,5 @@ export function alternateImageUrl(url: string): string | undefined {
 export function imageCandidates(card: { imageUrl: string; imageFallbacks?: string[] }): string[] {
   const other = alternateImageUrl(card.imageUrl);
   const rest = card.imageFallbacks ?? (other ? [other] : []);
-  return [card.imageUrl, ...rest].filter((url, i, all) => url !== '' && all.indexOf(url) === i);
+  return card.imageUrl ? [card.imageUrl, ...rest] : [];
 }
