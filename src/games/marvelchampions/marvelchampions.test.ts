@@ -216,6 +216,15 @@ describe('MarvelCDB text export', () => {
     expect(r.unknown).toEqual([]);
     expect(r.sections).toEqual({ hero: { b1: 1 }, main: { c1a: 1, c1b: 1 } });
   });
+  it('reads names that carry their own quotes and brackets', () => {
+    const quoted = buildIndex([
+      ...cards,
+      ...parseCards([raw('01091', '"Bring It!"', 'event', 'aggression', { pack_name: 'Drax' })]),
+    ]);
+    const r = fmt.import('D\n\nSpider-Man\nPacks: x\n\nEvents\n3x "Bring It!" (Drax)\n', quoted);
+    expect(r.unknown).toEqual([]);
+    expect(r.sections.main).toEqual({ '01091': 3 });
+  });
   it('reports an unknown hero', () => {
     expect(fmt.import('Deck\n\nNobody\nPacks: x\n', index).unknown).toEqual(['Nobody']);
   });
