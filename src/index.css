@@ -1089,7 +1089,14 @@ th.name-col {
   gap: 6px;
   align-items: center;
   justify-content: center;
-  margin-top: 12px;
+  /* Stays at the bottom of the scrolling results, so the pages are always within reach. */
+  position: sticky;
+  bottom: -12px;
+  margin: 12px -12px -12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  z-index: 5;
 }
 .pager button {
   min-width: 34px;
