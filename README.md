@@ -1,4 +1,8 @@
-# AlmanaTCG
+<p align="center">
+  <img src="public/logo.svg" alt="AlmanaTCG logo" width="96" />
+</p>
+
+<h1 align="center">AlmanaTCG</h1>
 
 Desktop app (Tauri + React + TypeScript) to build decks for several trading card games, track the
 cards you own with their rarity, and see what you still need to buy.
