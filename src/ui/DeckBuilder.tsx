@@ -36,6 +36,7 @@ import { GroupSelect } from './GroupSelect';
 import { Select } from './Select';
 import { Dropdown } from './Dropdown';
 import { FilterFields } from './FilterFields';
+import { Pager } from './Pager';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { hasActiveFilters, searchCards } from '../games/search';
 import { forGame } from '../store/model';
@@ -221,7 +222,7 @@ function Builder({
   const [dirty, setDirty] = useState(false);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [msg, setMsg] = useState('');
@@ -247,7 +248,16 @@ function Builder({
     [sections, rules, index],
   );
   const totals = useMemo(() => cardTotals(sections), [sections]);
-  const visible = useMemo(() => results.slice(0, shown), [results, shown]);
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
+  const currentPage = Math.min(page, pageCount - 1);
+  // Keep the stored page valid when the results shrink, so they do not jump back later.
+  useEffect(() => {
+    if (page > pageCount - 1) setPage(pageCount - 1);
+  }, [page, pageCount]);
+  const visible = useMemo(
+    () => results.slice(currentPage * PAGE, (currentPage + 1) * PAGE),
+    [results, currentPage],
+  );
 
   const edit = (next: DeckSections) => {
     setSections(next);
@@ -634,7 +644,7 @@ function Builder({
               onChange={(e) => {
                 setQ(e.target.value);
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             />
             <FilterFields
@@ -644,7 +654,7 @@ function Builder({
               onChange={(next) => {
                 setFilters(next);
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             />
           </div>
@@ -653,7 +663,7 @@ function Builder({
               className="primary"
               onClick={() => {
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
                 if (!q) searchRef.current?.focus();
               }}
             >
@@ -664,7 +674,7 @@ function Builder({
                 setQ('');
                 setFilters({});
                 setCursor(null);
-                setShown(PAGE);
+                setPage(0);
               }}
             >
               Reset
@@ -690,11 +700,15 @@ function Builder({
               </div>
             ))}
           </div>
-          {results.length > shown && (
-            <button style={{ marginTop: 10 }} onClick={() => setShown(shown + PAGE)}>
-              Show more
-            </button>
-          )}
+          <Pager
+            page={currentPage}
+            pageCount={pageCount}
+            onChange={(p) => {
+              setPage(p);
+              setCursor(null);
+              gridRef.current?.scrollIntoView({ block: 'start' });
+            }}
+          />
           {!searching && (
             <p className="muted">Type a name or card text, or pick a filter, to see cards.</p>
           )}

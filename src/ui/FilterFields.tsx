@@ -48,7 +48,7 @@ function ColorPicker({
           key={color}
           type="button"
           className={`swatch ${picked.includes(color) ? 'on' : ''}`}
-          style={{ background: COLOR_SWATCHES[color.toLowerCase()] ?? '#777' }}
+          style={{ backgroundColor: COLOR_SWATCHES[color.toLowerCase()] ?? '#777' }}
           title={color}
           aria-label={color}
           aria-pressed={picked.includes(color)}
@@ -167,6 +167,7 @@ export function FilterFields({
                   aria-label="Subtype"
                   placeholder="any"
                   list={listId}
+                  disabled={!primaryValue}
                   value={filters.subtypeText ?? ''}
                   onChange={(e) => onChange({ ...filters, subtypeText: e.target.value })}
                 />
