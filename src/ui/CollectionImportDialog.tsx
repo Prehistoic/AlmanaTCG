@@ -33,6 +33,7 @@ export function CollectionImportDialog({
   const [fileError, setFileError] = useState('');
   const [outcome, setOutcome] = useState<Outcome | undefined>();
   const [over, setOver] = useState(false);
+  const [savedTo, setSavedTo] = useState<string | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const loadFile = async (file: File) => {
@@ -67,10 +68,20 @@ export function CollectionImportDialog({
 
   return (
     <Modal title="Import collection from CSV" onClose={onClose} width={440}>
-      <p className="hint">
-        Columns: <b>Card</b> (required), <b>Rarity</b> (default {game.rarities[0]?.name}) and{' '}
-        <b>Quantity</b> (default 1). Quantities are added to the cards you already own.
-      </p>
+      <a
+        href="#template"
+        onClick={(e) => {
+          e.preventDefault();
+          void download(
+            'collection-template.csv',
+            collectionTemplateCsv(game, cards),
+            'text/csv',
+          ).then(setSavedTo);
+        }}
+      >
+        Download the CSV template
+      </a>
+      {savedTo && <span className="hint">Template saved to {savedTo}</span>}
       <div
         className={`drop-zone ${over ? 'over' : ''}`}
         onDragOver={(e) => {
@@ -120,13 +131,6 @@ export function CollectionImportDialog({
       )}
       <div className="modal-actions">
         <button onClick={() => fileRef.current?.click()}>Open file…</button>
-        <button
-          onClick={() =>
-            download('collection-template.csv', collectionTemplateCsv(game, cards), 'text/csv')
-          }
-        >
-          Download template
-        </button>
         <input
           ref={fileRef}
           type="file"

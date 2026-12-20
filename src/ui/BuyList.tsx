@@ -252,7 +252,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
             <div className="grow" />
             <button
               onClick={() =>
-                download(
+                void download(
                   'buy-list.csv',
                   toCsv(rows.filter((r) => r.missing > 0 || r.belowTarget > 0)),
                   'text/csv',

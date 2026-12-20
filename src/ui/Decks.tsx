@@ -84,7 +84,10 @@ const DeckTile = memo(function DeckTile({
                   <button
                     onClick={() => {
                       close();
-                      download(`${deck.name}.${fmt.extension}`, fmt.export(deck.sections, index));
+                      void download(
+                        `${deck.name}.${fmt.extension}`,
+                        fmt.export(deck.sections, index),
+                      );
                     }}
                   >
                     Export {fmt.extension.toUpperCase()}

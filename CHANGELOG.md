@@ -5,8 +5,9 @@ All notable user-visible changes are listed here. Releases are published automat
 
 ## Unreleased
 
-First version.
+## 0.2.0 - 2026-12-20
 
+- Saving a file (backup, deck export, buy list, CSV template) opens the system save dialog, starting in the downloads folder, instead of writing into the app's working directory.
 - Yu-Gi-Oh! support with an auto-updating card database (YGOPRODeck), cached locally.
 - Decks organised in groups; deck builder with filters, search, shortcuts and a chosen deck image.
 - Import and export of YDK, YDKE and text lists, with deck name and group chosen on import.
@@ -14,5 +15,6 @@ First version.
 - Collection import from CSV, with a downloadable template.
 - Buy list for all decks, any N at once or N per group, with missing and below-target copies.
 - JSON backup and restore.
+- Automatic updates: signed releases, a check on startup and in About, data backed up before installing and restored if the new version cannot read it.
 - Saved data that cannot be read (for example written by a newer version) is left untouched and the app says so, instead of starting empty and saving over it.
 - Windows installer and Linux packages (AppImage, `.deb`, `.rpm`) built and published by CI on every merge to `main`.

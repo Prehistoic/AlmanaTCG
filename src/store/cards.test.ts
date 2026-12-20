@@ -23,6 +23,7 @@ function memoryKV(initial: Record<string, unknown> = {}): KV {
   return {
     get: async <T>(k: string) => data.get(k) as T | undefined,
     set: async (k, v) => void data.set(k, v),
+    remove: async (k) => void data.delete(k),
   };
 }
 
@@ -110,5 +111,47 @@ describe('unreadable saved data', () => {
     useStore.setState({ loaded: false, dataError: undefined });
     await useStore.getState().init();
     expect(useStore.getState()).toMatchObject({ loaded: true, dataError: undefined });
+  });
+});
+
+describe('startup after an update', () => {
+  const good = { ...emptyState(), groups: [{ id: 'g', game: 'yugioh', name: 'G' }] };
+
+  it('restores the pre-update backup when the saved data is unreadable, and says so', async () => {
+    const kv = memoryKV({
+      state: { version: 99 },
+      'update-backup': { fromVersion: '0.2.0', createdAt: 1, state: good },
+    });
+    setKV(kv);
+    useStore.setState({ loaded: false, dataError: undefined, restoredFromBackup: false });
+    await useStore.getState().init();
+    expect(useStore.getState()).toMatchObject({ dataError: undefined, restoredFromBackup: true });
+    expect(useStore.getState().data.groups).toHaveLength(1);
+    expect(await kv.get('state')).toEqual(good);
+    expect(await kv.get('state:failed-update')).toEqual({ version: 99 });
+  });
+
+  it('drops the backup once the new version has started with readable data', async () => {
+    const kv = memoryKV({
+      state: good,
+      'update-backup': { fromVersion: '0.2.0', createdAt: 1, state: good },
+    });
+    setKV(kv);
+    useStore.setState({ loaded: false, dataError: undefined, restoredFromBackup: false });
+    await useStore.getState().init();
+    expect(await kv.get('update-backup')).toBeUndefined();
+    expect(useStore.getState().restoredFromBackup).toBe(false);
+  });
+
+  it('keeps the backup while the data stays unreadable and there is nothing to restore', async () => {
+    const kv = memoryKV({
+      state: { version: 99 },
+      'update-backup': { fromVersion: '0.2.0', createdAt: 1, state: { version: 98 } },
+    });
+    setKV(kv);
+    useStore.setState({ loaded: false, dataError: undefined, restoredFromBackup: false });
+    await useStore.getState().init();
+    expect(useStore.getState().dataError).toBeDefined();
+    expect(await kv.get('update-backup')).toBeDefined();
   });
 });

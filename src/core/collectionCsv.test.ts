@@ -137,3 +137,10 @@ describe('addOwned', () => {
     expect(owned).toEqual({ 'Dark Magician': { C: 2 } });
   });
 });
+
+describe('collectionTemplateCsv example', () => {
+  it('skips cards whose name does not start with a letter or digit', () => {
+    const csv = collectionTemplateCsv(game, [card('???'), card('Dark Magician')]);
+    expect(csv.split('\n')[1]).toBe('Dark Magician,C,1');
+  });
+});
