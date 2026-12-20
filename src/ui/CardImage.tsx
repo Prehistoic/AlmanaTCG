@@ -36,8 +36,9 @@ function Picture({ card, className, alt }: { card: Card; className?: string; alt
       alt={alt}
       loading="lazy"
       onError={() => {
-        const other = alternateImageUrl(card.imageUrl);
-        if (other && src === card.imageUrl) setSrc(other);
+        // One retry with the other extension, only from the card's own URL.
+        const other = src === card.imageUrl ? alternateImageUrl(src) : undefined;
+        if (other) setSrc(other);
         else setFailed(true);
       }}
     />
