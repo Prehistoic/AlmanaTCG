@@ -76,7 +76,17 @@ runner (Ubuntu 22.04) builds the AppImage, `.deb` and `.rpm` packages. A GitHub 
 `v<major>.<minor>.<run number>` (major and minor come from `package.json`) is then published with
 all of them attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
 
-### Updates
+## Install
+
+Download the latest build from the [releases page](https://github.com/Prehistoic/AlmanaTCG/releases).
+
+- **Windows**: run the `*-setup.exe` installer.
+- **Linux**: `chmod +x AlmanaTCG_*.AppImage && ./AlmanaTCG_*.AppImage`, or install the `.deb`
+  (`sudo apt install ./AlmanaTCG_*.deb`) or the `.rpm` (`sudo dnf install ./AlmanaTCG-*.rpm`).
+  Runtime dependencies: `webkit2gtk-4.1` and `gtk3` (installed automatically with the `.deb` and
+  `.rpm`; the AppImage needs them on the system and FUSE 2 to run).
+
+## Updates
 
 Releases are signed. The app checks the latest release's `latest.json` on startup (and from
 About → Check for updates), offers the new version and restarts after installing it. The updater
@@ -89,11 +99,3 @@ Your data lives in the app's data folder (a SQLite file), outside the install di
 update never overwrites it. Before installing, the app copies your data aside; the copy is removed
 once the new version has started and read it. If the new version cannot read the data, the copy is
 put back and the app says so. Data written by a newer version is never opened or overwritten.
-
-Download the latest build from the [releases page](https://github.com/Prehistoic/AlmanaTCG/releases).
-
-- **Windows**: run the `*-setup.exe` installer.
-- **Linux**: `chmod +x AlmanaTCG_*.AppImage && ./AlmanaTCG_*.AppImage`, or install the `.deb`
-  (`sudo apt install ./AlmanaTCG_*.deb`) or the `.rpm` (`sudo dnf install ./AlmanaTCG-*.rpm`).
-  Runtime dependencies: `webkit2gtk-4.1` and `gtk3` (installed automatically with the `.deb` and
-  `.rpm`; the AppImage needs them on the system and FUSE 2 to run).

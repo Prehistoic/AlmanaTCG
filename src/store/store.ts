@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { addOwned, type OwnedEntry } from '../core/collectionCsv';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
-import { readSavedState } from './migrate';
-import { clearBackup, restoreAfterFailedUpdate, STATE_KEY } from '../update/safety';
+import { readSavedState, STATE_KEY } from './migrate';
+import { clearBackup, restoreAfterFailedUpdate } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,

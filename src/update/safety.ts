@@ -1,8 +1,7 @@
 import type { KV } from '../storage/kv';
-import { readSavedState } from '../store/migrate';
+import { readSavedState, STATE_KEY } from '../store/migrate';
 import type { PersistedState } from '../store/model';
 
-export const STATE_KEY = 'state';
 export const BACKUP_KEY = 'update-backup';
 const FAILED_KEY = 'state:failed-update';
 

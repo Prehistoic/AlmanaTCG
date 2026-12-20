@@ -2,6 +2,9 @@ import { findGame } from '../games/registry';
 import type { GameModule } from '../games/types';
 import { emptyState, isPersistedState, type PersistedState } from './model';
 
+/** Storage key of the persisted state. */
+export const STATE_KEY = 'state';
+
 function fixRarity(game: GameModule, code: string): string {
   const mapped = game.legacyRarities?.[code] ?? code;
   return game.rarities.some((r) => r.code === mapped) ? mapped : game.defaultTarget;
