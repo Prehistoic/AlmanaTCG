@@ -16,7 +16,7 @@ const comingSoon = (id: string, name: string, image: string): ComingSoonGame => 
   available: false,
 });
 
-export const games: (GameModule | ComingSoonGame)[] = [
+const all: (GameModule | ComingSoonGame)[] = [
   yugioh,
   lorcana,
   marvelchampions,
@@ -27,6 +27,12 @@ export const games: (GameModule | ComingSoonGame)[] = [
   fab,
   riftbound,
   pokemon,
+];
+
+/** The games shown on the home screen: the ones that are implemented first, coming soon ones last. */
+export const games: (GameModule | ComingSoonGame)[] = [
+  ...all.filter((g) => g.available),
+  ...all.filter((g) => !g.available),
 ];
 
 /** The implemented game with this id, if any. */
