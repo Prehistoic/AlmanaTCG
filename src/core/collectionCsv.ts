@@ -2,7 +2,6 @@ import { rarityOrder, type Card, type CardIndex, type GameModule } from '../game
 
 export const MAX_CSV_BYTES = 2_000_000;
 const MAX_QTY = 9999;
-const HEADER = ['Card', 'Rarity', 'Quantity'];
 
 /** One validated row: add `qty` copies of `cardId` in `rarity`. */
 export interface OwnedEntry {
@@ -115,7 +114,7 @@ const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : 
 
 /** A correctly formatted CSV: the header and one example row. */
 export function collectionTemplateCsv(game: GameModule, cards: readonly Card[]): string {
-  const lines = [HEADER.join(',')];
+  const lines = ['Card,Rarity,Quantity'];
   const example = cards[0];
   if (example) lines.push([esc(example.name), esc(rarityOrder(game)[0] ?? ''), '1'].join(','));
   return lines.join('\n') + '\n';
