@@ -2,6 +2,7 @@
 // Usage: node scripts/check-version.mjs [branch name]
 // Prints the version on success; exits with 1 and explains the problem otherwise.
 import { readFileSync } from 'node:fs';
+import { console } from 'node:console';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
