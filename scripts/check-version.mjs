@@ -2,7 +2,6 @@
 // Usage: node scripts/check-version.mjs [branch name]
 // Prints the version on success; exits with 1 and explains the problem otherwise.
 import { readFileSync } from 'node:fs';
-import { console } from 'node:console';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
@@ -47,10 +46,10 @@ function main() {
   };
   const problems = versionProblems({ versions, branch: process.argv[2] });
   if (problems.length > 0) {
-    for (const problem of problems) console.error(`error: ${problem}`);
+    for (const problem of problems) process.stderr.write(`error: ${problem}\n`);
     process.exit(1);
   }
-  console.log(versions['package.json']);
+  process.stdout.write(`${versions['package.json']}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
