@@ -10,7 +10,8 @@ cards you own (with their rarity where it matters), and see what you still need 
 Supported games: **Yu-Gi-Oh!** (YGOPRODeck), **Disney Lorcana** (Lorcast), **Marvel Champions: The
 Card Game** (MarvelCDB), **Magic: The Gathering** (Scryfall), **Digimon Card Game** (digimoncard.io),
 **Star Wars: Unlimited** (SWU-DB), **Flesh and Blood** (the-fab-cube community dataset),
-**Riftbound** (Riftcodex) and **Pokémon TCG** (pokemon-tcg-data). Rarity is only tracked for games
+**Riftbound** (Riftcodex), **Pokémon TCG** (pokemon-tcg-data) and **One Piece Card Game** (OPTCG
+Records, one Leader and 50 cards, 4 copies per card number, colours matching the Leader). Rarity is only tracked for games
 that declare rarities (Yu-Gi-Oh!, Star Wars: Unlimited); the others count quantities.
 Flesh and Blood decks are built in **Constructed** (adult hero, at least 60 deck cards, at most 80 deck
 and arena cards, 3 copies) or **Silver Age** (young hero, exactly 40 deck cards, at most 55 deck and

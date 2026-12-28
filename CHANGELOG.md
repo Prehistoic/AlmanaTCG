@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- One Piece Card Game support (OPTCG Records card data, one Leader and 50 cards, 4 copies per card number, colours shared with the Leader, text list import and export such as `4xOP01-006`). Collection and buy list count quantities per card number, as rarity belongs to the print.
 - Flesh and Blood: Constructed and Silver Age formats, chosen per deck (existing decks stay Constructed). Young heroes are now in the card index. Banned, suspended and living legend checks are gone, and so is the "Not legal in Classic Constructed" message. Card data is downloaded again once to include the young heroes.
 - Cards printed sideways (battlefields, bases, planes...) are no longer cropped in search results, decks and thumbnails.
 - The deck image button in the deck builder is yellow, so it stands out from the other actions.
