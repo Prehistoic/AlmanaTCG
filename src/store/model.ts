@@ -25,6 +25,8 @@ export interface Scenario {
   n: number;
   /** Decks switched off for the buy list (new decks are enabled by default). */
   disabledDeckIds: string[];
+  /** Per-group deck counts (by group id, `UNGROUPED` for no group) that override `n` in per-group mode. */
+  groupCounts?: Record<string, number>;
 }
 
 export interface PersistedState {
@@ -49,8 +51,18 @@ export const emptyState = (): PersistedState => ({
 
 export const defaultScenario = (): Scenario => ({ mode: 'all', n: 2, disabledDeckIds: [] });
 
+/** Keeps only the whole, non-negative counts (stored data is not trusted). */
+function cleanCounts(counts: Record<string, number> | undefined): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(counts ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0),
+  );
+}
+
 export function toBuildMode(s: Scenario): BuildMode {
-  return s.mode === 'all' ? { kind: 'all' } : { kind: s.mode, n: Math.max(1, Math.floor(s.n)) };
+  if (s.mode === 'all') return { kind: 'all' };
+  const n = Math.max(1, Math.floor(s.n));
+  if (s.mode === 'any') return { kind: 'any', n };
+  return { kind: 'perGroup', n, counts: cleanCounts(s.groupCounts) };
 }
 
 export function isPersistedState(value: unknown): value is PersistedState {

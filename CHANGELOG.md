@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list, "N decks per group at once": each group can have its own number of decks (0 skips it), reset to the global N, with the total shown.
 - Deck groups can be reordered, by dragging the ⋮⋮ handle of a group or with its up and down buttons. The order is saved and used everywhere groups are listed.
 - A deck opens in the deck builder when you click it in the deck list (Enter or Space when focused); its buttons keep their own action.
 - Export options show only the name of the data format (no more "(copy)" after Pokémon TCG Live and YDKE).
