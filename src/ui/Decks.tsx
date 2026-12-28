@@ -168,7 +168,8 @@ export function Decks({ gameId }: { gameId: string }) {
   const game = getGame(gameId);
   const allDecks = useStore((s) => s.data.decks);
   const allGroups = useStore((s) => s.data.groups);
-  const { navigate, renameGroup, deleteGroup, saveDeck } = useStore.getState();
+  const { navigate, renameGroup, deleteGroup, saveDeck, moveGroup, shiftGroup } =
+    useStore.getState();
   const [over, setOver] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
@@ -178,6 +179,11 @@ export function Decks({ gameId }: { gameId: string }) {
   const drop = (e: React.DragEvent, groupId: string | null) => {
     e.preventDefault();
     setOver(null);
+    const movedGroup = e.dataTransfer.getData('text/group');
+    if (movedGroup) {
+      if (groupId) moveGroup(movedGroup, groupId);
+      return;
+    }
     const deck = decks.find((d) => d.id === e.dataTransfer.getData('text/deck'));
     if (deck && deck.groupId !== groupId) saveDeck({ ...deck, groupId });
   };
@@ -223,7 +229,8 @@ export function Decks({ gameId }: { gameId: string }) {
                 <h1>Decks</h1>
                 {groups.length > 0 && (
                   <div className="hint" style={{ marginTop: 4 }}>
-                    Tip: drag a deck onto a group to move it.
+                    Tip: drag a deck onto a group to move it, or a group by its ⋮⋮ handle to
+                    reorder.
                   </div>
                 )}
               </div>
@@ -249,9 +256,34 @@ export function Decks({ gameId }: { gameId: string }) {
                       {...target(g.id)}
                     >
                       <div className="group-head">
+                        <span
+                          className="drag-handle"
+                          draggable
+                          title="Drag to move the group"
+                          aria-hidden="true"
+                          onDragStart={(e) => e.dataTransfer.setData('text/group', g.id)}
+                        >
+                          ⋮⋮
+                        </span>
                         <h2>{g.name}</h2>
                         <span className="muted">{bucketDecks.length} decks</span>
                         <div className="grow" />
+                        <button
+                          className="ghost"
+                          aria-label={`Move ${g.name} up`}
+                          disabled={groups[0]?.id === g.id}
+                          onClick={() => shiftGroup(g.id, -1)}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          className="ghost"
+                          aria-label={`Move ${g.name} down`}
+                          disabled={groups.at(-1)?.id === g.id}
+                          onClick={() => shiftGroup(g.id, 1)}
+                        >
+                          ▼
+                        </button>
                         <button
                           className="ghost"
                           onClick={async () => {

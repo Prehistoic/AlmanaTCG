@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Deck groups can be reordered, by dragging the ⋮⋮ handle of a group or with its up and down buttons. The order is saved and used everywhere groups are listed.
 - A deck opens in the deck builder when you click it in the deck list (Enter or Space when focused); its buttons keep their own action.
 - Export options show only the name of the data format (no more "(copy)" after Pokémon TCG Live and YDKE).
 - Release versions are exactly the one committed in `package.json`, `tauri.conf.json` and `Cargo.toml` (no more CI run number appended); CI checks that the three agree and that a `release/<version>` branch carries its version. The earlier `v1.0.x` builds (up to v1.0.99) all correspond to 1.0.0; versions keep increasing from there (1.1.0 > 1.0.99).

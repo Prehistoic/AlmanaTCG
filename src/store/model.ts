@@ -84,3 +84,27 @@ export function groupDecks(groups: readonly Group[], decks: readonly Deck[]): De
     { group: null, decks: decks.filter((d) => !d.groupId) },
   ];
 }
+
+/**
+ * Moves a group into the slot of another group of the same game: it ends up where the target was,
+ * and the groups in between shift by one. The list is returned unchanged when the move is not valid.
+ */
+export function moveGroup(groups: readonly Group[], id: string, targetId: string): Group[] {
+  const moved = groups.find((g) => g.id === id);
+  const target = groups.find((g) => g.id === targetId);
+  if (!moved || !target || id === targetId || moved.game !== target.game) return [...groups];
+  const without = groups.filter((g) => g.id !== id);
+  const at = without.findIndex((g) => g.id === targetId);
+  const after = groups.indexOf(moved) < groups.indexOf(target);
+  without.splice(after ? at + 1 : at, 0, moved);
+  return without;
+}
+
+/** Moves a group one place up (-1) or down (1) among the groups of its game. */
+export function shiftGroup(groups: readonly Group[], id: string, step: -1 | 1): Group[] {
+  const moved = groups.find((g) => g.id === id);
+  if (!moved) return [...groups];
+  const siblings = groups.filter((g) => g.game === moved.game);
+  const neighbour = siblings[siblings.indexOf(moved) + step];
+  return neighbour ? moveGroup(groups, id, neighbour.id) : [...groups];
+}
