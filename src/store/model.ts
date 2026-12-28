@@ -120,3 +120,19 @@ export function shiftGroup(groups: readonly Group[], id: string, step: -1 | 1): 
   const neighbour = siblings[siblings.indexOf(moved) + step];
   return neighbour ? moveGroup(groups, id, neighbour.id) : [...groups];
 }
+
+/** Ids of the decks of a game in the order of the deck list: group by group, ungrouped last. */
+export function deckOrder(groups: readonly Group[], decks: readonly Deck[]): string[] {
+  const buckets = groupDecks(groups, decks);
+  return (buckets.length ? buckets.flatMap((b) => b.decks) : decks).map((d) => d.id);
+}
+
+/** The deck before (-1) or after (1) the given one in `order`; undefined at the ends or if unknown. */
+export function adjacentDeck(
+  order: readonly string[],
+  id: string,
+  step: -1 | 1,
+): string | undefined {
+  const at = order.indexOf(id);
+  return at < 0 ? undefined : order[at + step];
+}
