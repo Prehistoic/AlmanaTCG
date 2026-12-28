@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternateImageUrl, imageCandidates, thumbnailUrl } from './imageSources';
+import { alternateImageUrl, imageCandidates, isLandscape, thumbnailUrl } from './imageSources';
 
 describe('alternateImageUrl', () => {
   it('swaps png and jpg, keeping the rest of the URL', () => {
@@ -58,5 +58,16 @@ describe('imageCandidates for lists', () => {
   });
   it('keeps the full picture first for the preview', () => {
     expect(imageCandidates(card)[0]).toBe('https://cards.scryfall.io/normal/front/a.jpg');
+  });
+});
+
+describe('isLandscape', () => {
+  it('is true only for a picture wider than tall', () => {
+    expect(isLandscape(680, 488)).toBe(true);
+    expect(isLandscape(488, 680)).toBe(false);
+    expect(isLandscape(500, 500)).toBe(false);
+  });
+  it('is false while the size is unknown', () => {
+    expect(isLandscape(0, 0)).toBe(false);
   });
 });

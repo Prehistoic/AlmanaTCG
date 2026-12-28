@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Cards printed sideways (battlefields, bases, planes...) are no longer cropped in search results, decks and thumbnails.
 - The deck image button in the deck builder is yellow, so it stands out from the other actions.
 - Deck builder: "Add to collection" adds the cards of the deck (all sections) to the collection of the game after a confirmation that shows what will be added. Only missing copies are added, copies you already own count.
 - Buy list: a search field above the card list filters it as you type, with a Clear button. Card search now ignores accents as well as case ("pokemon" finds "Pokémon").
