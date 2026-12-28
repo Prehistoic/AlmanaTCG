@@ -350,6 +350,12 @@ html.linux .shell.desktop .titlebar {
   gap: 10px;
   margin-bottom: 12px;
 }
+.drag-handle {
+  cursor: grab;
+  color: var(--muted);
+  user-select: none;
+  letter-spacing: -2px;
+}
 .deck-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -359,6 +365,11 @@ html.linux .shell.desktop .titlebar {
   background: var(--panel2);
   border: 1px solid var(--line);
   border-radius: 12px;
+  cursor: pointer;
+}
+.deck-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .deck-tile .cover {
   height: 90px;
@@ -462,6 +473,11 @@ html.linux .shell.desktop .titlebar {
   object-fit: cover;
   border-radius: 4px;
   display: block;
+}
+/* Cards printed sideways keep their whole picture inside the portrait tile instead of being cropped. */
+.ct img.landscape,
+.thumb.landscape {
+  object-fit: contain;
 }
 .ct.sel {
   border-color: var(--accent2);
@@ -749,6 +765,17 @@ img {
   gap: 8px;
   justify-content: flex-end;
   margin-top: 4px;
+}
+/* The deck image button: the yellow accent with dark text (about 11:1; see colours.test.ts). */
+button.deck-image {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: #17130a;
+}
+button.deck-image.active {
+  background: var(--panel2);
+  border-color: var(--accent2);
+  color: var(--accent2);
 }
 button.danger-fill {
   background: var(--bad);

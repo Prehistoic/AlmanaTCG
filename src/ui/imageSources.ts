@@ -1,3 +1,6 @@
+/** True for a picture wider than it is tall: a card printed sideways (battlefield, base, plane...). */
+export const isLandscape = (width: number, height: number): boolean => width > height && height > 0;
+
 /** The same URL with the other of the .png / .jpg extensions, or undefined for other formats. */
 export function alternateImageUrl(url: string): string | undefined {
   const m = /^(.*)\.(png|jpg)(\?.*)?$/.exec(url);

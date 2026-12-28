@@ -25,7 +25,7 @@ function decode(part: string): number[] {
 /** The `ydke://main!extra!side!` link used by YGOPRODeck, Master Duel tools and simulators. */
 export const ydkeFormat: DeckFormat = {
   id: 'ydke',
-  label: 'YDKE (copy)',
+  label: 'YDKE',
   extension: 'ydke',
   clipboard: true,
   detect: (text) => text.trim().toLowerCase().startsWith(PREFIX),

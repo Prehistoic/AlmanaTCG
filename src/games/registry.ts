@@ -7,6 +7,7 @@ import { mtg } from './mtg';
 import { pokemon } from './pokemon';
 import { riftbound } from './riftbound';
 import { swu } from './swu';
+import { onepiece } from './onepiece';
 import { yugioh } from './yugioh';
 
 const comingSoon = (id: string, name: string, image: string): ComingSoonGame => ({
@@ -28,6 +29,7 @@ const all: (GameModule | ComingSoonGame)[] = [
   fab,
   riftbound,
   pokemon,
+  onepiece,
 ];
 
 /** The games shown on the home screen: the ones that are implemented first, coming soon ones last. */

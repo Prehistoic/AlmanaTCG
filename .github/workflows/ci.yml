@@ -42,6 +42,11 @@ jobs:
         run: npx --no-install tsc --noEmit
       - name: Tests
         run: npx --no-install vitest run
+      # Manifests must agree; a release/<version> branch must carry that version.
+      - name: Version check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/check-version.mjs "${HEAD_REF}"
       - name: Dependency audit
         run: npm audit --audit-level=high
 
@@ -69,12 +74,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Release version = <major>.<minor> from package.json + the workflow run number, so every merge to
-      # main gets a new, increasing tag. It is applied to the builds only (nothing is committed back).
+      # The release version is the one committed in the manifests (set by the last commit of the
+      # release/<version> branch). The script fails if the manifests disagree with each other.
       - id: version
-        run: |
-          base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
-          echo "version=${base}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node scripts/check-version.mjs)" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build the ${{ matrix.name }} bundles
@@ -125,19 +128,6 @@ jobs:
             libayatana-appindicator3-dev libssl-dev patchelf rpm
 
       - run: npm ci
-
-      - name: Apply the release version
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          npm pkg set version="${VERSION}"
-          node -e "
-            const fs = require('fs');
-            const file = 'src-tauri/tauri.conf.json';
-            const conf = JSON.parse(fs.readFileSync(file, 'utf8'));
-            conf.version = process.env.VERSION;
-            fs.writeFileSync(file, JSON.stringify(conf, null, 2));
-          "
 
       # The updater artifacts are signed with a key that only lives in the repository secrets.
       - name: Build the bundles

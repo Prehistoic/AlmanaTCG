@@ -1,13 +1,29 @@
 # Changelog
 
 All notable user-visible changes are listed here. Releases are published automatically from `main`
-(see `.github/workflows/ci.yml`); their notes are generated from the merged pull requests.
+(see `.github/workflows/ci.yml`) with exactly the version of the `release/<version>` branch; their
+notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-29
+
+- One Piece Card Game support (OPTCG Records card data, one Leader and 50 cards, 4 copies per card number, colours shared with the Leader, text list import and export such as `4xOP01-006`). Collection and buy list count quantities per card number, as rarity belongs to the print.
+- Flesh and Blood: Constructed and Silver Age formats, chosen per deck (existing decks stay Constructed). Young heroes are now in the card index. Banned, suspended and living legend checks are gone, and so is the "Not legal in Classic Constructed" message. Card data is downloaded again once to include the young heroes.
+- Cards printed sideways (battlefields, bases, planes...) are no longer cropped in search results, decks and thumbnails.
+- The deck image button in the deck builder is yellow, so it stands out from the other actions.
+- Deck builder: "Add to collection" adds the cards of the deck (all sections) to the collection of the game after a confirmation that shows what will be added. Only missing copies are added, copies you already own count.
+- Buy list: a search field above the card list filters it as you type, with a Clear button. Card search now ignores accents as well as case ("pokemon" finds "Pokémon").
+- Deck builder: previous and next buttons move to the adjacent deck of the game, in the order of the deck list; unsaved changes are warned about first.
+- Buy list, "N decks per group at once": each group can have its own number of decks (0 skips it), reset to the global N, with the total shown.
+- Deck groups can be reordered, by dragging the ⋮⋮ handle of a group or with its up and down buttons. The order is saved and used everywhere groups are listed.
+- A deck opens in the deck builder when you click it in the deck list (Enter or Space when focused); its buttons keep their own action.
+- Export options show only the name of the data format (no more "(copy)" after Pokémon TCG Live and YDKE).
+- Release versions are exactly the one committed in `package.json`, `tauri.conf.json` and `Cargo.toml` (no more CI run number appended); CI checks that the three agree and that a `release/<version>` branch carries its version. The earlier `v1.0.x` builds (up to v1.0.99) all correspond to 1.0.0; versions keep increasing from there (1.1.0 > 1.0.99).
 - Magic: The Gathering, Digimon Card Game, Star Wars: Unlimited, Flesh and Blood, Riftbound and Pokémon TCG support (card data, deck rules, text list import and export).
 - Card pictures that cannot be loaded fall back to the other .png/.jpg extension, then to the card name. Lorcana pictures now show on Linux (JPEG source instead of AVIF). The game tiles share one look. Lorcana: free-text cost filter, no set filter. The import box shows an example deck list for each game.
 - Marvel Champions: the MarvelCDB text export (deck name, hero, `Packs:` line, `2x Card (Pack)` lines) can be imported.
+- Windows: cards can be dragged in the deck builder again, and files can be dropped on the import dialogs.
 
 ## 1.0.0 - 2026-12-20
 

@@ -20,6 +20,7 @@ import {
   validateDeck,
 } from '../core/deck';
 import { sortCards } from '../core/sort';
+import { topUpCollection } from '../core/deckToCollection';
 import { getGame } from '../games/registry';
 import {
   cardLabel,
@@ -43,7 +44,7 @@ import { FilterFields } from './FilterFields';
 import { Pager } from './Pager';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { hasActiveFilters, searchCards } from '../games/search';
-import { forGame } from '../store/model';
+import { adjacentDeck, deckOrder, forGame } from '../store/model';
 import { promptNewGroup } from './groups';
 
 const PAGE = 28;
@@ -205,6 +206,7 @@ function Builder({
   const stored = useStore((s) => s.data.decks.find((d) => d.id === deckId));
   const allGroups = useStore((s) => s.data.groups);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
+  const allDecks = useStore((s) => s.data.decks);
   const owned = useStore((s) => s.data.owned[gameId]);
   const targets = useStore((s) => s.data.targets[gameId]);
   const { saveDeck, deleteDeck, navigate } = useStore.getState();
@@ -352,6 +354,33 @@ function Builder({
     setMsg('');
   };
 
+  const addToCollection = async () => {
+    const plan = topUpCollection(
+      totals,
+      owned ?? {},
+      (cardId) => targets?.[cardId] ?? game.defaultTarget,
+    );
+    const { addOwnedEntries } = useStore.getState();
+    if (plan.toAdd === 0) {
+      return void (await dialogs.alert({
+        title: 'Add to collection',
+        message: `All ${plan.cards} cards of this deck are already in your collection in the quantities the deck needs.`,
+      }));
+    }
+    const ok = await dialogs.confirm({
+      title: 'Add to collection',
+      message:
+        `This deck has ${plan.cards} different cards; ${plan.alreadyOwned} already in your collection ` +
+        `in the quantity the deck needs.\n\nAdd ${plan.copies} missing ${plan.copies === 1 ? 'copy' : 'copies'} ` +
+        `(${plan.toAdd} ${plan.toAdd === 1 ? 'card' : 'cards'}), so you own at least the deck quantities. ` +
+        'Copies you already own count: nothing is added twice.',
+      confirmLabel: 'Add',
+    });
+    if (!ok) return;
+    addOwnedEntries(gameId, plan.entries);
+    setMsg(`Added ${plan.copies} ${plan.copies === 1 ? 'copy' : 'copies'} to the collection`);
+  };
+
   const removeDeck = async () => {
     const ok = await confirmDelete(
       'Delete deck',
@@ -372,6 +401,25 @@ function Builder({
         danger: true,
       })
       .then((ok) => ok && navigate({ name: 'decks', game: gameId }));
+  };
+
+  const order = useMemo(
+    () => deckOrder(groups, forGame(allDecks, gameId)),
+    [groups, allDecks, gameId],
+  );
+  const neighbour = (step: -1 | 1) => adjacentDeck(order, id, step);
+  const openDeck = (deckId: string | undefined) => {
+    if (!deckId) return;
+    const go = () => navigate({ name: 'builder', game: gameId, deckId });
+    if (!dirty) return go();
+    void dialogs
+      .confirm({
+        title: 'Unsaved changes',
+        message: 'This deck has changes that were not saved. Leave without saving?',
+        confirmLabel: 'Discard changes',
+        danger: true,
+      })
+      .then((ok) => ok && go());
   };
 
   // Keyboard shortcuts
@@ -559,7 +607,7 @@ function Builder({
                         return;
                       }
                       navigator.clipboard.writeText(text).then(
-                        () => setMsg(`${f.label.replace(' (copy)', '')} copied`),
+                        () => setMsg(`${f.label} copied`),
                         () => setMsg('Could not copy to the clipboard'),
                       );
                     }}
@@ -569,9 +617,12 @@ function Builder({
                 ))
               }
             </Dropdown>
+            <button onClick={() => void addToCollection()} disabled={totals.size === 0}>
+              Add to collection
+            </button>
             <span className="vsep" />
             <button
-              className={pickingCover ? 'primary' : ''}
+              className={`deck-image ${pickingCover ? 'active' : ''}`}
               disabled={totals.size === 0}
               onClick={() => setPickingCover(!pickingCover)}
             >
@@ -586,6 +637,22 @@ function Builder({
             </button>
             <div className="grow" />
             <span className="msg">{msg}</span>
+            <button
+              aria-label="Previous deck"
+              title="Previous deck"
+              disabled={!neighbour(-1)}
+              onClick={() => openDeck(neighbour(-1))}
+            >
+              ◀
+            </button>
+            <button
+              aria-label="Next deck"
+              title="Next deck"
+              disabled={!neighbour(1)}
+              onClick={() => openDeck(neighbour(1))}
+            >
+              ▶
+            </button>
             <button onClick={close}>Close</button>
           </div>
         </div>

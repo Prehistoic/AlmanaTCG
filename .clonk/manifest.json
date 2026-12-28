@@ -99,15 +99,6 @@
       "templateVersion": "1.2.0",
       "mode": 493
     },
-    ".claude/hooks/guard-bash.sh": {
-      "hash": "8cd92213d5a3d3112e273d402103a2b6f7c46eb873c84f9ca93c2c35da8cceaa",
-      "strategy": "file",
-      "components": [
-        "hook/guard-bash"
-      ],
-      "templateVersion": "1.2.0",
-      "mode": 493
-    },
     ".claude/hooks/guard-sensitive.sh": {
       "hash": "e75db020abf07bb7b58c983346ca96b180af11593ca2113d3445654b6f807eb7",
       "strategy": "file",
@@ -185,11 +176,10 @@
       "templateVersion": "1.2.0"
     },
     ".claude/settings.json": {
-      "hash": "56104a9bf0983c9eb4389ee535d9d7ee71be30727e72fb705fc986e197649fda",
+      "hash": "34bb7f0f7d6083cdfdad2163e7fdc122e6b024eb348495c95bf702e41cff689b",
       "strategy": "json",
       "components": [
         "core/permissions",
-        "hook/guard-bash",
         "hook/guard-sensitive",
         "hook/prompt-secret-scan",
         "hook/run-tool",

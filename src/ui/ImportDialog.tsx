@@ -44,7 +44,7 @@ export function ImportDialog({
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const formatNames = game.formats.map((f) => f.label.replace(' (copy)', '')).join(', ');
+  const formatNames = game.formats.map((f) => f.label).join(', ');
 
   // A list written for one ruleset (a Commander header) selects it, until the user picks one.
   const detectRuleset = (value: string) => {

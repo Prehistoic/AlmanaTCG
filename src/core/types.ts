@@ -9,5 +9,11 @@ export interface DeckNeed {
   cards: Readonly<Record<CardId, number>>;
 }
 
+/** Key of the decks that belong to no group in per-group counts. */
+export const UNGROUPED = '__none';
+
 export type BuildMode =
-  { kind: 'all' } | { kind: 'any'; n: number } | { kind: 'perGroup'; n: number };
+  | { kind: 'all' }
+  | { kind: 'any'; n: number }
+  /** `n` decks per group, unless `counts` (by group id, `UNGROUPED` for no group) overrides it; 0 skips a group. */
+  | { kind: 'perGroup'; n: number; counts?: Readonly<Record<string, number>> };

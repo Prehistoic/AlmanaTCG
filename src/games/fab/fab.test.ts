@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateDeck } from '../../core/deck';
 import { parseImport } from '../import';
 import { filterMatcher } from '../search';
-import { buildIndex, type DeckSections } from '../types';
+import { buildIndex, rulesFor, type DeckSections } from '../types';
 import { fab } from './index';
 import { fabraryFormat } from './fabrary';
 import { parseCards, versionFromCommits } from './sync';
@@ -34,6 +34,7 @@ const fixture = [
   raw('Dorinthea Ironsong', ['Warrior', 'Hero']),
   raw('Kano, Dracai of Aether', ['Draconic', 'Wizard', 'Hero']),
   raw('Young Hero', ['Warrior', 'Hero', 'Young'], { cc_legal: false }),
+  raw('Dorinthea', ['Warrior', 'Hero', 'Young']),
   raw('Dawnblade', ['Warrior', 'Weapon', 'Sword', '2H'], { card_keywords: ['Legendary'] }),
   raw('Helm of Isen', ['Generic', 'Equipment', 'Head']),
   raw('Wounded Bull', ['Warrior', 'Action', 'Attack'], {
@@ -65,10 +66,12 @@ const report = (deck: DeckSections) =>
   validateDeck(deck, fab.sections, fab.copyLimit, fab.validate?.(deck, index), index);
 
 describe('parseCards', () => {
-  it('keeps Classic Constructed deck material and skips tokens, young heroes and junk', () => {
+  it('keeps every card, young heroes and banned cards included, and skips tokens and junk', () => {
     expect(cards.map((c) => c.name)).toEqual([
       'Dorinthea Ironsong',
       'Kano, Dracai of Aether',
+      'Young Hero',
+      'Dorinthea',
       'Dawnblade',
       'Helm of Isen',
       'Wounded Bull (red)',
@@ -109,8 +112,18 @@ describe('parseCards', () => {
     expect(byName('Sink Below (yellow)')?.attrs.class).toBe('Generic');
   });
 
-  it('records legality, talents and specialisation', () => {
-    expect(byName('Ignite')?.attrs.legality).toBe('Banned');
+  it('does not record legality, so banlists play no part', () => {
+    expect(byName('Ignite')?.attrs).not.toHaveProperty('legality');
+  });
+
+  it('tells young heroes from adult ones', () => {
+    expect(byName('Dorinthea')?.attrs.heroAge).toBe('Young');
+    expect(byName('Dorinthea Ironsong')?.attrs.heroAge).toBe('Adult');
+    expect(byName('Dawnblade')?.attrs).not.toHaveProperty('heroAge');
+    expect(byName('Dorinthea')).toMatchObject({ section: 'hero', category: 'Hero' });
+  });
+
+  it('records talents and specialisation', () => {
     expect(byName('Blazing Aether')?.attrs).toMatchObject({
       talent: 'Draconic',
       lineage: 'Wizard,Draconic',
@@ -170,12 +183,12 @@ describe('deck rules', () => {
     expect(fab.validate?.(kano, index)).toEqual([]);
   });
 
-  it('flags specialization cards for another hero, banned cards and a misplaced hero', () => {
+  it('flags specialization cards for another hero and a misplaced hero, but ignores banlists', () => {
     expect(fab.validate?.({ ...legal(), main: { 'Rhinar Special': 1 } }, index)?.join()).toMatch(
       /Rhinar Special/,
     );
-    expect(fab.validate?.({ ...legal(), main: { Ignite: 1 } }, index)?.join()).toMatch(
-      /Ignite \(Banned\)/,
+    expect(fab.validate?.({ ...legal(), main: { Ignite: 1 } }, index)?.join()).not.toMatch(
+      /legal|Banned/,
     );
     expect(
       fab.validate?.({ ...legal(), main: { 'Dorinthea Ironsong': 1 } }, index)?.join(),
@@ -188,6 +201,62 @@ describe('deck rules', () => {
     const pool = { ...legal(), main: { a: 70 }, arena: { b: 11 } };
     expect(fab.validate?.(pool, index)?.join()).toMatch(/total 81/);
   });
+});
+
+describe('formats of a deck', () => {
+  const silver = rulesFor(fab, 'silver-age');
+  const constructed = rulesFor(fab, 'constructed');
+  const silverReport = (deck: DeckSections) =>
+    validateDeck(deck, silver.sections, silver.copyLimit, silver.validate?.(deck, index), index);
+  const young = (): DeckSections => ({
+    hero: { Dorinthea: 1 },
+    main: { 'Wounded Bull (red)': 2, 'Wounded Bull (blue)': 2, 'Sink Below (yellow)': 2 },
+    arena: { Dawnblade: 1 },
+  });
+
+  it('lists Constructed first, so decks without a format stay Constructed', () => {
+    expect(fab.rulesets?.map((r) => r.id)).toEqual(['constructed', 'silver-age']);
+    expect(rulesFor(fab, undefined).id).toBe('constructed');
+    expect(rulesFor(fab, 'unknown').id).toBe('constructed');
+    expect(constructed.copyLimit).toBe(3);
+  });
+
+  it('requires exactly 40 deck cards and allows two copies in Silver Age', () => {
+    expect(silverReport(young()).sectionIssues).toHaveProperty('main');
+    const full = { ...young(), main: { 'Wounded Bull (red)': 2, a: 38 } };
+    expect(silverReport(full).sectionIssues).not.toHaveProperty('main');
+    expect(silverReport({ ...young(), main: { 'Wounded Bull (red)': 3 } }).overLimit).toContain(
+      'Wounded Bull (red)',
+    );
+  });
+
+  it('limits deck and arena cards together to 55 in Silver Age', () => {
+    const pool = { ...young(), main: { a: 40 }, arena: { b: 16 } };
+    expect(silver.validate?.(pool, index)?.join()).toMatch(/total 56; at most 55/);
+    expect(silver.validate?.({ ...pool, arena: { b: 15 } }, index)).toEqual([]);
+  });
+
+  it('takes a young hero for Silver Age and an adult one for Constructed', () => {
+    expect(silver.validate?.(young(), index)).toEqual([]);
+    expect(silver.validate?.(legalAdult(), index)?.join()).toMatch(/young hero/);
+    expect(constructed.validate?.(young(), index)?.join()).toMatch(/adult hero/);
+    expect(constructed.validate?.(legalAdult(), index)).toEqual([]);
+  });
+
+  it('detects a Silver Age list by its Format line', () => {
+    expect(silver.detect?.('Format: Silver Age\nHero: Dorinthea')).toBe(true);
+    expect(silver.detect?.('Format: Classic Constructed')).toBe(false);
+  });
+
+  it('imports and exports a Silver Age deck like any other', () => {
+    const text = fabraryFormat.export(young(), index);
+    expect(parseImport(fab, index, text).sections).toEqual(young());
+  });
+});
+
+const legalAdult = (): DeckSections => ({
+  hero: { 'Dorinthea Ironsong': 1 },
+  main: { 'Wounded Bull (red)': 3 },
 });
 
 describe('formats', () => {

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
+import { groupCount, plannedDecks } from '../core/needs';
+import { searchRows } from '../games/search';
 import { getGame } from '../games/registry';
 import { compareText } from '../core/sort';
 import { hasRarities, labelOf, rarityOrder } from '../games/types';
@@ -45,7 +47,7 @@ type Tab = 'missing' | 'upgrade' | 'complete';
 function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
   const rarities = hasRarities(game);
-  const { index } = cardsState;
+  const { cards, index } = cardsState;
   const allDecks = useStore((s) => s.data.decks);
   const allGroups = useStore((s) => s.data.groups);
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
@@ -57,6 +59,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
   const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<Tab>('missing');
+  const [query, setQuery] = useState('');
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
     const next = new Set(disabled);
@@ -89,14 +92,18 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
     () =>
-      rows.filter((r) =>
-        tab === 'missing'
-          ? r.missing > 0
-          : tab === 'upgrade'
-            ? r.belowTarget > 0
-            : r.missing === 0 && r.belowTarget === 0,
+      searchRows(
+        cards,
+        rows.filter((r) =>
+          tab === 'missing'
+            ? r.missing > 0
+            : tab === 'upgrade'
+              ? r.belowTarget > 0
+              : r.missing === 0 && r.belowTarget === 0,
+        ),
+        query,
       ),
-    [rows, tab],
+    [cards, rows, tab, query],
   );
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
@@ -113,6 +120,19 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       {d.name}
     </label>
   );
+  const setGroupCount = (groupId: string, count: number | undefined) => {
+    const rest = Object.entries(scenario.groupCounts ?? {}).filter(([id]) => id !== groupId);
+    setScenario(gameId, {
+      groupCounts: Object.fromEntries(count === undefined ? rest : [...rest, [groupId, count]]),
+    });
+  };
+  const enabledPerGroup = new Map<string | null, number>();
+  for (const d of decks) {
+    if (!disabled.has(d.id)) {
+      const key = groups.length ? d.groupId : null;
+      enabledPerGroup.set(key, (enabledPerGroup.get(key) ?? 0) + 1);
+    }
+  }
   const treeGroups = groupDecks(groups, decks)
     .filter((b) => b.group || b.decks.length > 0)
     .map((b) => ({
@@ -165,6 +185,13 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                 />
               </label>
             )}
+            {scenario.mode === 'perGroup' && groups.length > 0 && (
+              <span className="hint">
+                {plannedDecks(enabledPerGroup, scenario.n, scenario.groupCounts)} decks in total. N
+                applies to every group; set a number next to a group below to override it (0 skips
+                the group).
+              </span>
+            )}
             {scenario.mode === 'perGroup' && groups.length === 0 && (
               <span className="hint">No groups defined: all decks count as one group.</span>
             )}
@@ -213,6 +240,32 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                     <span className="muted">
                       {g.decks.filter((d) => !disabled.has(d.id)).length}/{g.decks.length}
                     </span>
+                    {scenario.mode === 'perGroup' && (
+                      <>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={groupCount(scenario.n, scenario.groupCounts, g.id)}
+                          style={{ width: 56 }}
+                          aria-label={`Decks to build in ${g.name}`}
+                          title="Decks to build in this group"
+                          onChange={(e) => {
+                            const value = e.target.valueAsNumber;
+                            if (Number.isInteger(value) && value >= 0) setGroupCount(g.id, value);
+                          }}
+                        />
+                        <button
+                          className="ghost"
+                          aria-label={`Use N for ${g.name}`}
+                          title="Use the global N"
+                          disabled={!Object.hasOwn(scenario.groupCounts ?? {}, g.id)}
+                          onClick={() => setGroupCount(g.id, undefined)}
+                        >
+                          ↺
+                        </button>
+                      </>
+                    )}
                     <button
                       className="ghost"
                       onClick={() => setOpen({ ...open, [g.id]: !open[g.id] })}
@@ -273,8 +326,19 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
               Export CSV
             </button>
           </div>
+          <div className="row" style={{ marginBottom: 8 }}>
+            <input
+              className="grow"
+              type="search"
+              placeholder="Search this list…"
+              aria-label="Search this list"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && <button onClick={() => setQuery('')}>Clear</button>}
+          </div>
           {shown.length === 0 ? (
-            <p className="muted">Nothing in this list.</p>
+            <p className="muted">{query.trim() ? 'No card matches.' : 'Nothing in this list.'}</p>
           ) : (
             <table>
               <thead>
