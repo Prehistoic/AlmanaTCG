@@ -10,6 +10,7 @@ import { promptNewGroup } from './groups';
 import { Dropdown } from './Dropdown';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { download } from './download';
+import { Openable } from './Openable';
 
 const DeckTile = memo(function DeckTile({
   deck,
@@ -44,10 +45,12 @@ const DeckTile = memo(function DeckTile({
   const fmt = game.formats[0];
 
   return (
-    <div
+    <Openable
       className="deck-tile"
+      aria-label={`Open ${deck.name}`}
       draggable
       onDragStart={(e) => e.dataTransfer.setData('text/deck', deck.id)}
+      onOpen={() => navigate({ name: 'builder', game: gameId, deckId: deck.id })}
     >
       <div className="cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined} />
       <div className="body">
@@ -136,7 +139,7 @@ const DeckTile = memo(function DeckTile({
           </Dropdown>
         </div>
       </div>
-    </div>
+    </Openable>
   );
 });
 

@@ -359,6 +359,11 @@ html.linux .shell.desktop .titlebar {
   background: var(--panel2);
   border: 1px solid var(--line);
   border-radius: 12px;
+  cursor: pointer;
+}
+.deck-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .deck-tile .cover {
   height: 90px;
