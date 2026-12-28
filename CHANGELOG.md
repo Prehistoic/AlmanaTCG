@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Flesh and Blood: Constructed and Silver Age formats, chosen per deck (existing decks stay Constructed). Young heroes are now in the card index. Banned, suspended and living legend checks are gone, and so is the "Not legal in Classic Constructed" message. Card data is downloaded again once to include the young heroes.
 - Cards printed sideways (battlefields, bases, planes...) are no longer cropped in search results, decks and thumbnails.
 - The deck image button in the deck builder is yellow, so it stands out from the other actions.
 - Deck builder: "Add to collection" adds the cards of the deck (all sections) to the collection of the game after a confirmation that shows what will be added. Only missing copies are added, copies you already own count.
