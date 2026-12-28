@@ -12,6 +12,9 @@ Card Game** (MarvelCDB), **Magic: The Gathering** (Scryfall), **Digimon Card Gam
 **Star Wars: Unlimited** (SWU-DB), **Flesh and Blood** (the-fab-cube community dataset),
 **Riftbound** (Riftcodex) and **Pokémon TCG** (pokemon-tcg-data). Rarity is only tracked for games
 that declare rarities (Yu-Gi-Oh!, Star Wars: Unlimited); the others count quantities.
+Flesh and Blood decks are built in **Constructed** (adult hero, at least 60 deck cards, at most 80 deck
+and arena cards, 3 copies) or **Silver Age** (young hero, exactly 40 deck cards, at most 55 deck and
+arena cards, 2 copies), chosen per deck. Banlists are not tracked.
 Cardfight!! Vanguard appears as "coming soon" (no stable free card data source yet).
 
 ## Features

@@ -14,15 +14,17 @@
  * projects that use it. Both hosts answer with `access-control-allow-origin: *`. The card text and
  * art belong to Legend Story Studios. Pictures are not copied: each card links to the large
  * `.webp` that the dataset gives (served from Legend Story Studios' public S3 bucket), which
- * WebKitGTK can decode; a few other printings are kept as fallbacks. Every card in the Classic
- * Constructed pool has at least one picture (checked on the full dataset).
+ * WebKitGTK can decode; a few other printings are kept as fallbacks. Cards of the Classic
+ * Constructed pool all have at least one picture (checked on the full dataset); cards without
+ * one show their name.
  *
  * The payload is untrusted: every field is checked before use, malformed entries are skipped and
  * nothing is evaluated. Card identity is the name plus the pitch colour ("Wounded Bull (red)"),
  * because each pitch variant has its own copy limit; cards without a pitch use their bare name.
  *
- * Which cards are kept: those legal in Classic Constructed (`cc_legal`), without tokens, events,
- * macros, demi-heroes and placeholders. Young heroes and pit-fighter heroes are not legal there.
+ * Which cards are kept: every card except tokens, events, macros, demi-heroes and placeholders.
+ * Legality is not read (banlists are not tracked), so adult and young heroes are both kept; a hero
+ * gets `heroAge` "Young" or "Adult" and the format of the deck decides which one can be chosen.
  */
 import type { Card } from '../types';
 
@@ -92,7 +94,6 @@ export interface ApiCard {
   types: string[];
   keywords: string[];
   text: string;
-  legality: string;
   printings: ApiPrinting[];
 }
 
@@ -105,17 +106,10 @@ const IMAGE_URL = /^https:\/\/[\w.-]+\/[\w./-]+\.(?:webp|png|jpe?g)$/i;
 
 /** Narrows an untrusted JSON value to the card fields we use, or null when it is unusable. */
 export function parseApiCard(raw: unknown): ApiCard | null {
-  if (!isRecord(raw) || raw.cc_legal !== true) return null;
+  if (!isRecord(raw)) return null;
   const name = str(raw.name).trim();
   const types = strings(raw.types);
   if (!name || types.length === 0) return null;
-  const legality = raw.cc_living_legend
-    ? 'Living Legend'
-    : raw.cc_banned
-      ? 'Banned'
-      : raw.cc_suspended
-        ? 'Suspended'
-        : 'Legal';
   const printings = (Array.isArray(raw.printings) ? raw.printings : []).flatMap((p) => {
     const url = isRecord(p) ? str(p.image_url) : '';
     return isRecord(p) && IMAGE_URL.test(url) ? [{ foiling: str(p.foiling), imageUrl: url }] : [];
@@ -129,7 +123,6 @@ export function parseApiCard(raw: unknown): ApiCard | null {
     types,
     keywords: strings(raw.card_keywords),
     text: str(raw.functional_text_plain) || str(raw.functional_text),
-    legality,
     printings,
   };
 }
@@ -181,10 +174,10 @@ export function toCard(c: ApiCard): Card {
   const attrs: Record<string, string> = {
     category,
     class: classes[0] ?? (generic ? 'Generic' : ''),
-    legality: c.legality,
     // Every class and talent of the card, for the hero match in the deck rules.
     lineage: [...classes, ...talents].join(','),
   };
+  if (category === 'Hero') attrs.heroAge = c.types.includes('Young') ? 'Young' : 'Adult';
   if (talents[0]) attrs.talent = talents[0];
   if (PITCH_NAMES[c.pitch]) attrs.pitch = PITCH_NAMES[c.pitch];
   if (c.cost) attrs.cost = c.cost;
@@ -238,13 +231,17 @@ async function getJson(url: string, what: string): Promise<unknown> {
 }
 
 export async function checkFabVersion(): Promise<string> {
-  return versionFromCommits(await getJson(COMMITS_API, 'GitHub commits'));
+  return `${versionFromCommits(await getJson(COMMITS_API, 'GitHub commits'))}+${DATA_REVISION}`;
 }
+
+// Appended to the dataset version: bump it when the kept cards change, so cached data is fetched again.
+const DATA_REVISION = 2;
 
 export async function syncFab(): Promise<{ cards: Card[]; version?: string }> {
   // The data is read at the commit that gives the version, so the two always agree. When the
   // GitHub API is unavailable (rate limit) the branch is read instead, without a version.
-  const sha = await checkFabVersion().catch(() => undefined);
+  const version = await checkFabVersion().catch(() => undefined);
+  const sha = version?.split('+')[0];
   const data = await getJson(`${REPO}/${sha ?? 'develop'}/${CARD_PATH}`, 'Card data');
-  return { cards: parseCards(data), ...(sha ? { version: sha } : {}) };
+  return { cards: parseCards(data), ...(version ? { version } : {}) };
 }
