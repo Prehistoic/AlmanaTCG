@@ -1,7 +1,8 @@
+import { MULTI } from '../search';
 import type { Card, CardIndex, DeckSections } from '../types';
 import { LEADER_SECTION, LEADER_TYPE, MAIN_SECTION } from './sync';
 
-const colorsOf = (card: Card): string[] => (card.attrs.color ? card.attrs.color.split(' / ') : []);
+const colorsOf = (card: Card): string[] => (card.attrs.color ? card.attrs.color.split(MULTI) : []);
 
 const cardsIn = (deck: DeckSections, section: string, index: CardIndex): Card[] =>
   Object.entries(deck[section] ?? {}).flatMap(([id, qty]) => {
