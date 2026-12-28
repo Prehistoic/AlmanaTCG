@@ -350,6 +350,12 @@ html.linux .shell.desktop .titlebar {
   gap: 10px;
   margin-bottom: 12px;
 }
+.drag-handle {
+  cursor: grab;
+  color: var(--muted);
+  user-select: none;
+  letter-spacing: -2px;
+}
 .deck-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

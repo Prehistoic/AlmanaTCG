@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forGame, groupDecks, type Deck, type Group } from './model';
+import { forGame, groupDecks, moveGroup, shiftGroup, type Deck, type Group } from './model';
 
 const group = (id: string): Group => ({ id, game: 'g', name: id });
 const deck = (id: string, groupId: string | null, game = 'g'): Deck => ({
@@ -30,5 +30,43 @@ describe('forGame', () => {
     expect(forGame([deck('a', null), deck('b', null, 'other')], 'g').map((d) => d.id)).toEqual([
       'a',
     ]);
+  });
+});
+
+describe('moveGroup', () => {
+  const ids = (gs: Group[]) => gs.map((g) => g.id);
+  const abc = [group('a'), group('b'), group('c')];
+
+  it('moves a group before a group that comes earlier', () => {
+    expect(ids(moveGroup(abc, 'c', 'a'))).toEqual(['c', 'a', 'b']);
+  });
+  it('moves a group after a group that comes later', () => {
+    expect(ids(moveGroup(abc, 'a', 'c'))).toEqual(['b', 'c', 'a']);
+    expect(ids(moveGroup(abc, 'a', 'b'))).toEqual(['b', 'a', 'c']);
+  });
+  it('leaves the order alone for unknown ids, itself or another game', () => {
+    const other: Group = { id: 'x', game: 'other', name: 'x' };
+    expect(ids(moveGroup([...abc, other], 'a', 'x'))).toEqual(['a', 'b', 'c', 'x']);
+    expect(ids(moveGroup(abc, 'a', 'a'))).toEqual(['a', 'b', 'c']);
+    expect(ids(moveGroup(abc, 'a', 'zzz'))).toEqual(['a', 'b', 'c']);
+  });
+  it('does not mutate its input', () => {
+    moveGroup(abc, 'c', 'a');
+    expect(ids(abc)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('shiftGroup', () => {
+  const ids = (gs: Group[]) => gs.map((g) => g.id);
+  it('moves a group one place among the groups of its game', () => {
+    const other: Group = { id: 'x', game: 'other', name: 'x' };
+    const list = [group('a'), other, group('b'), group('c')];
+    expect(ids(shiftGroup(list, 'c', -1))).toEqual(['a', 'x', 'c', 'b']);
+    expect(ids(shiftGroup(list, 'a', 1))).toEqual(['x', 'b', 'a', 'c']);
+  });
+  it('stops at the ends of the list', () => {
+    const list = [group('a'), group('b')];
+    expect(ids(shiftGroup(list, 'a', -1))).toEqual(['a', 'b']);
+    expect(ids(shiftGroup(list, 'b', 1))).toEqual(['a', 'b']);
   });
 });

@@ -8,6 +8,8 @@ import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   defaultScenario,
   emptyState,
+  moveGroup,
+  shiftGroup,
   type Deck,
   type PersistedState,
   type Scenario,
@@ -65,6 +67,10 @@ interface AppStore {
   addGroup(game: string, name: string): string;
   renameGroup(id: string, name: string): void;
   deleteGroup(id: string): void;
+  /** Puts a group in the slot of another group of the same game. */
+  moveGroup(id: string, targetId: string): void;
+  /** Moves a group one place up (-1) or down (1) among the groups of its game. */
+  shiftGroup(id: string, step: -1 | 1): void;
   setOwned(game: string, cardId: string, rarity: string, qty: number): void;
   /** Adds the entries to the owned quantities of a game (existing quantities are kept). */
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
@@ -267,6 +273,14 @@ export const useStore = create<AppStore>((set, get) => ({
       groups: d.groups.filter((g) => g.id !== id),
       decks: d.decks.map((x) => (x.groupId === id ? { ...x, groupId: null } : x)),
     }));
+  },
+
+  moveGroup(id, targetId) {
+    get().update((d) => ({ ...d, groups: moveGroup(d.groups, id, targetId) }));
+  },
+
+  shiftGroup(id, step) {
+    get().update((d) => ({ ...d, groups: shiftGroup(d.groups, id, step) }));
   },
 
   setOwned(game, cardId, rarity, qty) {
