@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
 import { groupCount, plannedDecks } from '../core/needs';
+import { searchRows } from '../games/search';
 import { getGame } from '../games/registry';
 import { compareText } from '../core/sort';
 import { hasRarities, labelOf, rarityOrder } from '../games/types';
@@ -46,7 +47,7 @@ type Tab = 'missing' | 'upgrade' | 'complete';
 function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
   const rarities = hasRarities(game);
-  const { index } = cardsState;
+  const { cards, index } = cardsState;
   const allDecks = useStore((s) => s.data.decks);
   const allGroups = useStore((s) => s.data.groups);
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
@@ -58,6 +59,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
   const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<Tab>('missing');
+  const [query, setQuery] = useState('');
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
     const next = new Set(disabled);
@@ -90,14 +92,18 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
     () =>
-      rows.filter((r) =>
-        tab === 'missing'
-          ? r.missing > 0
-          : tab === 'upgrade'
-            ? r.belowTarget > 0
-            : r.missing === 0 && r.belowTarget === 0,
+      searchRows(
+        cards,
+        rows.filter((r) =>
+          tab === 'missing'
+            ? r.missing > 0
+            : tab === 'upgrade'
+              ? r.belowTarget > 0
+              : r.missing === 0 && r.belowTarget === 0,
+        ),
+        query,
       ),
-    [rows, tab],
+    [cards, rows, tab, query],
   );
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
@@ -320,8 +326,19 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
               Export CSV
             </button>
           </div>
+          <div className="row" style={{ marginBottom: 8 }}>
+            <input
+              className="grow"
+              type="search"
+              placeholder="Search this list…"
+              aria-label="Search this list"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && <button onClick={() => setQuery('')}>Clear</button>}
+          </div>
           {shown.length === 0 ? (
-            <p className="muted">Nothing in this list.</p>
+            <p className="muted">{query.trim() ? 'No card matches.' : 'Nothing in this list.'}</p>
           ) : (
             <table>
               <thead>

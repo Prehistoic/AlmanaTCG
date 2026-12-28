@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list: a search field above the card list filters it as you type, with a Clear button. Card search now ignores accents as well as case ("pokemon" finds "Pokémon").
 - Deck builder: previous and next buttons move to the adjacent deck of the game, in the order of the deck list; unsaved changes are warned about first.
 - Buy list, "N decks per group at once": each group can have its own number of decks (0 skips it), reset to the global N, with the total shown.
 - Deck groups can be reordered, by dragging the ⋮⋮ handle of a group or with its up and down buttons. The order is saved and used everywhere groups are listed.
