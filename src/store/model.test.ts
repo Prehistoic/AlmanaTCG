@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjacentDeck,
+  deckOrder,
   defaultScenario,
   forGame,
   groupDecks,
@@ -93,5 +95,28 @@ describe('toBuildMode', () => {
   it('keeps the other modes unchanged', () => {
     expect(toBuildMode({ ...defaultScenario(), mode: 'any', n: 3 })).toEqual({ kind: 'any', n: 3 });
     expect(toBuildMode(defaultScenario())).toEqual({ kind: 'all' });
+  });
+});
+
+describe('deckOrder', () => {
+  it('follows the deck list: group by group, ungrouped last', () => {
+    const decks = [deck('a', null), deck('b', 'y'), deck('c', 'x'), deck('d', 'y')];
+    expect(deckOrder([group('x'), group('y')], decks)).toEqual(['c', 'b', 'd', 'a']);
+  });
+  it('keeps the stored order when there are no groups', () => {
+    expect(deckOrder([], [deck('a', null), deck('b', null)])).toEqual(['a', 'b']);
+  });
+});
+
+describe('adjacentDeck', () => {
+  const order = ['a', 'b', 'c'];
+  it('finds the previous and next deck', () => {
+    expect(adjacentDeck(order, 'b', -1)).toBe('a');
+    expect(adjacentDeck(order, 'b', 1)).toBe('c');
+  });
+  it('is undefined at both ends and for an unknown deck', () => {
+    expect(adjacentDeck(order, 'a', -1)).toBeUndefined();
+    expect(adjacentDeck(order, 'c', 1)).toBeUndefined();
+    expect(adjacentDeck(order, 'zzz', 1)).toBeUndefined();
   });
 });

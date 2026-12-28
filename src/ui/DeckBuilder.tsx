@@ -43,7 +43,7 @@ import { FilterFields } from './FilterFields';
 import { Pager } from './Pager';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { hasActiveFilters, searchCards } from '../games/search';
-import { forGame } from '../store/model';
+import { adjacentDeck, deckOrder, forGame } from '../store/model';
 import { promptNewGroup } from './groups';
 
 const PAGE = 28;
@@ -205,6 +205,7 @@ function Builder({
   const stored = useStore((s) => s.data.decks.find((d) => d.id === deckId));
   const allGroups = useStore((s) => s.data.groups);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
+  const allDecks = useStore((s) => s.data.decks);
   const owned = useStore((s) => s.data.owned[gameId]);
   const targets = useStore((s) => s.data.targets[gameId]);
   const { saveDeck, deleteDeck, navigate } = useStore.getState();
@@ -372,6 +373,25 @@ function Builder({
         danger: true,
       })
       .then((ok) => ok && navigate({ name: 'decks', game: gameId }));
+  };
+
+  const order = useMemo(
+    () => deckOrder(groups, forGame(allDecks, gameId)),
+    [groups, allDecks, gameId],
+  );
+  const neighbour = (step: -1 | 1) => adjacentDeck(order, id, step);
+  const openDeck = (deckId: string | undefined) => {
+    if (!deckId) return;
+    const go = () => navigate({ name: 'builder', game: gameId, deckId });
+    if (!dirty) return go();
+    void dialogs
+      .confirm({
+        title: 'Unsaved changes',
+        message: 'This deck has changes that were not saved. Leave without saving?',
+        confirmLabel: 'Discard changes',
+        danger: true,
+      })
+      .then((ok) => ok && go());
   };
 
   // Keyboard shortcuts
@@ -586,6 +606,22 @@ function Builder({
             </button>
             <div className="grow" />
             <span className="msg">{msg}</span>
+            <button
+              aria-label="Previous deck"
+              title="Previous deck"
+              disabled={!neighbour(-1)}
+              onClick={() => openDeck(neighbour(-1))}
+            >
+              ◀
+            </button>
+            <button
+              aria-label="Next deck"
+              title="Next deck"
+              disabled={!neighbour(1)}
+              onClick={() => openDeck(neighbour(1))}
+            >
+              ▶
+            </button>
             <button onClick={close}>Close</button>
           </div>
         </div>
