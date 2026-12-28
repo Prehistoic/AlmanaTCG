@@ -87,7 +87,7 @@ function exportLine(qty: number, card: Card): string {
 /** The Pokémon TCG Live text export; plain "4 Card Name" lists are read as well. */
 export const ptcglFormat: DeckFormat = {
   id: 'ptcgl',
-  label: 'Pokémon TCG Live (copy)',
+  label: 'Pokémon TCG Live',
   extension: 'txt',
   clipboard: true,
   import(text: string, index: CardIndex) {

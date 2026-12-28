@@ -559,7 +559,7 @@ function Builder({
                         return;
                       }
                       navigator.clipboard.writeText(text).then(
-                        () => setMsg(`${f.label.replace(' (copy)', '')} copied`),
+                        () => setMsg(`${f.label} copied`),
                         () => setMsg('Could not copy to the clipboard'),
                       );
                     }}
