@@ -474,6 +474,11 @@ html.linux .shell.desktop .titlebar {
   border-radius: 4px;
   display: block;
 }
+/* Cards printed sideways keep their whole picture inside the portrait tile instead of being cropped. */
+.ct img.landscape,
+.thumb.landscape {
+  object-fit: contain;
+}
 .ct.sel {
   border-color: var(--accent2);
 }
