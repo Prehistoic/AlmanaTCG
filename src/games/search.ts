@@ -53,15 +53,18 @@ export function hasActiveFilters(filters: Record<string, string>): boolean {
   return activeFilters(filters).length > 0;
 }
 
+/** Lower case without accents, so "pokemon" finds "Pokémon". */
+const fold = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
 // Lower-cased name and text per card, computed once instead of on every keystroke.
 const lowered = new WeakMap<Card, { name: string; text?: string }>();
 function lowerCase(card: Card, withText: boolean) {
   let entry = lowered.get(card);
   if (!entry) {
-    entry = { name: (card.variant ? `${card.name} ${card.variant}` : card.name).toLowerCase() };
+    entry = { name: fold(card.variant ? `${card.name} ${card.variant}` : card.name) };
     lowered.set(card, entry);
   }
-  if (withText) entry.text ??= card.text.toLowerCase();
+  if (withText) entry.text ??= fold(card.text);
   return entry;
 }
 
@@ -85,7 +88,7 @@ export function searchCards(
   inText: boolean,
   filters: Record<string, string>,
 ): Card[] {
-  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokens = fold(q).split(/\s+/).filter(Boolean);
   const active = activeFilters(filters);
   // Name prefix matches, then other name matches, then text matches; each in name order.
   const ranks: Card[][] = [[], [], []];
@@ -101,6 +104,17 @@ export function searchCards(
     ranks[rank].push(card);
   }
   return ranks[0].concat(ranks[1], ranks[2]);
+}
+
+/** The rows (in their order) whose card matches the search; all of them when the search is empty. */
+export function searchRows<T extends { cardId: string }>(
+  cards: readonly Card[],
+  rows: readonly T[],
+  q: string,
+): T[] {
+  if (!q.trim()) return [...rows];
+  const found = new Set(searchCards(cards, q, false, {}).map((c) => c.id));
+  return rows.filter((r) => found.has(r.cardId));
 }
 
 // Option lists depend only on the card list, so they are shared by every screen that shows them.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterOptions, hasActiveFilters, searchCards } from './search';
+import { filterOptions, hasActiveFilters, searchCards, searchRows } from './search';
 import type { Card } from './types';
 
 const mk = (name: string, text: string, category = 'Monster'): Card => ({
@@ -151,5 +151,35 @@ describe('result order', () => {
     ]);
     // The card list itself is not reordered.
     expect(list.map((c) => c.name)).toEqual(['Zed Ash', 'Ash B', 'Ash A', 'Maxx']);
+  });
+});
+
+describe('accents', () => {
+  const accented = [mk('Pokémon Center', 'x'), mk('Plain', 'résumé')];
+  it('matches without regard to case or accents, in names and text', () => {
+    expect(searchCards(accented, 'POKEMON', false, {}).map((c) => c.name)).toEqual([
+      'Pokémon Center',
+    ]);
+    expect(searchCards(accented, 'pokémon', false, {}).map((c) => c.name)).toEqual([
+      'Pokémon Center',
+    ]);
+    expect(searchCards(accented, 'resume', true, {}).map((c) => c.name)).toEqual(['Plain']);
+  });
+});
+
+describe('searchRows', () => {
+  const rows = [{ cardId: 'Maxx C' }, { cardId: 'Ash Spell' }, { cardId: 'Ash Blossom' }];
+  it('keeps the rows whose card matches, in the order of the rows', () => {
+    expect(searchRows(cards, rows, 'ash').map((r) => r.cardId)).toEqual([
+      'Ash Spell',
+      'Ash Blossom',
+    ]);
+  });
+  it('returns every row for an empty search, and none when nothing matches', () => {
+    expect(searchRows(cards, rows, '  ')).toEqual(rows);
+    expect(searchRows(cards, rows, 'zzz')).toEqual([]);
+  });
+  it('ignores rows whose card is unknown', () => {
+    expect(searchRows(cards, [{ cardId: 'gone' }], 'ash')).toEqual([]);
   });
 });
