@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeNeeds } from './needs';
-import type { DeckNeed } from './types';
+import { computeNeeds, groupCount, plannedDecks } from './needs';
+import { UNGROUPED, type DeckNeed } from './types';
 
 const deck = (id: string, groupId: string | null, cards: Record<string, number>): DeckNeed => ({
   id,
@@ -49,13 +49,60 @@ describe('computeNeeds', () => {
     expect(n.get('x')).toBe(3);
   });
 
+  it('perGroup: a group can override the global N, and 0 skips it', () => {
+    const n = computeNeeds(decks, { kind: 'perGroup', n: 1, counts: { A: 2 } });
+    expect(Object.fromEntries(n)).toEqual({ x: 8, y: 3, z: 4 });
+    const skipped = computeNeeds(decks, { kind: 'perGroup', n: 1, counts: { A: 0 } });
+    expect(Object.fromEntries(skipped)).toEqual({ x: 3, y: 2, z: 1 });
+  });
+
+  it('perGroup: overrides the ungrouped bucket with UNGROUPED', () => {
+    const list = [deck('u1', null, { x: 2 }), deck('u2', null, { x: 3 })];
+    expect(
+      computeNeeds(list, { kind: 'perGroup', n: 1, counts: { [UNGROUPED]: 2 } }).get('x'),
+    ).toBe(5);
+  });
+
   it('ignores empty input and zero quantities', () => {
     expect(computeNeeds([], { kind: 'all' }).size).toBe(0);
     expect(computeNeeds([deck('d', null, { x: 0 })], { kind: 'any', n: 1 }).size).toBe(0);
   });
 
+  it('rejects invalid per-group counts', () => {
+    const bad = (counts: Record<string, number>) => () =>
+      computeNeeds(decks, { kind: 'perGroup', n: 1, counts });
+    expect(bad({ A: -1 })).toThrow(RangeError);
+    expect(bad({ A: 1.5 })).toThrow(RangeError);
+  });
+
   it('rejects invalid N', () => {
     expect(() => computeNeeds(decks, { kind: 'any', n: 0 })).toThrow(RangeError);
     expect(() => computeNeeds(decks, { kind: 'perGroup', n: 1.5 })).toThrow(RangeError);
+  });
+});
+
+describe('groupCount', () => {
+  it('uses the global count unless the group has its own', () => {
+    expect(groupCount(2, undefined, 'A')).toBe(2);
+    expect(groupCount(2, { B: 5 }, 'A')).toBe(2);
+    expect(groupCount(2, { A: 5 }, 'A')).toBe(5);
+    expect(groupCount(2, { A: 0 }, 'A')).toBe(0);
+  });
+  it('finds the ungrouped override', () => {
+    expect(groupCount(2, { [UNGROUPED]: 4 }, null)).toBe(4);
+  });
+});
+
+describe('plannedDecks', () => {
+  const sizes = new Map<string | null, number>([
+    ['A', 3],
+    ['B', 1],
+    [null, 2],
+  ]);
+  it('caps each group at its enabled decks', () => {
+    expect(plannedDecks(sizes, 2, undefined)).toBe(2 + 1 + 2);
+  });
+  it('applies overrides and skips groups set to 0', () => {
+    expect(plannedDecks(sizes, 2, { A: 3, B: 0, [UNGROUPED]: 1 })).toBe(3 + 0 + 1);
   });
 });

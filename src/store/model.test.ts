@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { forGame, groupDecks, moveGroup, shiftGroup, type Deck, type Group } from './model';
+import {
+  defaultScenario,
+  forGame,
+  groupDecks,
+  moveGroup,
+  shiftGroup,
+  toBuildMode,
+  type Deck,
+  type Group,
+} from './model';
 
 const group = (id: string): Group => ({ id, game: 'g', name: id });
 const deck = (id: string, groupId: string | null, game = 'g'): Deck => ({
@@ -68,5 +77,21 @@ describe('shiftGroup', () => {
     const list = [group('a'), group('b')];
     expect(ids(shiftGroup(list, 'a', -1))).toEqual(['a', 'b']);
     expect(ids(shiftGroup(list, 'b', 1))).toEqual(['a', 'b']);
+  });
+});
+
+describe('toBuildMode', () => {
+  it('passes the per-group counts, dropping invalid ones', () => {
+    const scenario = {
+      ...defaultScenario(),
+      mode: 'perGroup' as const,
+      n: 2,
+      groupCounts: { a: 3, b: 0, c: -1, d: 1.5 },
+    };
+    expect(toBuildMode(scenario)).toEqual({ kind: 'perGroup', n: 2, counts: { a: 3, b: 0 } });
+  });
+  it('keeps the other modes unchanged', () => {
+    expect(toBuildMode({ ...defaultScenario(), mode: 'any', n: 3 })).toEqual({ kind: 'any', n: 3 });
+    expect(toBuildMode(defaultScenario())).toEqual({ kind: 'all' });
   });
 });
