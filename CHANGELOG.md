@@ -1,10 +1,12 @@
 # Changelog
 
 All notable user-visible changes are listed here. Releases are published automatically from `main`
-(see `.github/workflows/ci.yml`); their notes are generated from the merged pull requests.
+(see `.github/workflows/ci.yml`) with exactly the version of the `release/<version>` branch; their
+notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Release versions are exactly the one committed in `package.json`, `tauri.conf.json` and `Cargo.toml` (no more CI run number appended); CI checks that the three agree and that a `release/<version>` branch carries its version. The earlier `v1.0.x` builds (up to v1.0.99) all correspond to 1.0.0; versions keep increasing from there (1.1.0 > 1.0.99).
 - Magic: The Gathering, Digimon Card Game, Star Wars: Unlimited, Flesh and Blood, Riftbound and Pokémon TCG support (card data, deck rules, text list import and export).
 - Card pictures that cannot be loaded fall back to the other .png/.jpg extension, then to the card name. Lorcana pictures now show on Linux (JPEG source instead of AVIF). The game tiles share one look. Lorcana: free-text cost filter, no set filter. The import box shows an example deck list for each game.
 - Marvel Champions: the MarvelCDB text export (deck name, hero, `Packs:` line, `2x Card (Pack)` lines) can be imported.

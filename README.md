@@ -78,8 +78,8 @@ lint and static analysis (eslint + eslint-plugin-security), prettier check, type
 
 On a push to `main`, once the checks pass, a Windows runner builds the NSIS installer and a Linux
 runner (Ubuntu 22.04) builds the AppImage, `.deb` and `.rpm` packages. A GitHub release tagged
-`v<major>.<minor>.<run number>` (major and minor come from `package.json`) is then published with
-all of them attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
+`v<version>` (the version in `package.json`, `tauri.conf.json` and `Cargo.toml`, set by the last
+commit of the `release/<version>` branch) is then published with all of them attached. The installer is not code-signed, so Windows SmartScreen may warn on first run.
 
 ## Install
 
