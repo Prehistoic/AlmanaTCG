@@ -19,9 +19,8 @@ export function groupCount(
   counts: Readonly<Record<string, number>> | undefined,
   groupId: string | null,
 ): number {
-  const own =
-    counts && Object.hasOwn(counts, groupId ?? UNGROUPED) ? counts[groupId ?? UNGROUPED] : n;
-  return own ?? n;
+  const key = groupId ?? UNGROUPED;
+  return (counts && Object.hasOwn(counts, key) ? counts[key] : undefined) ?? n;
 }
 
 /**
@@ -53,8 +52,6 @@ export function computeNeeds(decks: readonly DeckNeed[], mode: BuildMode): Map<C
   }
 
   const buckets = new Map<string | null, DeckNeed[]>();
-  const sizeOf = (groupId: string | null) =>
-    mode.kind === 'perGroup' ? groupCount(mode.n, mode.counts, groupId) : mode.n;
   if (mode.kind === 'any') {
     buckets.set(null, [...decks]);
   } else {
@@ -66,7 +63,7 @@ export function computeNeeds(decks: readonly DeckNeed[], mode: BuildMode): Map<C
   }
 
   for (const [groupId, bucket] of buckets) {
-    const size = sizeOf(groupId);
+    const size = mode.kind === 'perGroup' ? groupCount(mode.n, mode.counts, groupId) : mode.n;
     if (size === 0) continue;
     const perCard = new Map<CardId, number[]>();
     for (const deck of bucket) {
