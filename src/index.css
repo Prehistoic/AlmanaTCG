@@ -761,6 +761,17 @@ img {
   justify-content: flex-end;
   margin-top: 4px;
 }
+/* The deck image button: the yellow accent with dark text (about 11:1; see colours.test.ts). */
+button.deck-image {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: #17130a;
+}
+button.deck-image.active {
+  background: var(--panel2);
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
 button.danger-fill {
   background: var(--bad);
   border-color: var(--bad);

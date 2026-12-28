@@ -622,7 +622,7 @@ function Builder({
             </button>
             <span className="vsep" />
             <button
-              className={pickingCover ? 'primary' : ''}
+              className={`deck-image ${pickingCover ? 'active' : ''}`}
               disabled={totals.size === 0}
               onClick={() => setPickingCover(!pickingCover)}
             >
