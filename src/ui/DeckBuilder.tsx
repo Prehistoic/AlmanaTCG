@@ -20,6 +20,7 @@ import {
   validateDeck,
 } from '../core/deck';
 import { sortCards } from '../core/sort';
+import { topUpCollection } from '../core/deckToCollection';
 import { getGame } from '../games/registry';
 import {
   cardLabel,
@@ -353,6 +354,33 @@ function Builder({
     setMsg('');
   };
 
+  const addToCollection = async () => {
+    const plan = topUpCollection(
+      totals,
+      owned ?? {},
+      (cardId) => targets?.[cardId] ?? game.defaultTarget,
+    );
+    const { addOwnedEntries } = useStore.getState();
+    if (plan.toAdd === 0) {
+      return void (await dialogs.alert({
+        title: 'Add to collection',
+        message: `All ${plan.cards} cards of this deck are already in your collection in the quantities the deck needs.`,
+      }));
+    }
+    const ok = await dialogs.confirm({
+      title: 'Add to collection',
+      message:
+        `This deck has ${plan.cards} different cards; ${plan.alreadyOwned} already in your collection ` +
+        `in the quantity the deck needs.\n\nAdd ${plan.copies} missing ${plan.copies === 1 ? 'copy' : 'copies'} ` +
+        `(${plan.toAdd} ${plan.toAdd === 1 ? 'card' : 'cards'}), so you own at least the deck quantities. ` +
+        'Copies you already own count: nothing is added twice.',
+      confirmLabel: 'Add',
+    });
+    if (!ok) return;
+    addOwnedEntries(gameId, plan.entries);
+    setMsg(`Added ${plan.copies} ${plan.copies === 1 ? 'copy' : 'copies'} to the collection`);
+  };
+
   const removeDeck = async () => {
     const ok = await confirmDelete(
       'Delete deck',
@@ -589,6 +617,9 @@ function Builder({
                 ))
               }
             </Dropdown>
+            <button onClick={() => void addToCollection()} disabled={totals.size === 0}>
+              Add to collection
+            </button>
             <span className="vsep" />
             <button
               className={pickingCover ? 'primary' : ''}

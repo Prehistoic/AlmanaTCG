@@ -6,6 +6,7 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Deck builder: "Add to collection" adds the cards of the deck (all sections) to the collection of the game after a confirmation that shows what will be added. Only missing copies are added, copies you already own count.
 - Buy list: a search field above the card list filters it as you type, with a Clear button. Card search now ignores accents as well as case ("pokemon" finds "Pokémon").
 - Deck builder: previous and next buttons move to the adjacent deck of the game, in the order of the deck list; unsaved changes are warned about first.
 - Buy list, "N decks per group at once": each group can have its own number of decks (0 skips it), reset to the global N, with the total shown.
