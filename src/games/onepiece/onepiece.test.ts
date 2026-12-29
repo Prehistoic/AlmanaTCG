@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { validateDeck } from '../../core/deck';
 import { parseImport } from '../import';
+import { imageCandidates } from '../../ui/imageSources';
 import { buildIndex, type DeckSections } from '../types';
 import { onepiece } from './index';
 import {
   checkOnePieceVersionWith,
   isApiCard,
+  pictureUrl,
   syncOnePieceWith,
   toCard,
   toCards,
@@ -74,7 +76,8 @@ describe('toCard', () => {
       id: 'OP01-040',
       category: 'Character',
       section: 'main',
-      imageUrl: 'https://en.onepiece-cardgame.com/images/cardlist/card/OP01-040.png',
+      imageUrl: 'https://optcgrecords.com/images/cards/en/OP01-040.webp',
+      imageFallbacks: ['https://en.onepiece-cardgame.com/images/cardlist/card/OP01-040.png'],
       attrs: { color: 'Green', cost: '3', power: '5000', attribute: 'Slash', set: 'OP-01' },
       subtypes: ['Straw Hat Crew'],
     });
@@ -93,8 +96,19 @@ describe('toCard', () => {
     expect(cards.map((c) => c.id)).not.toContain('DON-001');
   });
 
-  it('ignores a picture that is not an https image URL', () => {
-    expect(toCard(card('OP01-009', { imageUrl: 'javascript:alert(1)' }))?.imageUrl).toBe('');
+  it('builds the picture from the card number, with the official one as fallback', () => {
+    expect(pictureUrl('OP01-006')).toBe('https://optcgrecords.com/images/cards/en/OP01-006.webp');
+    expect(pictureUrl('../x')).toBeUndefined();
+    expect(imageCandidates(byId('OP01-006'))).toEqual([
+      'https://optcgrecords.com/images/cards/en/OP01-006.webp',
+      'https://en.onepiece-cardgame.com/images/cardlist/card/OP01-006.png',
+    ]);
+  });
+
+  it('ignores an official picture that is not an https image URL', () => {
+    const c = toCard(card('OP01-009', { imageUrl: 'javascript:alert(1)' }));
+    expect(c?.imageFallbacks).toEqual([]);
+    expect(c?.imageUrl).toContain('optcgrecords.com');
   });
 
   it('tells apart names that several card numbers share', () => {
