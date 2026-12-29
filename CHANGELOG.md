@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
+
 ## 1.1.1 - 2026-12-29
 
 - One Piece Card Game tile: the hat is gone, and the skull and crossed bones are sized like the emblems of the other games.

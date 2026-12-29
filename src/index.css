@@ -704,9 +704,9 @@ img {
   display: inline-block;
 }
 .dropdown-pop {
-  position: absolute;
-  top: calc(100% + 4px);
-  z-index: 50;
+  /* drawn on the page body and placed from the button's position, above modals too */
+  position: fixed;
+  z-index: 200;
   min-width: 190px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -715,12 +715,6 @@ img {
   display: grid;
   gap: 4px;
   box-shadow: 0 10px 30px #000a;
-}
-.dropdown-pop.left {
-  left: 0;
-}
-.dropdown-pop.right {
-  right: 0;
 }
 .dropdown-pop > button {
   text-align: left;
@@ -929,10 +923,6 @@ td.narrow {
 .dropdown-pop {
   overflow-y: auto;
 }
-.dropdown-pop.up {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
 .select {
   display: block;
   width: 100%;
@@ -968,9 +958,6 @@ td.narrow {
 .select > button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-.select .dropdown-pop {
-  min-width: 100%;
 }
 .dropdown-pop > button.on {
   color: var(--accent2);

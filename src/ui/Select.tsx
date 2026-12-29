@@ -27,6 +27,7 @@ export function Select({
       className={`select ${inline ? 'inline' : ''}`}
       ariaLabel={ariaLabel}
       disabled={disabled}
+      matchWidth
       label={
         <>
           <span>{current?.label ?? ''}</span>
