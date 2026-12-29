@@ -82,9 +82,10 @@ export function parseCollectionCsv(
   const cardCol = col('card');
   if (cardCol < 0) throw new Error('The header must contain a "Card" column.');
   // Rarity only matters to some games: elsewhere the column is ignored.
-  const rarityCol = hasRarities(game) ? col('rarity') : -1;
+  const withRarity = hasRarities(game);
+  const rarityCol = withRarity ? col('rarity') : -1;
   const qtyCol = col('quantity');
-  const targetCol = hasRarities(game) ? col('target') : -1;
+  const targetCol = withRarity ? col('target') : -1;
 
   const defaultRarity = rarityOrder(game)[0] ?? '';
   const rarityByKey = new Map<string, string>();
@@ -132,9 +133,10 @@ export function collectionTemplateCsv(game: GameModule, cards: readonly Card[]):
   const example = cards.find((c) => /^[\p{L}\p{N}]/u.test(c.name)) ?? cards[0];
   if (example)
     lines.push(
-      withRarity
-        ? [esc(example.name), esc(rarityOrder(game)[0] ?? ''), '1', ''].join(',')
-        : [esc(example.name), '1'].join(','),
+      [
+        esc(example.name),
+        ...(withRarity ? [esc(rarityOrder(game)[0] ?? ''), '1', ''] : ['1']),
+      ].join(','),
     );
   return lines.join('\n') + '\n';
 }
