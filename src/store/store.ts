@@ -302,9 +302,9 @@ export const useStore = create<AppStore>((set, get) => ({
 
   addCopy(game, cardId, rarity) {
     const { data, setOwned, setTarget } = get();
-    const firstCopy = !data.owned[game]?.[cardId];
-    if (firstCopy && rarity && !data.targets[game]?.[cardId]) setTarget(game, cardId, rarity);
-    setOwned(game, cardId, rarity, (data.owned[game]?.[cardId]?.[rarity] ?? 0) + 1);
+    const copies = data.owned[game]?.[cardId];
+    if (!copies && rarity && !data.targets[game]?.[cardId]) setTarget(game, cardId, rarity);
+    setOwned(game, cardId, rarity, (copies?.[rarity] ?? 0) + 1);
   },
 
   addOwnedEntries(game, entries) {
