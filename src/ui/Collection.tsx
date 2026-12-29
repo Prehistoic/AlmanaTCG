@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { sumQty } from '../core/deck';
 import { computeCardStatus } from '../core/rarity';
 import { compareText } from '../core/sort';
@@ -18,11 +18,14 @@ import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
 import { CollectionImportDialog } from './CollectionImportDialog';
+import { Pager } from './Pager';
+import { pageCountOf, pageOfIndex } from './pagination';
+import { COLLECTION_PAGE_SIZES } from '../store/model';
 
 const NONE = {};
 const ADD_RESULTS = 60;
 
-const OwnedRow = memo(function OwnedRow({
+export const OwnedRow = memo(function OwnedRow({
   game,
   order,
   id,
@@ -31,6 +34,9 @@ const OwnedRow = memo(function OwnedRow({
   byRarity,
   total,
   target,
+  highlighted,
+  revealKey,
+  onChanged,
   onPick,
 }: {
   game: GameModule;
@@ -42,12 +48,25 @@ const OwnedRow = memo(function OwnedRow({
   byRarity: Record<string, number>;
   total: number;
   target: string;
+  /** The row of the card changed last. */
+  highlighted: boolean;
+  /** Not 0: scroll the row into view, each time the value changes. */
+  revealKey: number;
+  onChanged(id: string): void;
   onPick(name: string): void;
 }) {
   const { setOwned, setTarget } = useStore.getState();
   const rarities = hasRarities(game);
+  const row = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (revealKey) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [revealKey]);
+  const setCopies = (code: string, qty: number) => {
+    setOwned(game.id, id, code, qty);
+    onChanged(id);
+  };
   return (
-    <tr>
+    <tr ref={row} className={highlighted ? 'last-changed' : undefined}>
       <td className="narrow">
         <CardThumb card={card} />
       </td>
@@ -66,17 +85,11 @@ const OwnedRow = memo(function OwnedRow({
             .filter((c) => byRarity[c])
             .map((c) => (
               <span key={c} className="chip">
-                <button
-                  onClick={() => setOwned(game.id, id, c, byRarity[c] - 1)}
-                  aria-label={`remove ${c}`}
-                >
+                <button onClick={() => setCopies(c, byRarity[c] - 1)} aria-label={`remove ${c}`}>
                   −
                 </button>
                 {rarities && <RarityBadge game={game} code={c} />} ×{byRarity[c]}
-                <button
-                  onClick={() => setOwned(game.id, id, c, byRarity[c] + 1)}
-                  aria-label={`add ${c}`}
-                >
+                <button onClick={() => setCopies(c, byRarity[c] + 1)} aria-label={`add ${c}`}>
                   +
                 </button>
               </span>
@@ -89,7 +102,10 @@ const OwnedRow = memo(function OwnedRow({
           <Select
             inline
             value={target}
-            onChange={(code) => setTarget(game.id, id, code)}
+            onChange={(code) => {
+              setTarget(game.id, id, code);
+              onChanged(id);
+            }}
             ariaLabel="Target rarity"
             options={game.rarities.map((x) => ({ value: x.code, label: x.code }))}
           />
@@ -107,12 +123,19 @@ export function Collection({ gameId }: { gameId: string }) {
   );
 }
 
-function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
+export function CollectionInner({
+  gameId,
+  cardsState,
+}: {
+  gameId: string;
+  cardsState: CardsState;
+}) {
   const game = getGame(gameId);
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
-  const { setOwned } = useStore.getState();
+  const pageSize = useStore((s) => s.data.settings.collectionPageSize);
+  const { addCopy, setCollectionPageSize } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -124,6 +147,11 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [importing, setImporting] = useState(false);
+  /** The card changed last; `reveal` is a new number for each card added, which scrolls to it. */
+  const [last, setLast] = useState<{ id: string; reveal: number }>();
+  const revealCount = useRef(0);
+  const [page, setPage] = useState(0);
+  const markChanged = useCallback((id: string) => setLast({ id, reveal: 0 }), []);
 
   const addInput = useRef<HTMLInputElement>(null);
   /** Puts a card of the list into the add box, so another rarity of it can be added. */
@@ -137,9 +165,9 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, query],
   );
-  const addCopy = (card: Card) => {
-    const current = owned[card.id]?.[rarity] ?? 0;
-    setOwned(gameId, card.id, rarity, current + 1);
+  const addOne = (card: Card) => {
+    addCopy(gameId, card.id, rarity);
+    setLast({ id: card.id, reveal: ++revealCount.current });
   };
 
   const rows = useMemo(() => {
@@ -165,6 +193,28 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   }, [owned, targets, index, text, filters, rarityFilter, belowOnly, game, order]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
+
+  const pageCount = pageCountOf(rows.length, pageSize);
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleRows = useMemo(
+    () => rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize),
+    [rows, currentPage, pageSize],
+  );
+
+  // Another filter or page size starts again from the first page.
+  useEffect(() => {
+    setPage(0);
+  }, [text, filters, rarityFilter, belowOnly, pageSize]);
+
+  // A card just added is shown: go to the page that holds its row, which then scrolls to it.
+  const shownReveal = useRef(0);
+  useEffect(() => {
+    if (!last?.reveal || shownReveal.current === last.reveal) return;
+    const at = rows.findIndex((r) => r.id === last.id);
+    if (at < 0) return;
+    shownReveal.current = last.reveal;
+    setPage(pageOfIndex(at, pageSize));
+  }, [last, rows, pageSize]);
 
   return (
     <div className="page wide">
@@ -240,6 +290,18 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               Reset filters
             </button>
           </div>
+          <div className="box settings-box">
+            <h3>Settings</h3>
+            <label className="field">
+              <span>Cards per page</span>
+              <Select
+                value={String(pageSize)}
+                onChange={(v) => setCollectionPageSize(Number(v))}
+                ariaLabel="Cards per page"
+                options={COLLECTION_PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
+              />
+            </label>
+          </div>
         </div>
 
         <div className="box">
@@ -259,7 +321,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {visibleRows.map((r) => (
                   <OwnedRow
                     key={r.id}
                     game={game}
@@ -270,12 +332,16 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                     byRarity={r.byRarity}
                     total={r.total}
                     target={r.target}
+                    highlighted={last?.id === r.id}
+                    revealKey={last?.id === r.id ? last.reveal : 0}
+                    onChanged={markChanged}
                     onPick={pickCard}
                   />
                 ))}
               </tbody>
             </table>
           )}
+          <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </div>
 
         <div className="side-col add-col">
@@ -307,7 +373,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               value={addQ}
               onChange={(e) => setAddQ(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]);
+                if (e.key === 'Enter' && addResults[0]) addOne(addResults[0]);
               }}
             />
             <div className="add-results">
@@ -315,7 +381,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 <div key={c.id} className="row">
                   <CardThumb card={c} />
                   <span className="grow">{cardLabel(c)}</span>
-                  <button className="primary" onClick={() => addCopy(c)}>
+                  <button className="primary" onClick={() => addOne(c)}>
                     +1 {rarity}
                   </button>
                 </div>

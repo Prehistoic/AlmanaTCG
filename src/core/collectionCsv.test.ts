@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildIndex, type Card, type GameModule } from '../games/types';
 import {
   addOwned,
+  applyTargets,
   collectionTemplateCsv,
   MAX_CSV_BYTES,
   parseCollectionCsv,
@@ -111,10 +112,52 @@ describe('parseCollectionCsv', () => {
   });
 });
 
+describe('the Target column', () => {
+  it('reads the target rarity by code or name; an empty cell gives none', () => {
+    const r = parseCollectionCsv(
+      'Card,Rarity,Quantity,Target\nDark Magician,C,1,SR\nPot of Greed,C,1,Super Rare\n"Cat, The ""Great""",C,1,',
+      game,
+      index,
+    );
+    expect(r.entries.map((e) => e.target)).toEqual(['SR', 'SR', undefined]);
+  });
+
+  it('works without a Rarity or Quantity column', () => {
+    const r = parseCollectionCsv('Card,Target\nDark Magician,SR', game, index);
+    expect(r.entries).toEqual([{ cardId: 'Dark Magician', rarity: 'C', qty: 1, target: 'SR' }]);
+  });
+
+  it('reports an unknown target and skips the row', () => {
+    const r = parseCollectionCsv('Card,Target\nDark Magician,XX', game, index);
+    expect(r.entries).toEqual([]);
+    expect(r.errors[0]?.reason).toMatch(/target/i);
+  });
+
+  it('is ignored for a game without rarities', () => {
+    const plain = { rarities: [] } as unknown as GameModule;
+    const r = parseCollectionCsv('Card,Target\nDark Magician,SR', plain, index);
+    expect(r.errors).toEqual([]);
+    expect(r.entries[0]?.target).toBeUndefined();
+  });
+});
+
+describe('applyTargets', () => {
+  it('sets the given targets, keeps the others and lets the last row win', () => {
+    const targets = { a: 'C', b: 'C' };
+    const next = applyTargets(targets, [
+      { cardId: 'a', rarity: 'C', qty: 1, target: 'R' },
+      { cardId: 'a', rarity: 'C', qty: 1, target: 'SR' },
+      { cardId: 'b', rarity: 'C', qty: 1 },
+    ]);
+    expect(next).toEqual({ a: 'SR', b: 'C' });
+    expect(targets).toEqual({ a: 'C', b: 'C' });
+  });
+});
+
 describe('collectionTemplateCsv', () => {
   it('has the header and an example row that parses back', () => {
     const csv = collectionTemplateCsv(game, cards);
-    expect(csv.split('\n')[0]).toBe('Card,Rarity,Quantity');
+    expect(csv.split('\n')[0]).toBe('Card,Rarity,Quantity,Target');
     const r = parseCollectionCsv(csv, game, index);
     expect(r.errors).toEqual([]);
     expect(r.entries).toHaveLength(1);
@@ -141,7 +184,7 @@ describe('addOwned', () => {
 describe('collectionTemplateCsv example', () => {
   it('skips cards whose name does not start with a letter or digit', () => {
     const csv = collectionTemplateCsv(game, [card('???'), card('Dark Magician')]);
-    expect(csv.split('\n')[1]).toBe('Dark Magician,C,1');
+    expect(csv.split('\n')[1]).toBe('Dark Magician,C,1,');
   });
 });
 

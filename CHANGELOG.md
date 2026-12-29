@@ -6,6 +6,20 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-29
+
+- Desktop app: saving to the local database no longer runs several large writes at once (card lists are several MB), which made saves slow and could time out on a database lock.
+
+- Collection: the card list is paginated. A "Settings" box under the filters sets the number of cards per page (25, 50, 100 or 200). Adding a card shows the page that holds it.
+
+- Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
+
+- Collection: the first copy of a card you add makes the rarity you added it in its target rarity, instead of the game's default (common).
+
+- Collection CSV import: an optional "Target" column sets the target rarity of a card, in games where rarity matters. The template includes it.
+
+- Collection: adding a card scrolls the list to its row, and the row of the card changed last is highlighted.
+
 ## 1.1.1 - 2026-12-29
 
 - One Piece Card Game tile: the hat is gone, and the skull and crossed bones are sized like the emblems of the other games.
