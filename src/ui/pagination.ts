@@ -14,3 +14,10 @@ export function pageButtons(current: number, count: number): (number | null)[] {
   });
   return out;
 }
+
+/** The number of pages for `total` items (at least one, so an empty list still has a page 0). */
+export const pageCountOf = (total: number, size: number): number =>
+  Math.max(1, Math.ceil(total / size));
+
+/** The page (from 0) that holds the item at `index`. */
+export const pageOfIndex = (index: number, size: number): number => Math.floor(index / size);

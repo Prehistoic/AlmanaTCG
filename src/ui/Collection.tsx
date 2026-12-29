@@ -18,6 +18,9 @@ import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
 import { CollectionImportDialog } from './CollectionImportDialog';
+import { Pager } from './Pager';
+import { pageCountOf, pageOfIndex } from './pagination';
+import { COLLECTION_PAGE_SIZES } from '../store/model';
 
 const NONE = {};
 const ADD_RESULTS = 60;
@@ -120,12 +123,19 @@ export function Collection({ gameId }: { gameId: string }) {
   );
 }
 
-function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
+export function CollectionInner({
+  gameId,
+  cardsState,
+}: {
+  gameId: string;
+  cardsState: CardsState;
+}) {
   const game = getGame(gameId);
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
-  const { addCopy } = useStore.getState();
+  const pageSize = useStore((s) => s.data.settings.collectionPageSize);
+  const { addCopy, setCollectionPageSize } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -140,6 +150,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   /** The card changed last; `reveal` is a new number for each card added, which scrolls to it. */
   const [last, setLast] = useState<{ id: string; reveal: number }>();
   const revealCount = useRef(0);
+  const [page, setPage] = useState(0);
   const markChanged = useCallback((id: string) => setLast({ id, reveal: 0 }), []);
 
   const addInput = useRef<HTMLInputElement>(null);
@@ -182,6 +193,28 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   }, [owned, targets, index, text, filters, rarityFilter, belowOnly, game, order]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
+
+  const pageCount = pageCountOf(rows.length, pageSize);
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleRows = useMemo(
+    () => rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize),
+    [rows, currentPage, pageSize],
+  );
+
+  // Another filter or page size starts again from the first page.
+  useEffect(() => {
+    setPage(0);
+  }, [text, filters, rarityFilter, belowOnly, pageSize]);
+
+  // A card just added is shown: go to the page that holds its row, which then scrolls to it.
+  const shownReveal = useRef(0);
+  useEffect(() => {
+    if (!last?.reveal || shownReveal.current === last.reveal) return;
+    const at = rows.findIndex((r) => r.id === last.id);
+    if (at < 0) return;
+    shownReveal.current = last.reveal;
+    setPage(pageOfIndex(at, pageSize));
+  }, [last, rows, pageSize]);
 
   return (
     <div className="page wide">
@@ -257,6 +290,18 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               Reset filters
             </button>
           </div>
+          <div className="box settings-box">
+            <h3>Settings</h3>
+            <label className="field">
+              <span>Cards per page</span>
+              <Select
+                value={String(pageSize)}
+                onChange={(v) => setCollectionPageSize(Number(v))}
+                ariaLabel="Cards per page"
+                options={COLLECTION_PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
+              />
+            </label>
+          </div>
         </div>
 
         <div className="box">
@@ -276,7 +321,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {visibleRows.map((r) => (
                   <OwnedRow
                     key={r.id}
                     game={game}
@@ -296,6 +341,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               </tbody>
             </table>
           )}
+          <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </div>
 
         <div className="side-col add-col">

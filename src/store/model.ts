@@ -29,6 +29,26 @@ export interface Scenario {
   groupCounts?: Record<string, number>;
 }
 
+/** Choices of the number of cards per page in the collection. */
+export const COLLECTION_PAGE_SIZES = [25, 50, 100, 200] as const;
+export const DEFAULT_COLLECTION_PAGE_SIZE = 50;
+
+export interface Settings {
+  /** Cards shown per page in the collection list. */
+  collectionPageSize: number;
+}
+
+export const defaultSettings = (): Settings => ({
+  collectionPageSize: DEFAULT_COLLECTION_PAGE_SIZE,
+});
+
+/** Stored settings are not trusted: anything that is not an offered page size falls back. */
+export function cleanSettings(value: unknown): Settings {
+  const size = (value as Partial<Settings> | null | undefined)?.collectionPageSize;
+  const valid = COLLECTION_PAGE_SIZES.some((n) => n === size);
+  return { collectionPageSize: valid ? (size as number) : DEFAULT_COLLECTION_PAGE_SIZE };
+}
+
 export interface PersistedState {
   version: 1;
   groups: Group[];
@@ -38,6 +58,7 @@ export interface PersistedState {
   /** game -> card id -> target rarity */
   targets: Record<string, Record<string, string>>;
   scenarios: Record<string, Scenario>;
+  settings: Settings;
 }
 
 export const emptyState = (): PersistedState => ({
@@ -47,6 +68,7 @@ export const emptyState = (): PersistedState => ({
   owned: {},
   targets: {},
   scenarios: {},
+  settings: defaultSettings(),
 });
 
 export const defaultScenario = (): Scenario => ({ mode: 'all', n: 2, disabledDeckIds: [] });

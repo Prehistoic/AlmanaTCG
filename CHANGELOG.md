@@ -8,6 +8,8 @@ notes are generated from the merged pull requests.
 
 ## 1.1.2 - 2026-12-29
 
+- Collection: the card list is paginated. A "Settings" box under the filters sets the number of cards per page (25, 50, 100 or 200). Adding a card shows the page that holds it.
+
 - Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
 
 - Collection: the first copy of a card you add makes the rarity you added it in its target rarity, instead of the game's default (common).
