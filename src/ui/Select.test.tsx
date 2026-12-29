@@ -11,12 +11,12 @@ const options = [
 ];
 
 function setup(onChange = vi.fn()) {
-  const { container } = render(
+  render(
     <div data-testid="clipping-box" style={{ overflow: 'auto' }}>
       <Select value="C" options={options} onChange={onChange} ariaLabel="Target rarity" />
     </div>,
   );
-  return { container, onChange };
+  return { onChange };
 }
 
 describe('Select', () => {
