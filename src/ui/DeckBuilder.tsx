@@ -20,7 +20,7 @@ import {
   validateDeck,
 } from '../core/deck';
 import { sortCards } from '../core/sort';
-import { topUpCollection } from '../core/deckToCollection';
+import { deckCopies } from '../core/deckToCollection';
 import { getGame } from '../games/registry';
 import {
   cardLabel,
@@ -355,29 +355,18 @@ function Builder({
   };
 
   const addToCollection = async () => {
-    const plan = topUpCollection(
-      totals,
-      owned ?? {},
-      (cardId) => targets?.[cardId] ?? game.defaultTarget,
-    );
-    const { addOwnedEntries } = useStore.getState();
-    if (plan.toAdd === 0) {
-      return void (await dialogs.alert({
-        title: 'Add to collection',
-        message: `All ${plan.cards} cards of this deck are already in your collection in the quantities the deck needs.`,
-      }));
-    }
+    const plan = deckCopies(totals, (cardId) => targets?.[cardId] ?? game.defaultTarget);
+    if (plan.copies === 0) return;
     const ok = await dialogs.confirm({
       title: 'Add to collection',
       message:
-        `This deck has ${plan.cards} different cards; ${plan.alreadyOwned} already in your collection ` +
-        `in the quantity the deck needs.\n\nAdd ${plan.copies} missing ${plan.copies === 1 ? 'copy' : 'copies'} ` +
-        `(${plan.toAdd} ${plan.toAdd === 1 ? 'card' : 'cards'}), so you own at least the deck quantities. ` +
-        'Copies you already own count: nothing is added twice.',
+        `Add the ${plan.copies} ${plan.copies === 1 ? 'copy' : 'copies'} of this deck ` +
+        `(${plan.cards} different ${plan.cards === 1 ? 'card' : 'cards'}) to your collection?\n\n` +
+        'They are added to the copies you already own, even if you added this deck before.',
       confirmLabel: 'Add',
     });
     if (!ok) return;
-    addOwnedEntries(gameId, plan.entries);
+    useStore.getState().addOwnedEntries(gameId, plan.entries);
     setMsg(`Added ${plan.copies} ${plan.copies === 1 ? 'copy' : 'copies'} to the collection`);
   };
 
