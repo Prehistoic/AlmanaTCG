@@ -1,6 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 
-/** Button with a popup that closes on outside click, Escape, or after choosing an item. */
+/**
+ * Button with a popup that closes on outside click, Escape, scrolling, or after choosing an item.
+ * The popup is drawn on the page body, so no scrolling or clipping ancestor can cut it off.
+ */
 export function Dropdown({
   label,
   children,
@@ -8,6 +19,7 @@ export function Dropdown({
   className = '',
   disabled = false,
   ariaLabel,
+  matchWidth = false,
 }: {
   label: ReactNode;
   children: (close: () => void) => ReactNode;
@@ -15,10 +27,13 @@ export function Dropdown({
   className?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  /** The popup is at least as wide as the button, instead of the default minimum width. */
+  matchWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<{ up: boolean; maxHeight: number }>({ up: false, maxHeight: 0 });
+  const popRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<CSSProperties>();
 
   // Opens on the side with more room and scrolls when the list is taller than that room.
   useLayoutEffect(() => {
@@ -27,19 +42,36 @@ export function Dropdown({
     const below = window.innerHeight - rect.bottom - 12;
     const above = rect.top - 12;
     const up = below < 240 && above > below;
-    setFit({ up, maxHeight: Math.max(120, up ? above : below) });
-  }, [open]);
+    setPos({
+      ...(matchWidth ? { minWidth: rect.width } : {}),
+      maxHeight: Math.max(120, up ? above : below),
+      ...(up ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+      ...(align === 'right' ? { right: window.innerWidth - rect.right } : { left: rect.left }),
+    });
+  }, [open, align, matchWidth]);
 
   useEffect(() => {
     if (!open) return;
+    const close = () => setOpen(false);
     const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!ref.current?.contains(target) && !popRef.current?.contains(target)) close();
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    // The popup is fixed to the window: it would drift from its button if the page moved under it.
+    const onScroll = (e: Event) => {
+      if (!popRef.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
     window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', close);
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', close);
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
@@ -56,15 +88,14 @@ export function Dropdown({
       >
         {label}
       </button>
-      {open && (
-        <div
-          className={`dropdown-pop ${align} ${fit.up ? 'up' : ''}`}
-          style={fit.maxHeight ? { maxHeight: fit.maxHeight } : undefined}
-          role="menu"
-        >
-          {children(() => setOpen(false))}
-        </div>
-      )}
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={popRef} className="dropdown-pop" style={pos} role="menu">
+            {children(() => setOpen(false))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
