@@ -12,6 +12,8 @@ notes are generated from the merged pull requests.
 
 - Collection CSV import: an optional "Target" column sets the target rarity of a card, in games where rarity matters. The template includes it.
 
+- Collection: adding a card scrolls the list to its row, and the row of the card changed last is highlighted.
+
 ## 1.1.1 - 2026-12-29
 
 - One Piece Card Game tile: the hat is gone, and the skull and crossed bones are sized like the emblems of the other games.

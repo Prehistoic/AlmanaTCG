@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { sumQty } from '../core/deck';
 import { computeCardStatus } from '../core/rarity';
 import { compareText } from '../core/sort';
@@ -22,7 +22,7 @@ import { CollectionImportDialog } from './CollectionImportDialog';
 const NONE = {};
 const ADD_RESULTS = 60;
 
-const OwnedRow = memo(function OwnedRow({
+export const OwnedRow = memo(function OwnedRow({
   game,
   order,
   id,
@@ -31,6 +31,9 @@ const OwnedRow = memo(function OwnedRow({
   byRarity,
   total,
   target,
+  highlighted,
+  revealKey,
+  onChanged,
   onPick,
 }: {
   game: GameModule;
@@ -42,12 +45,25 @@ const OwnedRow = memo(function OwnedRow({
   byRarity: Record<string, number>;
   total: number;
   target: string;
+  /** The row of the card changed last. */
+  highlighted: boolean;
+  /** Not 0: scroll the row into view, each time the value changes. */
+  revealKey: number;
+  onChanged(id: string): void;
   onPick(name: string): void;
 }) {
   const { setOwned, setTarget } = useStore.getState();
   const rarities = hasRarities(game);
+  const row = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (revealKey) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [revealKey]);
+  const setCopies = (code: string, qty: number) => {
+    setOwned(game.id, id, code, qty);
+    onChanged(id);
+  };
   return (
-    <tr>
+    <tr ref={row} className={highlighted ? 'last-changed' : undefined}>
       <td className="narrow">
         <CardThumb card={card} />
       </td>
@@ -66,17 +82,11 @@ const OwnedRow = memo(function OwnedRow({
             .filter((c) => byRarity[c])
             .map((c) => (
               <span key={c} className="chip">
-                <button
-                  onClick={() => setOwned(game.id, id, c, byRarity[c] - 1)}
-                  aria-label={`remove ${c}`}
-                >
+                <button onClick={() => setCopies(c, byRarity[c] - 1)} aria-label={`remove ${c}`}>
                   −
                 </button>
                 {rarities && <RarityBadge game={game} code={c} />} ×{byRarity[c]}
-                <button
-                  onClick={() => setOwned(game.id, id, c, byRarity[c] + 1)}
-                  aria-label={`add ${c}`}
-                >
+                <button onClick={() => setCopies(c, byRarity[c] + 1)} aria-label={`add ${c}`}>
                   +
                 </button>
               </span>
@@ -89,7 +99,10 @@ const OwnedRow = memo(function OwnedRow({
           <Select
             inline
             value={target}
-            onChange={(code) => setTarget(game.id, id, code)}
+            onChange={(code) => {
+              setTarget(game.id, id, code);
+              onChanged(id);
+            }}
             ariaLabel="Target rarity"
             options={game.rarities.map((x) => ({ value: x.code, label: x.code }))}
           />
@@ -124,6 +137,10 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [importing, setImporting] = useState(false);
+  /** The card changed last; `reveal` is a new number for each card added, which scrolls to it. */
+  const [last, setLast] = useState<{ id: string; reveal: number }>();
+  const revealCount = useRef(0);
+  const markChanged = useCallback((id: string) => setLast({ id, reveal: 0 }), []);
 
   const addInput = useRef<HTMLInputElement>(null);
   /** Puts a card of the list into the add box, so another rarity of it can be added. */
@@ -137,7 +154,10 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, query],
   );
-  const addOne = (card: Card) => addCopy(gameId, card.id, rarity);
+  const addOne = (card: Card) => {
+    addCopy(gameId, card.id, rarity);
+    setLast({ id: card.id, reveal: ++revealCount.current });
+  };
 
   const rows = useMemo(() => {
     const t = text.trim().toLowerCase();
@@ -267,6 +287,9 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                     byRarity={r.byRarity}
                     total={r.total}
                     target={r.target}
+                    highlighted={last?.id === r.id}
+                    revealKey={last?.id === r.id ? last.reveal : 0}
+                    onChanged={markChanged}
                     onPick={pickCard}
                   />
                 ))}

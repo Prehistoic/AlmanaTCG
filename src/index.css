@@ -1152,3 +1152,8 @@ th.name-col {
   pointer-events: none;
   overflow-wrap: anywhere;
 }
+
+/* collection: the row of the card changed last */
+tr.last-changed > td {
+  background: color-mix(in srgb, var(--accent2) 14%, transparent);
+}
