@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
 import { cardTotals } from '../core/deck';
-import { groupCount, plannedDecks } from '../core/needs';
+import { groupCount, hasOwnCount, plannedDecks, withGroupCount } from '../core/needs';
 import { searchRows } from '../games/search';
 import { getGame } from '../games/registry';
 import { compareText } from '../core/sort';
@@ -121,9 +121,8 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
     </label>
   );
   const setGroupCount = (groupId: string, count: number | undefined) => {
-    const rest = Object.entries(scenario.groupCounts ?? {}).filter(([id]) => id !== groupId);
     setScenario(gameId, {
-      groupCounts: Object.fromEntries(count === undefined ? rest : [...rest, [groupId, count]]),
+      groupCounts: withGroupCount(scenario.groupCounts, scenario.n, groupId, count),
     });
   };
   const enabledPerGroup = new Map<string | null, number>();
@@ -259,7 +258,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                           className="ghost"
                           aria-label={`Use N for ${g.name}`}
                           title="Use the global N"
-                          disabled={!Object.hasOwn(scenario.groupCounts ?? {}, g.id)}
+                          disabled={!hasOwnCount(scenario.n, scenario.groupCounts, g.id)}
                           onClick={() => setGroupCount(g.id, undefined)}
                         >
                           ↺

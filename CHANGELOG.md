@@ -6,6 +6,18 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-29
+
+- One Piece Card Game tile: the hat is gone, and the skull and crossed bones are sized like the emblems of the other games.
+
+- One Piece Card Game tile: the straw hat skull flag in gold on a dark background, like the other games.
+
+- Deck builder, "Add to collection": adds the deck's copies to the collection as they are, on top of what you own, instead of topping up the missing ones.
+
+- Buy list: a group whose count is set back to the global N follows it again, and its reset button is no longer left active.
+
+- One Piece Card Game: card pictures show (they come from OPTCG Records, as the official site refuses to be embedded). Card data is downloaded again once.
+
 ## 1.1.0 - 2026-12-29
 
 - One Piece Card Game support (OPTCG Records card data, one Leader and 50 cards, 4 copies per card number, colours shared with the Leader, text list import and export such as `4xOP01-006`). Collection and buy list count quantities per card number, as rarity belongs to the print.

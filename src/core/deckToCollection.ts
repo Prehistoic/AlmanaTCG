@@ -1,40 +1,25 @@
-import { sumQty } from './deck';
 import type { OwnedEntry } from './collectionCsv';
 
-export interface CollectionTopUp {
-  /** Copies to add so the collection holds at least the deck quantities. */
+export interface CollectionAdd {
+  /** The copies to add: every card of the deck, with its quantity over all sections. */
   entries: OwnedEntry[];
   /** Different cards in the deck. */
   cards: number;
-  /** Cards that are already owned in the quantity the deck needs. */
-  alreadyOwned: number;
-  /** Cards that need at least one more copy. */
-  toAdd: number;
-  /** Copies that would be added. */
+  /** Copies in the deck. */
   copies: number;
 }
 
 /**
- * Works out what to add to a collection so it holds at least the quantities of a deck: copies
- * already owned (in any rarity) count, only the missing ones are added, in the card's target
- * rarity. Adding the same deck twice therefore adds nothing the second time.
+ * The copies a deck adds to a collection: its quantities as they are, in each card's rarity. What
+ * is already owned is not looked at, so adding a deck twice adds its copies twice.
  */
-export function topUpCollection(
+export function deckCopies(
   deckTotals: ReadonlyMap<string, number>,
-  owned: Readonly<Record<string, Readonly<Record<string, number>>>>,
   rarityFor: (cardId: string) => string,
-): CollectionTopUp {
+): CollectionAdd {
   const entries: OwnedEntry[] = [];
-  for (const [cardId, need] of deckTotals) {
-    const missing = need - sumQty(owned[cardId] ?? {});
-    if (need > 0 && missing > 0) entries.push({ cardId, rarity: rarityFor(cardId), qty: missing });
+  for (const [cardId, qty] of deckTotals) {
+    if (qty > 0) entries.push({ cardId, rarity: rarityFor(cardId), qty });
   }
-  const cards = [...deckTotals.values()].filter((n) => n > 0).length;
-  return {
-    entries,
-    cards,
-    alreadyOwned: cards - entries.length,
-    toAdd: entries.length,
-    copies: entries.reduce((n, e) => n + e.qty, 0),
-  };
+  return { entries, cards: entries.length, copies: entries.reduce((n, e) => n + e.qty, 0) };
 }

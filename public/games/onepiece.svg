@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#e8423f"/><stop offset=".55" stop-color="#7a1418"/><stop offset="1" stop-color="#1c0507"/></radialGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#3a2f1c"/><stop offset=".55" stop-color="#17120a"/><stop offset="1" stop-color="#050403"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#d9962b"/></linearGradient></defs>
 <rect width="800" height="600" fill="url(#g)"/>
-<g transform="translate(400 260)" fill="#f6efe0" stroke="#1c0507" stroke-width="8" stroke-linejoin="round">
-<path d="M-190 -40 C-120 -170 120 -170 190 -40 C150 -75 -150 -75 -190 -40Z" fill="#e9b949"/>
-<path d="M-205 -30 Q0 -95 205 -30 Q0 -55 -205 -30Z" fill="#c1272d"/>
-<ellipse cx="0" cy="40" rx="110" ry="100"/>
-<ellipse cx="-42" cy="40" rx="24" ry="30" fill="#1c0507"/><ellipse cx="42" cy="40" rx="24" ry="30" fill="#1c0507"/>
-<path d="M-35 105 L-18 85 L0 105 L18 85 L35 105" fill="none"/>
-<path d="M-150 190 L150 100 M150 190 L-150 100" stroke-width="22"/>
+<g opacity=".25" fill="none" stroke="#ffe9a3" stroke-width="2"><circle cx="400" cy="250" r="210"/><circle cx="400" cy="250" r="160"/><circle cx="400" cy="250" r="260"/></g>
+<g transform="translate(400 250) scale(1.05) translate(0 -62)" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="url(#gold)" stroke-width="26" fill="none"><path d="M-150 130 L150 -10"/><path d="M150 130 L-150 -10"/></g>
+<g fill="url(#gold)"><circle cx="-160" cy="136" r="20"/><circle cx="-130" cy="148" r="20"/><circle cx="160" cy="136" r="20"/><circle cx="130" cy="148" r="20"/><circle cx="-160" cy="-16" r="20"/><circle cx="-130" cy="-28" r="20"/><circle cx="160" cy="-16" r="20"/><circle cx="130" cy="-28" r="20"/></g>
+<path d="M0 -40 C95 -40 120 20 105 70 C98 100 70 105 62 125 L-62 125 C-70 105 -98 100 -105 70 C-120 20 -95 -40 0 -40Z" fill="#0c0f1c" stroke="url(#gold)" stroke-width="10"/>
+<ellipse cx="-42" cy="50" rx="24" ry="28" fill="url(#gold)"/><ellipse cx="42" cy="50" rx="24" ry="28" fill="url(#gold)"/>
+<path d="M0 78 L-12 100 L12 100Z" fill="url(#gold)"/>
+<path d="M-40 125 L-40 108 M-14 125 L-14 108 M14 125 L14 108 M40 125 L40 108" stroke="url(#gold)" stroke-width="7" fill="none"/>
 </g>
 </svg>

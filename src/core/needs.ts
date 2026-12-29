@@ -13,6 +13,31 @@ function assertValidN(n: number, min = 1): void {
   }
 }
 
+/** True when a group has its own count, i.e. one that differs from the global one. */
+export function hasOwnCount(
+  n: number,
+  counts: Readonly<Record<string, number>> | undefined,
+  groupId: string | null,
+): boolean {
+  return groupCount(n, counts, groupId) !== n;
+}
+
+/**
+ * The counts with one group's count set, or cleared when `count` is undefined or equal to the global
+ * `n` (a count equal to the global one is not an override: the group keeps following `n`).
+ */
+export function withGroupCount(
+  counts: Readonly<Record<string, number>> | undefined,
+  n: number,
+  groupId: string,
+  count: number | undefined,
+): Record<string, number> {
+  const rest = Object.entries(counts ?? {}).filter(([id]) => id !== groupId);
+  return Object.fromEntries(
+    count === undefined || count === n ? rest : [...rest, [groupId, count]],
+  );
+}
+
 /** Number of decks to build in one group: its own count when set, the global one otherwise. */
 export function groupCount(
   n: number,

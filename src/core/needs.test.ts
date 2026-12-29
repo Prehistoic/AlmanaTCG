@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNeeds, groupCount, plannedDecks } from './needs';
+import { computeNeeds, groupCount, hasOwnCount, plannedDecks, withGroupCount } from './needs';
 import { UNGROUPED, type DeckNeed } from './types';
 
 const deck = (id: string, groupId: string | null, cards: Record<string, number>): DeckNeed => ({
@@ -104,5 +104,28 @@ describe('plannedDecks', () => {
   });
   it('applies overrides and skips groups set to 0', () => {
     expect(plannedDecks(sizes, 2, { A: 3, B: 0, [UNGROUPED]: 1 })).toBe(3 + 0 + 1);
+  });
+});
+
+describe('withGroupCount', () => {
+  it('sets a count that differs from the global one', () => {
+    expect(withGroupCount({ B: 1 }, 4, 'A', 6)).toEqual({ B: 1, A: 6 });
+    expect(withGroupCount({ A: 6 }, 4, 'A', 5)).toEqual({ A: 5 });
+  });
+  it('drops the count when it goes back to the global one, or is cleared', () => {
+    expect(withGroupCount({ A: 6, B: 1 }, 4, 'A', 4)).toEqual({ B: 1 });
+    expect(withGroupCount({ A: 6 }, 4, 'A', undefined)).toEqual({});
+  });
+  it('keeps 0, which skips the group', () => {
+    expect(withGroupCount(undefined, 4, 'A', 0)).toEqual({ A: 0 });
+  });
+});
+
+describe('hasOwnCount', () => {
+  it('is false when the group follows the global count, even through an equal stored value', () => {
+    expect(hasOwnCount(4, undefined, 'A')).toBe(false);
+    expect(hasOwnCount(4, { A: 4 }, 'A')).toBe(false);
+    expect(hasOwnCount(4, { A: 5 }, 'A')).toBe(true);
+    expect(hasOwnCount(4, { A: 0 }, 'A')).toBe(true);
   });
 });
