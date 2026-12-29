@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { addOwned, type OwnedEntry } from '../core/collectionCsv';
+import { addOwned, applyTargets, type OwnedEntry } from '../core/collectionCsv';
 import { getKV } from '../storage/kv';
 import { getGame } from '../games/registry';
 import { readSavedState, STATE_KEY } from './migrate';
@@ -72,7 +72,7 @@ interface AppStore {
   /** Moves a group one place up (-1) or down (1) among the groups of its game. */
   shiftGroup(id: string, step: -1 | 1): void;
   setOwned(game: string, cardId: string, rarity: string, qty: number): void;
-  /** Adds the entries to the owned quantities of a game (existing quantities are kept). */
+  /** Adds the entries to the owned quantities of a game (existing quantities are kept) and sets the targets they give. */
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
@@ -299,6 +299,7 @@ export const useStore = create<AppStore>((set, get) => ({
     get().update((d) => ({
       ...d,
       owned: { ...d.owned, [game]: addOwned(d.owned[game] ?? {}, entries) },
+      targets: { ...d.targets, [game]: applyTargets(d.targets[game] ?? {}, entries) },
     }));
   },
 
