@@ -9,11 +9,12 @@ import {
 export const MAX_CSV_BYTES = 2_000_000;
 const MAX_QTY = 9999;
 
-/** One validated row: add `qty` copies of `cardId` in `rarity`. */
+/** One validated row: add `qty` copies of `cardId` in `rarity`, and set its target if given. */
 export interface OwnedEntry {
   cardId: string;
   rarity: string;
   qty: number;
+  target?: string;
 }
 
 export interface CsvRowError {
@@ -65,7 +66,7 @@ export function parseCsv(text: string): string[][] {
 const norm = (v: string) => v.trim().toLowerCase();
 
 /**
- * Validates a collection CSV (columns Card, Rarity, Quantity; the last two are optional).
+ * Validates a collection CSV (columns Card, Rarity, Quantity, Target; all but Card are optional).
  * Bad rows are reported and skipped; a file that cannot be read at all throws an Error.
  */
 export function parseCollectionCsv(
@@ -81,8 +82,10 @@ export function parseCollectionCsv(
   const cardCol = col('card');
   if (cardCol < 0) throw new Error('The header must contain a "Card" column.');
   // Rarity only matters to some games: elsewhere the column is ignored.
-  const rarityCol = hasRarities(game) ? col('rarity') : -1;
+  const withRarity = hasRarities(game);
+  const rarityCol = withRarity ? col('rarity') : -1;
   const qtyCol = col('quantity');
+  const targetCol = withRarity ? col('target') : -1;
 
   const defaultRarity = rarityOrder(game)[0] ?? '';
   const rarityByKey = new Map<string, string>();
@@ -107,12 +110,16 @@ export function parseCollectionCsv(
     const rarity = rarityText ? rarityByKey.get(norm(rarityText)) : defaultRarity;
     if (rarity === undefined) return fail(`Rarity "${rarityText}" not recognised`);
 
+    const targetText = targetCol < 0 ? '' : (cells[targetCol] ?? '').trim();
+    const target = targetText ? rarityByKey.get(norm(targetText)) : undefined;
+    if (targetText && target === undefined) return fail(`Target "${targetText}" not recognised`);
+
     const qtyText = qtyCol < 0 ? '' : (cells[qtyCol] ?? '').trim();
     const qty = qtyText ? Number(qtyText) : 1;
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY)
       return fail(`Quantity "${qtyText}" must be a whole number from 1 to ${MAX_QTY}`);
 
-    entries.push({ cardId: card.id, rarity, qty });
+    entries.push({ cardId: card.id, rarity, qty, ...(target ? { target } : {}) });
   });
   return { entries, errors };
 }
@@ -122,11 +129,14 @@ const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : 
 /** A correctly formatted CSV: the header and one example row. */
 export function collectionTemplateCsv(game: GameModule, cards: readonly Card[]): string {
   const withRarity = hasRarities(game);
-  const lines = [withRarity ? 'Card,Rarity,Quantity' : 'Card,Quantity'];
+  const lines = [withRarity ? 'Card,Rarity,Quantity,Target' : 'Card,Quantity'];
   const example = cards.find((c) => /^[\p{L}\p{N}]/u.test(c.name)) ?? cards[0];
   if (example)
     lines.push(
-      [esc(example.name), ...(withRarity ? [esc(rarityOrder(game)[0] ?? '')] : []), '1'].join(','),
+      [
+        esc(example.name),
+        ...(withRarity ? [esc(rarityOrder(game)[0] ?? ''), '1', ''] : ['1']),
+      ].join(','),
     );
   return lines.join('\n') + '\n';
 }
@@ -141,5 +151,15 @@ export function addOwned(owned: Owned, entries: readonly OwnedEntry[]): Owned {
     byRarity[rarity] = (byRarity[rarity] ?? 0) + qty;
     next[cardId] = byRarity;
   }
+  return next;
+}
+
+/** Returns `targets` with the target rarity of every entry that has one (the last one wins). */
+export function applyTargets(
+  targets: Record<string, string>,
+  entries: readonly OwnedEntry[],
+): Record<string, string> {
+  const next = { ...targets };
+  for (const { cardId, target } of entries) if (target) next[cardId] = target;
   return next;
 }

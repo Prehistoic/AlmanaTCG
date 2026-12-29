@@ -125,7 +125,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
-  const { setOwned } = useStore.getState();
+  const { addCopy } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -154,9 +154,8 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, query],
   );
-  const addCopy = (card: Card) => {
-    const current = owned[card.id]?.[rarity] ?? 0;
-    setOwned(gameId, card.id, rarity, current + 1);
+  const addOne = (card: Card) => {
+    addCopy(gameId, card.id, rarity);
     setLast({ id: card.id, reveal: ++revealCount.current });
   };
 
@@ -328,7 +327,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
               value={addQ}
               onChange={(e) => setAddQ(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && addResults[0]) addCopy(addResults[0]);
+                if (e.key === 'Enter' && addResults[0]) addOne(addResults[0]);
               }}
             />
             <div className="add-results">
@@ -336,7 +335,7 @@ function CollectionInner({ gameId, cardsState }: { gameId: string; cardsState: C
                 <div key={c.id} className="row">
                   <CardThumb card={c} />
                   <span className="grow">{cardLabel(c)}</span>
-                  <button className="primary" onClick={() => addCopy(c)}>
+                  <button className="primary" onClick={() => addOne(c)}>
                     +1 {rarity}
                   </button>
                 </div>

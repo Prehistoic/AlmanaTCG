@@ -6,6 +6,12 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
+
+- Collection: the first copy of a card you add makes the rarity you added it in its target rarity, instead of the game's default (common).
+
+- Collection CSV import: an optional "Target" column sets the target rarity of a card, in games where rarity matters. The template includes it.
+
 - Collection: adding a card scrolls the list to its row, and the row of the card changed last is highlighted.
 
 ## 1.1.1 - 2026-12-29
