@@ -8,6 +8,8 @@ notes are generated from the merged pull requests.
 
 ## 1.1.2 - 2026-12-29
 
+- Desktop app: saving to the local database no longer runs several large writes at once (card lists are several MB), which made saves slow and could time out on a database lock.
+
 - Collection: the card list is paginated. A "Settings" box under the filters sets the number of cards per page (25, 50, 100 or 200). Adding a card shows the page that holds it.
 
 - Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
