@@ -72,6 +72,11 @@ interface AppStore {
   /** Moves a group one place up (-1) or down (1) among the groups of its game. */
   shiftGroup(id: string, step: -1 | 1): void;
   setOwned(game: string, cardId: string, rarity: string, qty: number): void;
+  /**
+   * Adds one copy of a card. A card owned for the first time, with no target of its own yet,
+   * gets the rarity of that copy as its target (in games that have rarities).
+   */
+  addCopy(game: string, cardId: string, rarity: string): void;
   /** Adds the entries to the owned quantities of a game (existing quantities are kept). */
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
   setTarget(game: string, cardId: string, rarity: string): void;
@@ -293,6 +298,13 @@ export const useStore = create<AppStore>((set, get) => ({
       else gameOwned[cardId] = card;
       return { ...d, owned: { ...d.owned, [game]: gameOwned } };
     });
+  },
+
+  addCopy(game, cardId, rarity) {
+    const { data, setOwned, setTarget } = get();
+    const copies = data.owned[game]?.[cardId];
+    if (!copies && rarity && !data.targets[game]?.[cardId]) setTarget(game, cardId, rarity);
+    setOwned(game, cardId, rarity, (copies?.[rarity] ?? 0) + 1);
   },
 
   addOwnedEntries(game, entries) {

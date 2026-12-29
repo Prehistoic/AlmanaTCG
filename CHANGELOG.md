@@ -8,6 +8,8 @@ notes are generated from the merged pull requests.
 
 - Dropdown lists (such as the target rarity in the Collection) open in front of the page instead of inside the scrolling box, so every option is visible without scrolling.
 
+- Collection: the first copy of a card you add makes the rarity you added it in its target rarity, instead of the game's default (common).
+
 ## 1.1.1 - 2026-12-29
 
 - One Piece Card Game tile: the hat is gone, and the skull and crossed bones are sized like the emblems of the other games.
