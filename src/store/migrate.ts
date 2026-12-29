@@ -1,6 +1,6 @@
 import { findGame } from '../games/registry';
 import type { GameModule } from '../games/types';
-import { emptyState, isPersistedState, type PersistedState } from './model';
+import { cleanSettings, emptyState, isPersistedState, type PersistedState } from './model';
 
 /** Storage key of the persisted state. */
 export const STATE_KEY = 'state';
@@ -45,7 +45,9 @@ export function migrateRarities(data: PersistedState): PersistedState {
 
 /** Validates stored or imported data, fills fields added since it was saved and migrates rarities. */
 export function loadState(raw: unknown): PersistedState | undefined {
-  return isPersistedState(raw) ? migrateRarities({ ...emptyState(), ...raw }) : undefined;
+  return isPersistedState(raw)
+    ? migrateRarities({ ...emptyState(), ...raw, settings: cleanSettings(raw.settings) })
+    : undefined;
 }
 
 export type SavedStateResult = { ok: true; data: PersistedState } | { ok: false; reason: string };

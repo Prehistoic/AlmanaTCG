@@ -6,6 +6,7 @@ import { readSavedState, STATE_KEY } from './migrate';
 import { clearBackup, restoreAfterFailedUpdate } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
+  cleanSettings,
   defaultScenario,
   emptyState,
   moveGroup,
@@ -81,6 +82,7 @@ interface AppStore {
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
+  setCollectionPageSize(size: number): void;
 }
 
 const SAVE_DELAY_MS = 1000;
@@ -319,6 +321,13 @@ export const useStore = create<AppStore>((set, get) => ({
     get().update((d) => ({
       ...d,
       targets: { ...d.targets, [game]: { ...(d.targets[game] ?? {}), [cardId]: rarity } },
+    }));
+  },
+
+  setCollectionPageSize(size) {
+    get().update((d) => ({
+      ...d,
+      settings: cleanSettings({ ...d.settings, collectionPageSize: size }),
     }));
   },
 

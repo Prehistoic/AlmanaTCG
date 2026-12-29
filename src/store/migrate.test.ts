@@ -50,3 +50,23 @@ describe('readSavedState', () => {
     expect(!r.ok && r.reason).toMatch(/not readable/i);
   });
 });
+
+describe('loadState settings', () => {
+  it('gives saved data from before the settings existed the default page size', () => {
+    const old: Record<string, unknown> = { ...emptyState() };
+    delete old.settings;
+    expect(loadState(old)?.settings.collectionPageSize).toBe(50);
+  });
+  it('keeps an offered page size and replaces anything else', () => {
+    expect(loadState({ ...emptyState(), settings: { collectionPageSize: 100 } })?.settings).toEqual(
+      {
+        collectionPageSize: 100,
+      },
+    );
+    for (const bad of [0, 7, -1, 'x', null, undefined])
+      expect(
+        loadState({ ...emptyState(), settings: { collectionPageSize: bad } })?.settings,
+      ).toEqual({ collectionPageSize: 50 });
+    expect(loadState({ ...emptyState(), settings: 'nope' })?.settings.collectionPageSize).toBe(50);
+  });
+});

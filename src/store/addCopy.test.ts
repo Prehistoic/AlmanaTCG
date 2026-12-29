@@ -42,3 +42,12 @@ describe('addCopy', () => {
     expect(state().targets.lorcana).toBeUndefined();
   });
 });
+
+describe('setCollectionPageSize', () => {
+  it('stores an offered size and ignores any other', () => {
+    useStore.getState().setCollectionPageSize(100);
+    expect(state().settings.collectionPageSize).toBe(100);
+    useStore.getState().setCollectionPageSize(13);
+    expect(state().settings.collectionPageSize).toBe(50);
+  });
+});
