@@ -12,11 +12,14 @@ export class SqliteKV implements KV {
    * Writes run one after the other. Card lists are several MB each: two of them at once (or one next
    * to a save of the collection) keep SQLite's lock until its wait runs out, and they all get slow.
    */
-  private writes: Promise<unknown> = Promise.resolve();
+  private writes: Promise<void> = Promise.resolve();
   private enqueue<T>(job: () => Promise<T>): Promise<T> {
     const run = this.writes.then(job);
     // The caller gets the failure from `run`; the queue only has to carry on after it.
-    this.writes = run.catch(() => undefined);
+    this.writes = run.then(
+      () => undefined,
+      () => undefined,
+    );
     return run;
   }
 
@@ -27,9 +30,9 @@ export class SqliteKV implements KV {
     return rows.length ? (JSON.parse(rows[0].value) as T) : undefined;
   }
 
-  set(key: string, value: unknown): Promise<void> {
+  async set(key: string, value: unknown): Promise<void> {
     const json = JSON.stringify(value);
-    return this.enqueue(async () => {
+    await this.enqueue(async () => {
       await (
         await this.db
       ).execute(
@@ -39,8 +42,8 @@ export class SqliteKV implements KV {
     });
   }
 
-  remove(key: string): Promise<void> {
-    return this.enqueue(async () => {
+  async remove(key: string): Promise<void> {
+    await this.enqueue(async () => {
       await (await this.db).execute('DELETE FROM kv WHERE key = $1', [key]);
     });
   }
