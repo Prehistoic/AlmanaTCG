@@ -17,6 +17,13 @@
   changes to production.
 - Do not work directly on the default branch; use a feature branch.
 
+## Releases and game tiles
+
+- Never merge a `release/<version>` branch into `main` yourself: open the pull request and stop. The
+  maintainer tests the build and merges it, because the merge publishes the release.
+- Game tiles (`public/games/<id>.svg`) all share one style: a dark radial-gradient background and a
+  gold gradient emblem. Copy an existing tile; do not use other colour schemes.
+
 ## TypeScript toolchain
 
 Run checks through the wrapper. A missing lint, format or test tool is skipped with a warning; a missing security tool is reported loudly and must not be ignored.
