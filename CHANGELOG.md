@@ -8,6 +8,8 @@ notes are generated from the merged pull requests.
 
 ## 1.1.1 - 2026-12-29
 
+- One Piece Card Game tile: the hat is gone, the skull and crossed bones are larger.
+
 - One Piece Card Game tile: the straw hat skull flag in gold on a dark background, like the other games.
 
 - Deck builder, "Add to collection": adds the deck's copies to the collection as they are, on top of what you own, instead of topping up the missing ones.
