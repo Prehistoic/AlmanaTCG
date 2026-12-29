@@ -14,8 +14,11 @@
  * are kept; DON!! cards (a separate, fixed 10-card deck) and trophies are not deck material.
  * The version is the number of cards (`meta.total`) with a data revision, read with one tiny request.
  *
- * Pictures: each card carries the URL of the official card list picture (PNG). Rarity belongs to
- * the print, not to the card number, so the collection tracks quantities only.
+ * Pictures: the official card list (en.onepiece-cardgame.com) answers with
+ * `cross-origin-resource-policy: same-site`, so a webview refuses to show its pictures in the app.
+ * OPTCG Records serves the same pictures as WebP files named after the card number, without that
+ * header; those come first, and the official PNG stays as a fallback. Rarity belongs to the print,
+ * not to the card number, so the collection tracks quantities only.
  */
 import type { Card } from '../types';
 import { isNumber, isOptional, isRecord, isString, isStringArray } from '../guards';
@@ -25,6 +28,8 @@ const API = 'https://optcgrecords.com/api/cards';
 const PAGE_SIZE = 100;
 /** Pages fetched at most, so that a faulty `meta.total` cannot loop forever. */
 const MAX_PAGES = 100;
+const PICTURES = 'https://optcgrecords.com/images/cards/en';
+const CARD_NUMBER = /^[\w-]+$/;
 const IMAGE_URL = /^https:\/\/[\w.-]+\/[\w./-]+\.(?:png|jpe?g|webp)$/i;
 /** Card types that go in a deck. */
 const DECK_TYPES = new Set(['Leader', 'Character', 'Event', 'Stage']);
@@ -33,7 +38,7 @@ export const MAIN_SECTION = 'main';
 export const LEADER_TYPE = 'Leader';
 export const DEFAULT_COPIES = 4;
 /** Bump when the cards are built differently, so cached cards are downloaded again. */
-const DATA_REVISION = 'r1';
+const DATA_REVISION = 'r2';
 
 export interface ApiCard {
   id: string;
@@ -82,6 +87,10 @@ const clean = (text: string | null | undefined): string =>
     .replace(/\u00a0/g, ' ')
     .trim();
 
+/** The picture of a card number on OPTCG Records, or undefined for an unexpected number. */
+export const pictureUrl = (id: string): string | undefined =>
+  CARD_NUMBER.test(id) ? `${PICTURES}/${id}.webp` : undefined;
+
 /** The card, or undefined for types that are not deck material. */
 export function toCard(c: ApiCard): Card | undefined {
   if (!DECK_TYPES.has(c.type)) return undefined;
@@ -102,7 +111,10 @@ export function toCard(c: ApiCard): Card | undefined {
   const text = [clean(c.effectText), trigger && `[Trigger] ${trigger}`]
     .filter(Boolean)
     .join('\n\n');
-  const image = c.imageUrl && IMAGE_URL.test(c.imageUrl) ? c.imageUrl : '';
+  const official = c.imageUrl && IMAGE_URL.test(c.imageUrl) ? c.imageUrl : undefined;
+  const [image = '', ...fallbacks] = [pictureUrl(c.id), official].filter(
+    (url): url is string => url !== undefined,
+  );
   return {
     id: c.id,
     name: c.name,
@@ -110,8 +122,8 @@ export function toCard(c: ApiCard): Card | undefined {
     typeLine: [c.id, c.type, c.colors.join('/'), ...stats, ...traits].join(' · '),
     text,
     imageUrl: image,
-    // The official list has one PNG per card: do not try a .jpg that does not exist.
-    imageFallbacks: [],
+    // Only the official PNG: do not try a .jpg that does not exist.
+    imageFallbacks: fallbacks,
     attrs,
     subtypes: traits,
     section: c.type === LEADER_TYPE ? LEADER_SECTION : MAIN_SECTION,
