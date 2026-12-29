@@ -44,9 +44,9 @@ export const defaultSettings = (): Settings => ({
 
 /** Stored settings are not trusted: anything that is not an offered page size falls back. */
 export function cleanSettings(value: unknown): Settings {
-  const size = (value as Partial<Settings> | null | undefined)?.collectionPageSize;
-  const valid = COLLECTION_PAGE_SIZES.some((n) => n === size);
-  return { collectionPageSize: valid ? (size as number) : DEFAULT_COLLECTION_PAGE_SIZE };
+  const stored = (value as Partial<Settings> | null | undefined)?.collectionPageSize;
+  const size = COLLECTION_PAGE_SIZES.find((n) => n === stored);
+  return { collectionPageSize: size ?? DEFAULT_COLLECTION_PAGE_SIZE };
 }
 
 export interface PersistedState {
