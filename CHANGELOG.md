@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Deck builder, "Add to collection": adds the deck's copies to the collection as they are, on top of what you own, instead of topping up the missing ones.
+
 - Buy list: a group whose count is set back to the global N follows it again, and its reset button is no longer left active.
 
 - One Piece Card Game: card pictures show (they come from OPTCG Records, as the official site refuses to be embedded). Card data is downloaded again once.
