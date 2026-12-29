@@ -15,7 +15,7 @@ afterEach(() => {
 const game = getGame('swu');
 
 function row(props: { highlighted?: boolean; revealKey?: number }) {
-  const element = (
+  return (
     <table>
       <tbody>
         <OwnedRow
@@ -35,7 +35,6 @@ function row(props: { highlighted?: boolean; revealKey?: number }) {
       </tbody>
     </table>
   );
-  return element;
 }
 
 describe('OwnedRow', () => {
