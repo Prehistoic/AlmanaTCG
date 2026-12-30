@@ -168,6 +168,10 @@ export function CollectionInner({
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, query],
   );
+  const addResultsEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (addResultsEl.current) addResultsEl.current.scrollTop = 0;
+  }, [query]);
   const addOne = (card: Card) => {
     addCopy(gameId, card.id, rarity);
     setLast({ id: card.id, reveal: ++revealCount.current });
@@ -407,7 +411,7 @@ export function CollectionInner({
                 if (e.key === 'Enter' && addResults[0]) addOne(addResults[0]);
               }}
             />
-            <div className="add-results">
+            <div className="add-results" ref={addResultsEl}>
               {addResults.map((c) => (
                 <div key={c.id} className="row">
                   <CardThumb card={c} />
