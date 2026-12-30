@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Collection: removing the last copy of a card also removes its target rarity, so adding the card again makes the rarity you add its target. When saved data is opened, leftover targets of cards you do not own and quantities of 0 are cleaned up (a target set for a card you do not own is removed too). The data version is unchanged: older versions still read the cleaned data.
+
 ## 1.1.2 - 2026-12-29
 
 - Desktop app: saving to the local database no longer runs several large writes at once (card lists are several MB), which made saves slow and could time out on a database lock.

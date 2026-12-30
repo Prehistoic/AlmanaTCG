@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from './model';
-import { loadState, migrateRarities, readSavedState } from './migrate';
+import { cleanCollection, loadState, migrateRarities, readSavedState } from './migrate';
 
 describe('migrateRarities', () => {
   it('maps legacy codes, merges copies and falls back for unknown ones', () => {
@@ -20,10 +20,71 @@ describe('migrateRarities', () => {
   });
 });
 
+describe('cleanCollection', () => {
+  it('removes targets of cards that are not owned and keeps the others', () => {
+    const data = {
+      ...emptyState(),
+      owned: { swu: { a: { R: 1 } } },
+      targets: { swu: { a: 'L', b: 'R' }, lorcana: { c: 'R' } },
+    };
+    const out = cleanCollection(data);
+    expect(out.targets).toEqual({ swu: { a: 'L' }, lorcana: {} });
+    expect(out.owned).toEqual(data.owned);
+  });
+  it('removes quantities of 0 or less and cards left without any', () => {
+    const data = {
+      ...emptyState(),
+      owned: { swu: { a: { R: 0, C: 2 }, b: { R: 0 }, c: { R: -1 }, d: {} } },
+      targets: { swu: { a: 'R', b: 'R' } },
+    };
+    const out = cleanCollection(data);
+    expect(out.owned).toEqual({ swu: { a: { C: 2 } } });
+    expect(out.targets).toEqual({ swu: { a: 'R' } });
+  });
+  it('leaves a clean state unchanged', () => {
+    const data = {
+      ...emptyState(),
+      owned: { swu: { a: { R: 1 } } },
+      targets: { swu: { a: 'R' } },
+      groups: [{ id: 'g', game: 'swu', name: 'G' }],
+    };
+    expect(cleanCollection(data)).toEqual(data);
+  });
+  it('changes nothing on a second run', () => {
+    const data = {
+      ...emptyState(),
+      owned: { swu: { a: { R: 0 }, b: { C: 1 } } },
+      targets: { swu: { a: 'R', b: 'C', z: 'C' } },
+    };
+    const once = cleanCollection(data);
+    expect(cleanCollection(once)).toEqual(once);
+  });
+  it('does not touch decks, groups or settings', () => {
+    const data = {
+      ...emptyState(),
+      groups: [{ id: 'g', game: 'swu', name: 'G' }],
+      owned: { swu: { a: { R: 0 } } },
+    };
+    const out = cleanCollection(data);
+    expect(out.decks).toBe(data.decks);
+    expect(out.groups).toBe(data.groups);
+    expect(out.settings).toBe(data.settings);
+  });
+});
+
 describe('loadState', () => {
   it('rejects data that is not a saved state', () => {
     expect(loadState({ version: 2 })).toBeUndefined();
     expect(loadState(undefined)).toBeUndefined();
+  });
+  it('cleans stale targets and zero quantities of valid data', () => {
+    const out = loadState({
+      ...emptyState(),
+      owned: { swu: { a: { R: 0 } } },
+      targets: { swu: { a: 'R' } },
+    });
+    expect(out?.owned.swu).toEqual({});
+    expect(out?.targets.swu).toEqual({});
   });
   it('migrates the rarities of valid data', () => {
     const out = loadState({ ...emptyState(), owned: { yugioh: { Ash: { SP: 1 } } } });

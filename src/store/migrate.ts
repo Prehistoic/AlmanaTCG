@@ -43,10 +43,35 @@ export function migrateRarities(data: PersistedState): PersistedState {
   return { ...data, owned, targets };
 }
 
+/**
+ * Removes what a removed card left behind: quantities of 0 or less, cards without any quantity and
+ * targets of cards that are not owned. Decks, groups and settings are not touched.
+ */
+export function cleanCollection(data: PersistedState): PersistedState {
+  const owned: PersistedState['owned'] = {};
+  const targets: PersistedState['targets'] = {};
+
+  for (const [gameId, cards] of Object.entries(data.owned)) {
+    owned[gameId] = {};
+    for (const [cardId, byRarity] of Object.entries(cards)) {
+      const kept = Object.fromEntries(Object.entries(byRarity).filter(([, qty]) => qty > 0));
+      if (Object.keys(kept).length > 0) owned[gameId][cardId] = kept;
+    }
+  }
+  for (const [gameId, byCard] of Object.entries(data.targets)) {
+    targets[gameId] = Object.fromEntries(
+      Object.entries(byCard).filter(([cardId]) => owned[gameId]?.[cardId]),
+    );
+  }
+  return { ...data, owned, targets };
+}
+
 /** Validates stored or imported data, fills fields added since it was saved and migrates rarities. */
 export function loadState(raw: unknown): PersistedState | undefined {
   return isPersistedState(raw)
-    ? migrateRarities({ ...emptyState(), ...raw, settings: cleanSettings(raw.settings) })
+    ? cleanCollection(
+        migrateRarities({ ...emptyState(), ...raw, settings: cleanSettings(raw.settings) }),
+      )
     : undefined;
 }
 
