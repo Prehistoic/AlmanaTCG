@@ -29,7 +29,7 @@ const VERSION = 10;
  * Builds a ZIP archive holding the files uncompressed ("stored"), with UTF-8 names. Enough for
  * small text files; limited to the classic format (under 4 GiB and 65535 entries).
  */
-export function zip(files: readonly ZipFile[]): Uint8Array {
+export function zip(files: readonly ZipFile[]): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();
   const entries = files.map((f) => ({
     name: encoder.encode(f.name),
