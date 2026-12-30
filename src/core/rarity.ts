@@ -54,3 +54,38 @@ export function computeCardStatus(
     belowTargetDetail,
   };
 }
+
+export interface Surplus {
+  /** Owned copies beyond the need. */
+  surplus: number;
+  /** The sellable copies per rarity. */
+  byRarity: Record<RarityCode, number>;
+}
+
+/**
+ * The copies that are not needed. As in computeCardStatus the best copies fill the need first, so
+ * the surplus is the lowest rarities first; copies below the target that fill the need are kept.
+ * @param rarityOrder rarities from lowest to highest
+ */
+export function computeSurplus(
+  need: number,
+  owned: Readonly<Record<RarityCode, number>>,
+  rarityOrder: readonly RarityCode[],
+): Surplus {
+  for (const rarity of Object.keys(owned)) {
+    if (!rarityOrder.includes(rarity)) throw new RangeError(`Unknown owned rarity: ${rarity}`);
+  }
+  let kept = need;
+  const byRarity: Record<RarityCode, number> = {};
+  let surplus = 0;
+  for (const rarity of [...rarityOrder].reverse()) {
+    const qty = owned[rarity] ?? 0;
+    const keep = Math.min(kept, qty);
+    kept -= keep;
+    if (qty > keep) {
+      byRarity[rarity] = qty - keep;
+      surplus += qty - keep;
+    }
+  }
+  return { surplus, byRarity };
+}
