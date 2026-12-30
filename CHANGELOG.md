@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Collection: a red "Delete collection" button, next to "Import CSV…", removes the whole collection of the current game, with the targets of its cards, after a confirmation that shows the game and how many cards and copies will be removed. Other games are not affected, and the button is disabled when the collection is empty.
+
 - Buy list: a new "Surplus" tab lists the cards you own more copies of than the planned decks need (the current scenario and build mode), so you can see what you could sell. For games with rarities it shows the sellable copies per rarity, lowest rarities first: the best copies are kept for the need. For games without rarities it shows the number of surplus copies. A card that is in no enabled deck counts as all surplus. "Export CSV" exports the surplus list when this tab is displayed, as `buy-list-surplus.csv`.
 
 - Buy list: a new "copies needed" stat, to the left of "copies to buy", shows the total number of copies the planned decks need. It follows the current scenario (enabled decks and build mode).
