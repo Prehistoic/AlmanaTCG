@@ -80,6 +80,8 @@ interface AppStore {
   addCopy(game: string, cardId: string, rarity: string): void;
   /** Adds the entries to the owned quantities of a game (existing quantities are kept) and sets the targets they give. */
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
+  /** Removes every owned entry and every target of a game; other games are not touched. */
+  clearCollection(game: string): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
   setCollectionPageSize(size: number): void;
@@ -319,6 +321,14 @@ export const useStore = create<AppStore>((set, get) => ({
       ...d,
       owned: { ...d.owned, [game]: addOwned(d.owned[game] ?? {}, entries) },
       targets: { ...d.targets, [game]: applyTargets(d.targets[game] ?? {}, entries) },
+    }));
+  },
+
+  clearCollection(game) {
+    get().update((d) => ({
+      ...d,
+      owned: { ...d.owned, [game]: {} },
+      targets: { ...d.targets, [game]: {} },
     }));
   },
 

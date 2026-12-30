@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getGame } from '../games/registry';
 import { buildIndex, type Card } from '../games/types';
 import { emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { CollectionInner, OwnedRow } from './Collection';
+import { DialogHost } from './dialog';
 
 const scrollIntoView = vi.fn();
 Element.prototype.scrollIntoView = scrollIntoView;
@@ -107,5 +108,66 @@ describe('CollectionInner pages', () => {
     const highlighted = document.querySelector('tr.last-changed');
     expect(highlighted?.textContent).toContain('Card 30');
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+});
+
+describe('CollectionInner delete collection', () => {
+  const cardsState: CardsState = { status: 'ready', cards: [], index: buildIndex([]) };
+
+  function start(owned: Record<string, Record<string, Record<string, number>>>) {
+    useStore.setState({
+      data: {
+        ...emptyState(),
+        owned,
+        targets: { swu: { a: 'C' }, ptcg: { x: 'C' } },
+      },
+    });
+    render(
+      <>
+        <CollectionInner gameId="swu" cardsState={cardsState} />
+        <DialogHost />
+      </>,
+    );
+  }
+
+  afterEach(() => useStore.setState({ data: emptyState() }));
+
+  const owned = { swu: { a: { C: 2 }, b: { R: 1 } }, ptcg: { x: { C: 1 } } };
+
+  it('is disabled when the collection is empty', () => {
+    start({ ptcg: { x: { C: 1 } } });
+    expect(screen.getByRole('button', { name: 'Delete collection' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+  });
+
+  it('asks first, naming the game, the cards and the copies', () => {
+    start(owned);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete collection' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain(game.name);
+    expect(dialog.textContent).toContain('2 cards');
+    expect(dialog.textContent).toContain('3 copies');
+    expect(dialog.textContent).toContain('cannot be undone');
+    expect(useStore.getState().data.owned.swu).toEqual(owned.swu);
+  });
+
+  it('deletes only the collection of the current game when confirmed', async () => {
+    start(owned);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete collection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(useStore.getState().data.owned.swu).toEqual({}));
+    expect(useStore.getState().data.targets.swu).toEqual({});
+    expect(useStore.getState().data.owned.ptcg).toEqual(owned.ptcg);
+    expect(useStore.getState().data.targets.ptcg).toEqual({ x: 'C' });
+  });
+
+  it('keeps the collection when cancelled', async () => {
+    start(owned);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete collection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().data.owned.swu).toEqual(owned.swu);
+    expect(useStore.getState().data.targets.swu).toEqual({ a: 'C' });
   });
 });

@@ -17,6 +17,7 @@ import { CardThumb, GameShell, RarityBadge } from './common';
 import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
+import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
 import { Pager } from './Pager';
 import { pageCountOf, pageOfIndex } from './pagination';
@@ -135,7 +136,7 @@ export function CollectionInner({
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
-  const { addCopy, setCollectionPageSize } = useStore.getState();
+  const { addCopy, setCollectionPageSize, clearCollection } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -194,6 +195,17 @@ export function CollectionInner({
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
 
+  const deleteCollection = async () => {
+    const entries = Object.values(owned);
+    const copies = entries.reduce((n, byRarity) => n + sumQty(byRarity), 0);
+    const ok = await confirmDanger(
+      'Delete collection',
+      `Delete the whole ${game.name} collection: ${entries.length} cards, ${copies} copies? This cannot be undone.`,
+      'Delete',
+    );
+    if (ok) clearCollection(gameId);
+  };
+
   const pageCount = pageCountOf(rows.length, pageSize);
   const currentPage = Math.min(page, pageCount - 1);
   const visibleRows = useMemo(
@@ -225,6 +237,13 @@ export function CollectionInner({
         </span>
         <div className="grow" />
         <button onClick={() => setImporting(true)}>Import CSV…</button>
+        <button
+          className="danger-fill"
+          disabled={Object.keys(owned).length === 0}
+          onClick={() => void deleteCollection()}
+        >
+          Delete collection
+        </button>
       </div>
       {importing && (
         <CollectionImportDialog
