@@ -5,7 +5,7 @@ import type { ZipFile } from './zip';
 const MAX_NAME = 100;
 // eslint-disable-next-line no-control-regex -- control characters are exactly what is removed
 const UNSAFE = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
-const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 
 /**
  * A name usable as a file or directory name on any system: no separators, reserved or control
@@ -16,7 +16,7 @@ export function safeEntryName(name: string, fallback: string): string {
   if (/^\.+$/.test(cleaned)) return '_';
   const bounded = cleaned.slice(0, MAX_NAME).replace(/[. ]+$/, '');
   if (!bounded) return fallback;
-  return DEVICE.test(bounded) ? `_${bounded}` : bounded;
+  return DEVICE.test(bounded.split('.')[0] ?? '') ? `_${bounded}` : bounded;
 }
 
 /** Hands out names that differ from the ones given before, ignoring case. */
