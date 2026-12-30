@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list: "Export CSV" exports the tab that is displayed (Missing, Upgrade or Complete) with the current scenario and build mode, and the file is named after the tab, for example `buy-list-upgrade.csv`. The search box does not filter the export.
+
 - Deck Builder: picking several colours (or aspects, domains) in the search now shows the cards that have any of them; the "only" checkbox still limits the result to cards with exactly the chosen colours.
 
 - Collection: removing the last copy of a card also removes its target rarity, so adding the card again makes the rarity you add its target. When saved data is opened, leftover targets of cards you do not own and quantities of 0 are cleaned up (a target set for a card you do not own is removed too). The data version is unchanged: older versions still read the cleaned data.

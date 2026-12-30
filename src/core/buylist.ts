@@ -61,6 +61,23 @@ export function summarize(rows: readonly BuyRow[]) {
   };
 }
 
+export type BuyTab = 'missing' | 'upgrade' | 'complete';
+
+/** The rows a tab shows: missing copies, copies below the target rarity, or neither. */
+export function rowsOfTab(rows: readonly BuyRow[], tab: BuyTab): BuyRow[] {
+  return rows.filter((r) =>
+    tab === 'missing'
+      ? r.missing > 0
+      : tab === 'upgrade'
+        ? r.belowTarget > 0
+        : r.missing === 0 && r.belowTarget === 0,
+  );
+}
+
+export function buyListCsvName(tab: BuyTab): string {
+  return `buy-list-${tab}.csv`;
+}
+
 /** CSV of the buy list; without rarities the target and below-target columns are left out. */
 export function toCsv(rows: readonly BuyRow[], withRarity = true): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
