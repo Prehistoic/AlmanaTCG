@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-30
+
 - Decks: an "Export…" button, next to "Import…", saves all the decks of the current game in one ZIP file. A dialog lets you choose the groups to export (shown only when the game has groups; all checked by default, with "All" and "None" buttons; decks without a group are always exported) and one export format for every deck, and shows how many decks will be exported; the button is disabled when there are none. The decks of a group are in a folder named after the group and the other decks are at the root of the ZIP; file and folder names come from the deck and group names, made safe and unique.
 
 - Deck Builder: a green "New deck" button, to the left of "Save", opens an empty new deck, like "+ New deck" in the Decks screen. When the displayed deck has unsaved changes, the usual "Unsaved changes" confirmation appears first.
