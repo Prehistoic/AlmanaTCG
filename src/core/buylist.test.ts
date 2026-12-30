@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DeckNeed } from './types';
-import { computeBuyList, summarize, toCsv } from './buylist';
+import { buyListCsvName, computeBuyList, rowsOfTab, summarize, toCsv } from './buylist';
 
 const order = ['C', 'SR', 'UR'];
 const decks: (DeckNeed & { name: string })[] = [
@@ -50,5 +50,28 @@ describe('toCsv without rarities', () => {
     const lines = toCsv(rows, false).split('\n');
     expect(lines[0]).toBe('"Card","Need","Owned","Missing","Used in"');
     expect(lines[1]).toBe('"x","6","4","2","A; B"');
+  });
+});
+
+describe('buy list tabs', () => {
+  const rows = computeBuyList({
+    decks: [{ id: '1', name: 'A', groupId: null, cards: { m: 2, u: 1, c: 1 } }],
+    mode: { kind: 'all' },
+    owned: { m: { UR: 1 }, u: { C: 1 }, c: { C: 1 } },
+    targets: { m: 'UR', u: 'SR', c: 'C' },
+    rarityOrder: order,
+    defaultTarget: 'C',
+  });
+  const ids = (tab: Parameters<typeof rowsOfTab>[1]) => rowsOfTab(rows, tab).map((r) => r.cardId);
+
+  it('keeps the rows of each tab', () => {
+    expect(ids('missing')).toEqual(['m']);
+    expect(ids('upgrade')).toEqual(['u']);
+    expect(ids('complete')).toEqual(['c']);
+  });
+  it('puts the tab in the csv file name', () => {
+    expect(buyListCsvName('missing')).toBe('buy-list-missing.csv');
+    expect(buyListCsvName('upgrade')).toBe('buy-list-upgrade.csv');
+    expect(buyListCsvName('complete')).toBe('buy-list-complete.csv');
   });
 });

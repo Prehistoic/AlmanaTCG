@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computeBuyList, summarize, toCsv, type BuyRow } from '../core/buylist';
+import {
+  buyListCsvName,
+  computeBuyList,
+  rowsOfTab,
+  summarize,
+  toCsv,
+  type BuyRow,
+  type BuyTab,
+} from '../core/buylist';
 import { cardTotals } from '../core/deck';
 import { groupCount, hasOwnCount, plannedDecks, withGroupCount } from '../core/needs';
 import { searchRows } from '../games/search';
@@ -42,8 +50,6 @@ function TriCheck({
 
 const NONE = {};
 
-type Tab = 'missing' | 'upgrade' | 'complete';
-
 function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
   const rarities = hasRarities(game);
@@ -58,7 +64,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [tab, setTab] = useState<Tab>('missing');
+  const [tab, setTab] = useState<BuyTab>('missing');
   const [query, setQuery] = useState('');
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
@@ -91,18 +97,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
 
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
-    () =>
-      searchRows(
-        cards,
-        rows.filter((r) =>
-          tab === 'missing'
-            ? r.missing > 0
-            : tab === 'upgrade'
-              ? r.belowTarget > 0
-              : r.missing === 0 && r.belowTarget === 0,
-        ),
-        query,
-      ),
+    () => searchRows(cards, rowsOfTab(rows, tab), query),
     [cards, rows, tab, query],
   );
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
@@ -311,11 +306,12 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
             <button
               onClick={() =>
                 void download(
-                  'buy-list.csv',
+                  buyListCsvName(tab),
                   toCsv(
-                    rows
-                      .filter((r) => r.missing > 0 || r.belowTarget > 0)
-                      .map((r) => ({ ...r, cardId: index.byId.get(r.cardId)?.name ?? r.cardId })),
+                    rowsOfTab(rows, tab).map((r) => ({
+                      ...r,
+                      cardId: index.byId.get(r.cardId)?.name ?? r.cardId,
+                    })),
                     rarities,
                   ),
                   'text/csv',
