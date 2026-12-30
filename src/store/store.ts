@@ -296,9 +296,14 @@ export const useStore = create<AppStore>((set, get) => ({
       const card = { ...(gameOwned[cardId] ?? {}) };
       if (qty <= 0) delete card[rarity];
       else card[rarity] = qty;
-      if (Object.keys(card).length === 0) delete gameOwned[cardId];
+      const gone = Object.keys(card).length === 0;
+      if (gone) delete gameOwned[cardId];
       else gameOwned[cardId] = card;
-      return { ...d, owned: { ...d.owned, [game]: gameOwned } };
+      const owned = { ...d.owned, [game]: gameOwned };
+      if (!gone || !d.targets[game]?.[cardId]) return { ...d, owned };
+      const gameTargets = { ...d.targets[game] };
+      delete gameTargets[cardId];
+      return { ...d, owned, targets: { ...d.targets, [game]: gameTargets } };
     });
   },
 
