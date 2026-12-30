@@ -1157,3 +1157,13 @@ th.name-col {
 tr.last-changed > td {
   background: color-mix(in srgb, var(--accent2) 14%, transparent);
 }
+.export-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0;
+}

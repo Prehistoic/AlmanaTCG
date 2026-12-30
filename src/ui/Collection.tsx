@@ -19,6 +19,7 @@ import { FilterFields } from './FilterFields';
 import { Select } from './Select';
 import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
+import { CollectionExportDialog } from './CollectionExportDialog';
 import { Pager } from './Pager';
 import { pageCountOf, pageOfIndex } from './pagination';
 import { COLLECTION_PAGE_SIZES } from '../store/model';
@@ -148,6 +149,7 @@ export function CollectionInner({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   /** The card changed last; `reveal` is a new number for each card added, which scrolls to it. */
   const [last, setLast] = useState<{ id: string; reveal: number }>();
   const revealCount = useRef(0);
@@ -237,6 +239,7 @@ export function CollectionInner({
         </span>
         <div className="grow" />
         <button onClick={() => setImporting(true)}>Import CSV…</button>
+        <button onClick={() => setExporting(true)}>Export CSV…</button>
         <button
           className="danger-fill"
           disabled={Object.keys(owned).length === 0}
@@ -251,6 +254,15 @@ export function CollectionInner({
           cards={cards}
           index={index}
           onClose={() => setImporting(false)}
+        />
+      )}
+      {exporting && (
+        <CollectionExportDialog
+          game={game}
+          index={index}
+          owned={owned}
+          targets={targets}
+          onClose={() => setExporting(false)}
         />
       )}
       <div className="split3">

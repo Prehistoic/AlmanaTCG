@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Collection: an "Export CSV…" button, next to "Import CSV…", saves the collection of the current game as a CSV file with the columns of the import (Card, Rarity, Quantity and Target; only Card and Quantity for games without rarities), so it can be imported again. A dialog lists the categories and, for games with rarities, the rarities as checkboxes (all checked by default, with "All" and "None" buttons) and shows how many rows will be exported; the button is disabled when none match. The filters of the Collection screen do not apply to the export.
+
 - Collection: a red "Delete collection" button, next to "Import CSV…", removes the whole collection of the current game, with the targets of its cards, after a confirmation that shows the game and how many cards and copies will be removed. Other games are not affected, and the button is disabled when the collection is empty.
 
 - Buy list: a new "Surplus" tab lists the cards you own more copies of than the planned decks need (the current scenario and build mode), so you can see what you could sell. For games with rarities it shows the sellable copies per rarity, lowest rarities first: the best copies are kept for the need. For games without rarities it shows the number of surplus copies. A card that is in no enabled deck counts as all surplus. "Export CSV" exports the surplus list when this tab is displayed, as `buy-list-surplus.csv`.

@@ -3,7 +3,10 @@ import { buildIndex, type Card, type GameModule } from '../games/types';
 import {
   addOwned,
   applyTargets,
+  collectionExportRows,
   collectionTemplateCsv,
+  collectionToCsv,
+  exportCategories,
   MAX_CSV_BYTES,
   parseCollectionCsv,
   parseCsv,
@@ -210,5 +213,112 @@ describe('a game without rarities', () => {
     const r = parseCollectionCsv(csv, plain, index);
     expect(r.errors).toEqual([]);
     expect(r.entries).toHaveLength(1);
+  });
+});
+
+describe('exporting the collection', () => {
+  const withCategory = (name: string, category: string): Card => ({ ...card(name), category });
+  const all = [
+    withCategory('Dark Magician', 'Monster'),
+    withCategory('Pot of Greed', 'Spell'),
+    withCategory('Cat, The "Great"', 'Monster'),
+    withCategory('Mirror Force', 'Trap'),
+  ];
+  const idx = buildIndex(all);
+  const owned = {
+    'Dark Magician': { C: 2, SR: 1 },
+    'Pot of Greed': { SR: 3 },
+    'Cat, The "Great"': { C: 1 },
+    'Mirror Force': { C: 1 },
+    Unknown: { C: 1 },
+    Zero: { C: 0 },
+  };
+  const targets = { 'Dark Magician': 'SR', 'Pot of Greed': 'SR' };
+  const everything = {
+    categories: new Set(['Monster', 'Spell', 'Trap']),
+    rarities: new Set(['C', 'SR']),
+  };
+
+  it('lists the categories of the owned cards, in the game order then alphabetically', () => {
+    const ordered = { ...game, categoryOrder: ['Spell'] } as GameModule;
+    expect(exportCategories(ordered, idx, owned)).toEqual(['Spell', 'Monster', 'Trap']);
+    expect(exportCategories(game, idx, { 'Pot of Greed': { C: 1 } })).toEqual(['Spell']);
+  });
+
+  it('exports one row per card and rarity, sorted by name, with the target', () => {
+    const rows = collectionExportRows(game, idx, owned, targets, everything);
+    expect(rows).toEqual([
+      { name: 'Cat, The "Great"', rarity: 'C', qty: 1 },
+      { name: 'Dark Magician', rarity: 'C', qty: 2, target: 'SR' },
+      { name: 'Dark Magician', rarity: 'SR', qty: 1, target: 'SR' },
+      { name: 'Mirror Force', rarity: 'C', qty: 1 },
+      { name: 'Pot of Greed', rarity: 'SR', qty: 3, target: 'SR' },
+    ]);
+  });
+
+  it('keeps only the checked categories', () => {
+    const rows = collectionExportRows(game, idx, owned, targets, {
+      ...everything,
+      categories: new Set(['Spell', 'Trap']),
+    });
+    expect(rows.map((r) => r.name)).toEqual(['Mirror Force', 'Pot of Greed']);
+  });
+
+  it('keeps only the checked rarities', () => {
+    const rows = collectionExportRows(game, idx, owned, targets, {
+      ...everything,
+      rarities: new Set(['SR']),
+    });
+    expect(rows.map((r) => `${r.name}/${r.rarity}`)).toEqual([
+      'Dark Magician/SR',
+      'Pot of Greed/SR',
+    ]);
+  });
+
+  it('exports nothing when no category or no rarity is checked', () => {
+    expect(
+      collectionExportRows(game, idx, owned, targets, { ...everything, categories: new Set() }),
+    ).toEqual([]);
+    expect(
+      collectionExportRows(game, idx, owned, targets, { ...everything, rarities: new Set() }),
+    ).toEqual([]);
+  });
+
+  it('writes the same columns as the import, quoting names', () => {
+    const rows = collectionExportRows(game, idx, owned, targets, everything);
+    expect(collectionToCsv(game, rows).split('\n').slice(0, 3)).toEqual([
+      'Card,Rarity,Quantity,Target',
+      '"Cat, The ""Great""",C,1,',
+      'Dark Magician,C,2,SR',
+    ]);
+  });
+
+  it('can be imported again, giving the same collection and targets', () => {
+    const rows = collectionExportRows(game, idx, owned, targets, everything);
+    const parsed = parseCollectionCsv(collectionToCsv(game, rows), game, idx);
+    expect(parsed.errors).toEqual([]);
+    expect(addOwned({}, parsed.entries)).toEqual({
+      'Dark Magician': { C: 2, SR: 1 },
+      'Pot of Greed': { SR: 3 },
+      'Cat, The "Great"': { C: 1 },
+      'Mirror Force': { C: 1 },
+    });
+    expect(applyTargets({}, parsed.entries)).toEqual(targets);
+  });
+
+  describe('in a game without rarities', () => {
+    const plain = { rarities: [] } as unknown as GameModule;
+    const plainOwned = { 'Dark Magician': { '': 2 }, 'Pot of Greed': { '': 1 } };
+
+    it('ignores rarities, has no Rarity or Target column and round-trips', () => {
+      const rows = collectionExportRows(plain, idx, plainOwned, targets, {
+        categories: new Set(['Monster', 'Spell']),
+        rarities: new Set(),
+      });
+      const csv = collectionToCsv(plain, rows);
+      expect(csv).toBe('Card,Quantity\nDark Magician,2\nPot of Greed,1\n');
+      const parsed = parseCollectionCsv(csv, plain, idx);
+      expect(addOwned({}, parsed.entries)).toEqual(plainOwned);
+    });
   });
 });
