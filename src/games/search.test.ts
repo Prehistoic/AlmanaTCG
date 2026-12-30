@@ -77,14 +77,20 @@ describe('filter matching', () => {
       'lower',
     ]);
   });
-  it('needs every picked colour on the card', () => {
+  it('matches a card with any of the picked colours', () => {
     expect(names({ color: 'Red' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
-    expect(names({ color: 'Red / Blue' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'Red / Blue' })).toEqual([
+      'Bolt',
+      'Counterspell',
+      'Fire // Ice',
+      'lower',
+    ]);
     expect(names({ color: 'Green' })).toEqual([]);
   });
   it('with the only flag, excludes combinations with other colours', () => {
     expect(names({ color: 'Red', 'color:only': '1' })).toEqual(['Bolt', 'lower']);
     expect(names({ color: 'Blue / Red', 'color:only': '1' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'Blue', 'color:only': '1' })).toEqual(['Counterspell']);
     expect(names({ color: 'red', 'color:only': '' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
   });
   it('does not count the only flag alone as a filter', () => {
@@ -125,9 +131,14 @@ describe('filter matching', () => {
       'lower',
     ]);
   });
-  it('needs every picked colour on the card', () => {
+  it('matches a card with any of the picked colours', () => {
     expect(names({ color: 'Red' })).toEqual(['Bolt', 'Fire // Ice', 'lower']);
-    expect(names({ color: 'Red / Blue' })).toEqual(['Fire // Ice']);
+    expect(names({ color: 'Red / Blue' })).toEqual([
+      'Bolt',
+      'Counterspell',
+      'Fire // Ice',
+      'lower',
+    ]);
     expect(names({ color: 'Green' })).toEqual([]);
   });
   it('matches a subtype exactly or by part of its name', () => {
@@ -137,6 +148,31 @@ describe('filter matching', () => {
   });
   it('lists one spelling of values that differ only by case', () => {
     expect(filterOptions(colored, ['category']).category).toEqual(['Instant']);
+  });
+});
+
+describe('colour filter with several colours (One Piece)', () => {
+  const op = (name: string, color: string): Card => ({ ...mk(name, ''), attrs: { color } });
+  const list = [
+    op('Blue card', 'Blue'),
+    op('Yellow card', 'Yellow'),
+    op('Blue Yellow card', 'Blue / Yellow'),
+    op('Red card', 'Red'),
+    op('Blue Red card', 'Blue / Red'),
+  ];
+  const names = (filters: Record<string, string>) =>
+    searchCards(list, '', false, filters).map((c) => c.name);
+
+  it('lists cards with any of Blue and Yellow', () => {
+    expect(names({ color: 'Blue / Yellow' })).toEqual([
+      'Blue card',
+      'Blue Red card',
+      'Blue Yellow card',
+      'Yellow card',
+    ]);
+  });
+  it('lists only Blue/Yellow cards with the only flag', () => {
+    expect(names({ color: 'Blue / Yellow', 'color:only': '1' })).toEqual(['Blue Yellow card']);
   });
 });
 
