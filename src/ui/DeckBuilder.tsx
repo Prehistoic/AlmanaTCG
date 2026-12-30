@@ -187,12 +187,13 @@ function NameTip({ name, anchor }: { name: string; anchor: DOMRect }) {
 export function DeckBuilder({ gameId, deckId }: { gameId: string; deckId: string | null }) {
   return (
     <GameShell gameId={gameId} active="builder">
-      {(cards) => <Builder gameId={gameId} deckId={deckId} cardsState={cards} />}
+      {(cards) => <DeckBuilderInner gameId={gameId} deckId={deckId} cardsState={cards} />}
     </GameShell>
   );
 }
 
-function Builder({
+/** Remounts the builder on demand: a new deck keeps the same route, so "New deck" must reset it. */
+export function DeckBuilderInner({
   gameId,
   deckId,
   cardsState,
@@ -200,6 +201,29 @@ function Builder({
   gameId: string;
   deckId: string | null;
   cardsState: CardsState;
+}) {
+  const [session, setSession] = useState(0);
+  return (
+    <Builder
+      key={session}
+      gameId={gameId}
+      deckId={deckId}
+      cardsState={cardsState}
+      restart={() => setSession((n) => n + 1)}
+    />
+  );
+}
+
+function Builder({
+  gameId,
+  deckId,
+  cardsState,
+  restart,
+}: {
+  gameId: string;
+  deckId: string | null;
+  cardsState: CardsState;
+  restart: () => void;
 }) {
   const game = getGame(gameId);
   const { cards, index } = cardsState;
@@ -397,9 +421,12 @@ function Builder({
     [groups, allDecks, gameId],
   );
   const neighbour = (step: -1 | 1) => adjacentDeck(order, id, step);
-  const openDeck = (deckId: string | undefined) => {
-    if (!deckId) return;
-    const go = () => navigate({ name: 'builder', game: gameId, deckId });
+  const openDeck = (target: string | null | undefined) => {
+    if (target === undefined) return;
+    const go = () => {
+      navigate({ name: 'builder', game: gameId, deckId: target });
+      if (target === deckId) restart();
+    };
     if (!dirty) return go();
     void dialogs
       .confirm({
@@ -578,6 +605,9 @@ function Builder({
             />
           </div>
           <div className="row toolbar">
+            <button className="new-deck" onClick={() => openDeck(null)}>
+              New deck
+            </button>
             <button className="primary" onClick={save} disabled={!dirty}>
               {dirty ? 'Save (Ctrl+S)' : 'Saved'}
             </button>
