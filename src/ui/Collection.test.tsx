@@ -136,7 +136,9 @@ describe('CollectionInner delete collection', () => {
 
   it('is disabled when the collection is empty', () => {
     start({ ptcg: { x: { C: 1 } } });
-    expect(screen.getByRole('button', { name: 'Delete collection' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Delete collection' }).hasAttribute('disabled')).toBe(
+      true,
+    );
   });
 
   it('asks first, naming the game, the cards and the copies', () => {
