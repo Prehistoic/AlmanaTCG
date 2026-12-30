@@ -51,3 +51,23 @@ describe('setCollectionPageSize', () => {
     expect(state().settings.collectionPageSize).toBe(50);
   });
 });
+
+describe('removing the last copy', () => {
+  it('removes the target too, so the next copy sets a new one', () => {
+    const { addCopy, setOwned } = useStore.getState();
+    addCopy('swu', 'a', 'R');
+    setOwned('swu', 'a', 'R', 0);
+    expect(state().owned.swu?.a).toBeUndefined();
+    expect(state().targets.swu?.a).toBeUndefined();
+    addCopy('swu', 'a', 'C');
+    expect(state().targets.swu?.a).toBe('C');
+  });
+
+  it('keeps the target while another rarity of the card is still owned', () => {
+    const { addCopy, setOwned } = useStore.getState();
+    addCopy('swu', 'a', 'R');
+    addCopy('swu', 'a', 'C');
+    setOwned('swu', 'a', 'C', 0);
+    expect(state().targets.swu?.a).toBe('R');
+  });
+});

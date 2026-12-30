@@ -6,6 +6,28 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-30
+
+- Collection: changing the search in "Add cards" scrolls the results list back to the top, so the first result (the one Enter adds) is visible. Adding a card with +1 keeps the scroll position.
+
+- Decks: an "Export…" button, next to "Import…", saves all the decks of the current game in one ZIP file. A dialog lets you choose the groups to export (shown only when the game has groups; all checked by default, with "All" and "None" buttons; decks without a group are always exported) and one export format for every deck, and shows how many decks will be exported; the button is disabled when there are none. The decks of a group are in a folder named after the group and the other decks are at the root of the ZIP; file and folder names come from the deck and group names, made safe and unique.
+
+- Deck Builder: a green "New deck" button, to the left of "Save", opens an empty new deck, like "+ New deck" in the Decks screen. When the displayed deck has unsaved changes, the usual "Unsaved changes" confirmation appears first.
+
+- Collection: an "Export CSV…" button, next to "Import CSV…", saves the collection of the current game as a CSV file with the columns of the import (Card, Rarity, Quantity and Target; only Card and Quantity for games without rarities), so it can be imported again. A dialog lists the categories and, for games with rarities, the rarities as checkboxes (all checked by default, with "All" and "None" buttons) and shows how many rows will be exported; the button is disabled when none match. The filters of the Collection screen do not apply to the export.
+
+- Collection: a red "Delete collection" button, next to "Import CSV…", removes the whole collection of the current game, with the targets of its cards, after a confirmation that shows the game and how many cards and copies will be removed. Other games are not affected, and the button is disabled when the collection is empty.
+
+- Buy list: a new "Surplus" tab lists the cards you own more copies of than the planned decks need (the current scenario and build mode), so you can see what you could sell. For games with rarities it shows the sellable copies per rarity, lowest rarities first: the best copies are kept for the need. For games without rarities it shows the number of surplus copies. A card that is in no enabled deck counts as all surplus. "Export CSV" exports the surplus list when this tab is displayed, as `buy-list-surplus.csv`.
+
+- Buy list: a new "copies needed" stat, to the left of "copies to buy", shows the total number of copies the planned decks need. It follows the current scenario (enabled decks and build mode).
+
+- Buy list: "Export CSV" exports the tab that is displayed (Missing, Upgrade or Complete) with the current scenario and build mode, and the file is named after the tab, for example `buy-list-upgrade.csv`. The search box does not filter the export.
+
+- Deck Builder: picking several colours (or aspects, domains) in the search now shows the cards that have any of them; the "only" checkbox still limits the result to cards with exactly the chosen colours.
+
+- Collection: removing the last copy of a card also removes its target rarity, so adding the card again makes the rarity you add its target. When saved data is opened, leftover targets of cards you do not own and quantities of 0 are cleaned up (a target set for a card you do not own is removed too). The data version is unchanged: older versions still read the cleaned data.
+
 ## 1.1.2 - 2026-12-29
 
 - Desktop app: saving to the local database no longer runs several large writes at once (card lists are several MB), which made saves slow and could time out on a database lock.

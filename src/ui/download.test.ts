@@ -4,13 +4,17 @@ import { download, safeFileName } from './download';
 const desktop = vi.hoisted(() => ({
   save: vi.fn(),
   writeTextFile: vi.fn(),
+  writeFile: vi.fn(),
   downloadDir: vi.fn(),
   join: vi.fn(),
   homeDir: vi.fn(),
   alert: vi.fn(),
 }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: desktop.save }));
-vi.mock('@tauri-apps/plugin-fs', () => ({ writeTextFile: desktop.writeTextFile }));
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  writeTextFile: desktop.writeTextFile,
+  writeFile: desktop.writeFile,
+}));
 vi.mock('@tauri-apps/api/path', () => ({
   downloadDir: desktop.downloadDir,
   homeDir: desktop.homeDir,
@@ -58,6 +62,22 @@ describe('download in a browser', () => {
   });
 });
 
+describe('download of binary content in a browser', () => {
+  it('makes a blob of the bytes with the given type, without a charset', async () => {
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', {
+      createElement: () => ({ click: () => {}, remove: () => {} }),
+      body: { append: () => {} },
+    });
+    const create = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: () => {} });
+    await download('a.zip', new Uint8Array([1, 2]), 'application/zip');
+    const blob = (create.mock.calls[0] as unknown as [Blob])[0];
+    expect(blob.type).toBe('application/zip');
+    expect(blob.size).toBe(2);
+  });
+});
+
 describe('download in the desktop app', () => {
   const setup = () => {
     vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
@@ -73,6 +93,15 @@ describe('download in the desktop app', () => {
       expect.objectContaining({ defaultPath: '/home/u/Downloads/t.csv' }),
     );
     expect(desktop.writeTextFile).toHaveBeenCalledWith('/somewhere/else/t.csv', 'a,b');
+  });
+
+  it('writes binary content as bytes', async () => {
+    setup();
+    desktop.save.mockResolvedValue('/d/t.zip');
+    const bytes = new Uint8Array([80, 75, 3, 4]);
+    await expect(download('t.zip', bytes, 'application/zip')).resolves.toBe('/d/t.zip');
+    expect(desktop.writeFile).toHaveBeenCalledWith('/d/t.zip', bytes);
+    expect(desktop.writeTextFile).not.toHaveBeenCalled();
   });
 
   it('starts in the home folder when the system has no downloads folder (unknown path)', async () => {

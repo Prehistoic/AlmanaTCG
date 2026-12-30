@@ -1,3 +1,4 @@
+import { compareText } from './sort';
 import {
   hasRarities,
   rarityOrder,
@@ -162,4 +163,75 @@ export function applyTargets(
   const next = { ...targets };
   for (const { cardId, target } of entries) if (target) next[cardId] = target;
   return next;
+}
+
+/** What the export keeps: the checked categories and, for games with rarities, rarities. */
+export interface ExportSelection {
+  categories: ReadonlySet<string>;
+  rarities: ReadonlySet<string>;
+}
+
+export interface ExportRow {
+  name: string;
+  rarity: string;
+  qty: number;
+  target?: string;
+}
+
+/** The categories of the owned cards that the export can offer: the game's order, then A to Z. */
+export function exportCategories(game: GameModule, index: CardIndex, owned: Owned): string[] {
+  const found = new Set<string>();
+  for (const id of Object.keys(owned)) {
+    const card = index.byId.get(id);
+    if (card) found.add(card.category);
+  }
+  const order = game.categoryOrder ?? [];
+  const rank = (c: string) => {
+    const at = order.indexOf(c);
+    return at < 0 ? order.length : at;
+  };
+  return [...found].sort((a, b) => rank(a) - rank(b) || compareText(a, b));
+}
+
+/**
+ * The rows to export, sorted by card name then rarity order: one per owned card and rarity.
+ * Cards that are not in the index cannot be named, so they are left out.
+ */
+export function collectionExportRows(
+  game: GameModule,
+  index: CardIndex,
+  owned: Owned,
+  targets: Record<string, string>,
+  selection: ExportSelection,
+): ExportRow[] {
+  const withRarity = hasRarities(game);
+  const order = rarityOrder(game);
+  const rows: ExportRow[] = [];
+  for (const [id, byRarity] of Object.entries(owned)) {
+    const card = index.byId.get(id);
+    if (!card || !selection.categories.has(card.category)) continue;
+    const target = withRarity ? targets[id] : undefined;
+    for (const rarity of order) {
+      const qty = byRarity[rarity] ?? 0;
+      if (qty < 1 || (withRarity && !selection.rarities.has(rarity))) continue;
+      rows.push({ name: card.name, rarity, qty, ...(target ? { target } : {}) });
+    }
+  }
+  return rows.sort(
+    (a, b) => compareText(a.name, b.name) || order.indexOf(a.rarity) - order.indexOf(b.rarity),
+  );
+}
+
+/** The rows as a CSV with the columns of the import, so the file can be imported again. */
+export function collectionToCsv(game: GameModule, rows: readonly ExportRow[]): string {
+  const withRarity = hasRarities(game);
+  const lines = [withRarity ? 'Card,Rarity,Quantity,Target' : 'Card,Quantity'];
+  for (const r of rows)
+    lines.push(
+      (withRarity
+        ? [esc(r.name), esc(r.rarity), String(r.qty), esc(r.target ?? '')]
+        : [esc(r.name), String(r.qty)]
+      ).join(','),
+    );
+  return lines.join('\n') + '\n';
 }

@@ -80,6 +80,8 @@ interface AppStore {
   addCopy(game: string, cardId: string, rarity: string): void;
   /** Adds the entries to the owned quantities of a game (existing quantities are kept) and sets the targets they give. */
   addOwnedEntries(game: string, entries: readonly OwnedEntry[]): void;
+  /** Removes every owned entry and every target of a game; other games are not touched. */
+  clearCollection(game: string): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
   setCollectionPageSize(size: number): void;
@@ -296,9 +298,14 @@ export const useStore = create<AppStore>((set, get) => ({
       const card = { ...(gameOwned[cardId] ?? {}) };
       if (qty <= 0) delete card[rarity];
       else card[rarity] = qty;
-      if (Object.keys(card).length === 0) delete gameOwned[cardId];
+      const gone = Object.keys(card).length === 0;
+      if (gone) delete gameOwned[cardId];
       else gameOwned[cardId] = card;
-      return { ...d, owned: { ...d.owned, [game]: gameOwned } };
+      const owned = { ...d.owned, [game]: gameOwned };
+      if (!gone || !d.targets[game]?.[cardId]) return { ...d, owned };
+      const gameTargets = { ...d.targets[game] };
+      delete gameTargets[cardId];
+      return { ...d, owned, targets: { ...d.targets, [game]: gameTargets } };
     });
   },
 
@@ -314,6 +321,14 @@ export const useStore = create<AppStore>((set, get) => ({
       ...d,
       owned: { ...d.owned, [game]: addOwned(d.owned[game] ?? {}, entries) },
       targets: { ...d.targets, [game]: applyTargets(d.targets[game] ?? {}, entries) },
+    }));
+  },
+
+  clearCollection(game) {
+    get().update((d) => ({
+      ...d,
+      owned: { ...d.owned, [game]: {} },
+      targets: { ...d.targets, [game]: {} },
     }));
   },
 

@@ -18,14 +18,15 @@ export const MULTI = ' / ';
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
- * The value matches when the card has all of its parts ("Red" matches "Blue / Red"), ignoring case;
- * with `only`, the card must have those parts and no others.
+ * The value matches when the card has any of its parts ("Red" matches "Blue / Red"), ignoring case;
+ * with `only`, the card must have exactly those parts.
  */
 function matchesAttr(attr: string | undefined, value: string, only: boolean): boolean {
   if (attr === undefined) return false;
   const have = attr.toLowerCase().split(MULTI);
   const wanted = value.toLowerCase().split(MULTI);
-  return wanted.every((part) => have.includes(part)) && (!only || have.length === wanted.length);
+  if (!only) return wanted.some((part) => have.includes(part));
+  return have.length === wanted.length && wanted.every((part) => have.includes(part));
 }
 
 const matchesActive = (card: Card, active: ActiveFilters): boolean =>
@@ -39,8 +40,8 @@ const matchesActive = (card: Card, active: ActiveFilters): boolean =>
   });
 
 /**
- * A predicate for the non-empty filters: values match ignoring case, a multi-part value needs every
- * part on the card (and no other when the filter's `:only` flag is set), `subtype` matches one of
+ * A predicate for the non-empty filters: values match ignoring case, a multi-part value needs any
+ * part on the card (exactly those parts when the filter's `:only` flag is set), `subtype` matches one of
  * the card's subtypes and `subtypeText` part of one.
  */
 export function filterMatcher(filters: Record<string, string>): (card: Card) => boolean {

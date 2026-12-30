@@ -1,6 +1,6 @@
 import { compareText } from './sort';
 import { computeNeeds } from './needs';
-import { computeCardStatus } from './rarity';
+import { computeCardStatus, computeSurplus } from './rarity';
 import type { BuildMode, CardId, DeckNeed, RarityCode } from './types';
 
 export interface BuyRow {
@@ -54,6 +54,7 @@ export function computeBuyList(input: BuyListInput): BuyRow[] {
 
 export function summarize(rows: readonly BuyRow[]) {
   return {
+    neededCopies: rows.reduce((n, r) => n + r.need, 0),
     missingCopies: rows.reduce((n, r) => n + r.missing, 0),
     missingCards: rows.filter((r) => r.missing > 0).length,
     upgradeCopies: rows.reduce((n, r) => n + r.belowTarget, 0),
@@ -61,18 +62,88 @@ export function summarize(rows: readonly BuyRow[]) {
   };
 }
 
+export type BuyTab = 'missing' | 'upgrade' | 'complete' | 'surplus';
+
+/** The rows a tab shows (the surplus tab has its own rows, see computeSurplusList): missing copies, copies below the target rarity, or neither. */
+export function rowsOfTab(rows: readonly BuyRow[], tab: Exclude<BuyTab, 'surplus'>): BuyRow[] {
+  return rows.filter((r) =>
+    tab === 'missing'
+      ? r.missing > 0
+      : tab === 'upgrade'
+        ? r.belowTarget > 0
+        : r.missing === 0 && r.belowTarget === 0,
+  );
+}
+
+export function buyListCsvName(tab: BuyTab): string {
+  return `buy-list-${tab}.csv`;
+}
+
+const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
 /** CSV of the buy list; without rarities the target and below-target columns are left out. */
 export function toCsv(rows: readonly BuyRow[], withRarity = true): string {
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const header = withRarity
     ? ['Card', 'Need', 'Owned', 'Missing', 'Target rarity', 'Below target', 'Used in']
     : ['Card', 'Need', 'Owned', 'Missing', 'Used in'];
-  const lines = [header.map(esc).join(',')];
+  const lines = [header.map(csvCell).join(',')];
   for (const r of rows) {
     const cells = withRarity
       ? [r.cardId, r.need, r.owned, r.missing, r.target, r.belowTarget, r.usedIn.join('; ')]
       : [r.cardId, r.need, r.owned, r.missing, r.usedIn.join('; ')];
-    lines.push(cells.map(esc).join(','));
+    lines.push(cells.map(csvCell).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+export interface SurplusRow {
+  cardId: CardId;
+  need: number;
+  owned: number;
+  surplus: number;
+  /** The sellable copies per rarity. */
+  byRarity: Record<RarityCode, number>;
+}
+
+/** The owned cards with copies beyond what the planned decks need (a card in no deck needs 0). */
+export function computeSurplusList(input: BuyListInput): SurplusRow[] {
+  const needs = computeNeeds(input.decks, input.mode);
+  const rows: SurplusRow[] = [];
+  for (const [cardId, byRarity] of Object.entries(input.owned)) {
+    const need = needs.get(cardId) ?? 0;
+    const sellable = computeSurplus(need, byRarity, input.rarityOrder);
+    if (sellable.surplus <= 0) continue;
+    const owned = Object.values(byRarity).reduce((n, qty) => n + qty, 0);
+    rows.push({ cardId, need, owned, surplus: sellable.surplus, byRarity: sellable.byRarity });
+  }
+  return rows.sort((a, b) => compareText(a.cardId, b.cardId));
+}
+
+/** CSV of the surplus list; with rarities the sellable copies per rarity are listed, lowest first. */
+export function surplusToCsv(
+  rows: readonly SurplusRow[],
+  rarityOrder: readonly RarityCode[],
+  withRarity = true,
+): string {
+  const header = [
+    'Card',
+    'Need',
+    'Owned',
+    'Surplus',
+    ...(withRarity ? ['Sellable by rarity'] : []),
+  ];
+  const lines = [header.map(csvCell).join(',')];
+  for (const r of rows) {
+    const cells: (string | number)[] = [r.cardId, r.need, r.owned, r.surplus];
+    if (withRarity) {
+      cells.push(
+        rarityOrder
+          .filter((c) => r.byRarity[c])
+          .map((c) => `${c}: ${r.byRarity[c]}`)
+          .join('; '),
+      );
+    }
+    lines.push(cells.map(csvCell).join(','));
   }
   return lines.join('\n') + '\n';
 }

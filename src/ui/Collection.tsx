@@ -17,7 +17,9 @@ import { CardThumb, GameShell, RarityBadge } from './common';
 import { filterMatcher, hasActiveFilters, searchCards } from '../games/search';
 import { FilterFields } from './FilterFields';
 import { Select } from './Select';
+import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
+import { CollectionExportDialog } from './CollectionExportDialog';
 import { Pager } from './Pager';
 import { pageCountOf, pageOfIndex } from './pagination';
 import { COLLECTION_PAGE_SIZES } from '../store/model';
@@ -135,7 +137,7 @@ export function CollectionInner({
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
-  const { addCopy, setCollectionPageSize } = useStore.getState();
+  const { addCopy, setCollectionPageSize, clearCollection } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -147,6 +149,7 @@ export function CollectionInner({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [belowOnly, setBelowOnly] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   /** The card changed last; `reveal` is a new number for each card added, which scrolls to it. */
   const [last, setLast] = useState<{ id: string; reveal: number }>();
   const revealCount = useRef(0);
@@ -165,6 +168,10 @@ export function CollectionInner({
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
     [cards, query],
   );
+  const addResultsEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (addResultsEl.current) addResultsEl.current.scrollTop = 0;
+  }, [query]);
   const addOne = (card: Card) => {
     addCopy(gameId, card.id, rarity);
     setLast({ id: card.id, reveal: ++revealCount.current });
@@ -193,6 +200,17 @@ export function CollectionInner({
   }, [owned, targets, index, text, filters, rarityFilter, belowOnly, game, order]);
 
   const totalCopies = rows.reduce((n, r) => n + r.total, 0);
+
+  const deleteCollection = async () => {
+    const entries = Object.values(owned);
+    const copies = entries.reduce((n, byRarity) => n + sumQty(byRarity), 0);
+    const ok = await confirmDanger(
+      'Delete collection',
+      `Delete the whole ${game.name} collection: ${entries.length} cards, ${copies} copies? This cannot be undone.`,
+      'Delete',
+    );
+    if (ok) clearCollection(gameId);
+  };
 
   const pageCount = pageCountOf(rows.length, pageSize);
   const currentPage = Math.min(page, pageCount - 1);
@@ -225,6 +243,14 @@ export function CollectionInner({
         </span>
         <div className="grow" />
         <button onClick={() => setImporting(true)}>Import CSV…</button>
+        <button onClick={() => setExporting(true)}>Export CSV…</button>
+        <button
+          className="danger-fill"
+          disabled={Object.keys(owned).length === 0}
+          onClick={() => void deleteCollection()}
+        >
+          Delete collection
+        </button>
       </div>
       {importing && (
         <CollectionImportDialog
@@ -232,6 +258,15 @@ export function CollectionInner({
           cards={cards}
           index={index}
           onClose={() => setImporting(false)}
+        />
+      )}
+      {exporting && (
+        <CollectionExportDialog
+          game={game}
+          index={index}
+          owned={owned}
+          targets={targets}
+          onClose={() => setExporting(false)}
         />
       )}
       <div className="split3">
@@ -376,7 +411,7 @@ export function CollectionInner({
                 if (e.key === 'Enter' && addResults[0]) addOne(addResults[0]);
               }}
             />
-            <div className="add-results">
+            <div className="add-results" ref={addResultsEl}>
               {addResults.map((c) => (
                 <div key={c.id} className="row">
                   <CardThumb card={c} />
