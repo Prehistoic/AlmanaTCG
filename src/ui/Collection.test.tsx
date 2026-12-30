@@ -10,6 +10,10 @@ import { DialogHost } from './dialog';
 import { download } from './download';
 
 vi.mock('./download', () => ({ download: vi.fn(() => Promise.resolve('saved.csv')) }));
+// Changing the collection schedules a save a second later: keep it away from the real IndexedDB.
+vi.mock('../storage/kv', () => ({
+  getKV: () => ({ get: async () => undefined, set: async () => {}, remove: async () => {} }),
+}));
 
 const scrollIntoView = vi.fn();
 Element.prototype.scrollIntoView = scrollIntoView;
