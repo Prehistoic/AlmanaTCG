@@ -57,6 +57,11 @@ button.primary {
   border-color: var(--accent);
   color: #fff;
 }
+button.new-deck {
+  background: var(--good);
+  border-color: var(--good);
+  color: #0b0d12;
+}
 button.danger:hover {
   border-color: var(--bad);
   color: var(--bad);
