@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buyListCsvName,
   computeBuyList,
+  computeSurplusList,
   rowsOfTab,
   summarize,
+  surplusToCsv,
   toCsv,
   type BuyRow,
   type BuyTab,
@@ -50,7 +52,7 @@ function TriCheck({
 
 const NONE = {};
 
-function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
+export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: CardsState }) {
   const game = getGame(gameId);
   const rarities = hasRarities(game);
   const { cards, index } = cardsState;
@@ -76,9 +78,10 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
     setScenario(gameId, { disabledDeckIds: [...next] });
   };
 
-  const rows = useMemo(() => {
+  const order = useMemo(() => rarityOrder(game), [game]);
+  const { rows, surplusRows } = useMemo(() => {
     const enabled = decks.filter((d) => !disabled.has(d.id));
-    const list = computeBuyList({
+    const input = {
       decks: enabled.map((d) => ({
         id: d.id,
         name: d.name,
@@ -88,17 +91,26 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       mode: toBuildMode(scenario),
       owned,
       targets,
-      rarityOrder: rarityOrder(game),
+      rarityOrder: order,
       defaultTarget: game.defaultTarget,
-    });
+    };
     // Sorted by what the screen shows: the name and variant, not the card id.
-    return list.sort((a, b) => compareText(labelOf(index, a.cardId), labelOf(index, b.cardId)));
-  }, [decks, scenario, disabled, owned, targets, game, index]);
+    const byLabel = (a: { cardId: string }, b: { cardId: string }) =>
+      compareText(labelOf(index, a.cardId), labelOf(index, b.cardId));
+    return {
+      rows: computeBuyList(input).sort(byLabel),
+      surplusRows: computeSurplusList(input).sort(byLabel),
+    };
+  }, [decks, scenario, disabled, owned, targets, game, order, index]);
 
   const summary = useMemo(() => summarize(rows), [rows]);
   const shown = useMemo(
-    () => searchRows(cards, rowsOfTab(rows, tab), query),
+    () => (tab === 'surplus' ? [] : searchRows(cards, rowsOfTab(rows, tab), query)),
     [cards, rows, tab, query],
+  );
+  const shownSurplus = useMemo(
+    () => (tab === 'surplus' ? searchRows(cards, surplusRows, query) : []),
+    [cards, surplusRows, tab, query],
   );
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
@@ -141,6 +153,11 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
       .map(([c, n]) => `${n}× ${c}`)
       .join(', ') +
     ` → upgrade ${r.belowTarget} to ${r.target} or better`;
+
+  const named = <T extends { cardId: string }>(r: T): T => ({
+    ...r,
+    cardId: index.byId.get(r.cardId)?.name ?? r.cardId,
+  });
 
   return (
     <div className="page wide">
@@ -295,6 +312,7 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
                 ['missing', 'Missing'],
                 ...(rarities ? [['upgrade', 'Upgrade'] as const] : []),
                 ['complete', 'Complete'],
+                ['surplus', 'Surplus'],
               ] as const
             ).map(([t, label]) => (
               <button
@@ -310,13 +328,9 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
               onClick={() =>
                 void download(
                   buyListCsvName(tab),
-                  toCsv(
-                    rowsOfTab(rows, tab).map((r) => ({
-                      ...r,
-                      cardId: index.byId.get(r.cardId)?.name ?? r.cardId,
-                    })),
-                    rarities,
-                  ),
+                  tab === 'surplus'
+                    ? surplusToCsv(surplusRows.map(named), order, rarities)
+                    : toCsv(rowsOfTab(rows, tab).map(named), rarities),
                   'text/csv',
                 )
               }
@@ -335,8 +349,45 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
             />
             {query && <button onClick={() => setQuery('')}>Clear</button>}
           </div>
-          {shown.length === 0 ? (
+          {shown.length + shownSurplus.length === 0 ? (
             <p className="muted">{query.trim() ? 'No card matches.' : 'Nothing in this list.'}</p>
+          ) : tab === 'surplus' ? (
+            <table>
+              <thead>
+                <tr>
+                  <th />
+                  <th>Card</th>
+                  <th>Need</th>
+                  <th>Own</th>
+                  <th>{rarities ? 'To sell' : 'Surplus'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownSurplus.map((r) => (
+                  <tr key={r.cardId}>
+                    <td>
+                      <CardThumb card={index.byId.get(r.cardId)} />
+                    </td>
+                    <td>{labelOf(index, r.cardId)}</td>
+                    <td>{r.need}</td>
+                    <td>{r.owned}</td>
+                    <td>
+                      {rarities ? (
+                        order
+                          .filter((c) => r.byRarity[c])
+                          .map((c) => (
+                            <span key={c} className="row">
+                              <RarityBadge game={game} code={c} /> ×{r.byRarity[c]}
+                            </span>
+                          ))
+                      ) : (
+                        <b>{r.surplus}</b>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
             <table>
               <thead>
