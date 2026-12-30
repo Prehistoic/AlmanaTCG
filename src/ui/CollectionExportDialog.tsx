@@ -10,7 +10,7 @@ interface Option {
 }
 
 /** A titled list of checkboxes with "all" and "none" controls. */
-function CheckList({
+export function CheckList({
   title,
   options,
   checked,

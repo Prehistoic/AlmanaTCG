@@ -8,6 +8,7 @@ import { GameShell } from './common';
 import { confirmDelete, dialogs } from './dialog';
 import { promptNewGroup } from './groups';
 import { Dropdown } from './Dropdown';
+import { DecksExportDialog } from './DecksExportDialog';
 import { ImportDialog, type ImportChoice } from './ImportDialog';
 import { download } from './download';
 import { Openable } from './Openable';
@@ -172,6 +173,7 @@ export function Decks({ gameId }: { gameId: string }) {
     useStore.getState();
   const [over, setOver] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const decks = useMemo(() => forGame(allDecks, gameId), [allDecks, gameId]);
   const buckets = useMemo(() => groupDecks(groups, decks), [groups, decks]);
@@ -236,6 +238,7 @@ export function Decks({ gameId }: { gameId: string }) {
               </div>
               <div className="grow" />
               <button onClick={() => setImporting(true)}>Import…</button>
+              <button onClick={() => setExporting(true)}>Export…</button>
               <button onClick={() => void promptNewGroup(gameId)}>+ New group</button>
               <button
                 className="primary"
@@ -330,6 +333,15 @@ export function Decks({ gameId }: { gameId: string }) {
                   ),
                 )}
               </>
+            )}
+            {exporting && (
+              <DecksExportDialog
+                game={game}
+                index={index}
+                decks={decks}
+                groups={groups}
+                onClose={() => setExporting(false)}
+              />
             )}
             {importing && (
               <ImportDialog
