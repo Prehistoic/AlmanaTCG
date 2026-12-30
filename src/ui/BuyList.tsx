@@ -278,6 +278,9 @@ function BuyListInner({ gameId, cardsState }: { gameId: string; cardsState: Card
         <div className="box">
           <div style={{ marginBottom: 12 }}>
             <span className="stat">
+              <b>{summary.neededCopies}</b>copies needed
+            </span>
+            <span className="stat">
               <b>{summary.missingCopies}</b>copies to buy ({summary.missingCards} cards)
             </span>
             {rarities && (
