@@ -112,6 +112,17 @@ describe('CollectionInner pages', () => {
     expect(highlighted?.textContent).toContain('Card 30');
     expect(scrollIntoView).toHaveBeenCalled();
   });
+  it('scrolls the add results back to the top when the search changes, not on +1', () => {
+    start([]);
+    const search = screen.getByPlaceholderText('Search a card…');
+    fireEvent.change(search, { target: { value: 'Card' } });
+    const results = document.querySelector('.add-results') as HTMLElement;
+    results.scrollTop = 120;
+    fireEvent.click(screen.getAllByText(/^\+1/)[0]!);
+    expect(results.scrollTop).toBe(120);
+    fireEvent.change(search, { target: { value: 'Card 1' } });
+    expect(results.scrollTop).toBe(0);
+  });
 });
 
 describe('CollectionInner delete collection', () => {
