@@ -26,6 +26,7 @@ describe('computeBuyList', () => {
   });
   it('summarizes and exports csv', () => {
     expect(summarize(rows)).toEqual({
+      neededCopies: 8,
       missingCopies: 1,
       missingCards: 1,
       upgradeCopies: 4,

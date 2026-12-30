@@ -54,6 +54,7 @@ export function computeBuyList(input: BuyListInput): BuyRow[] {
 
 export function summarize(rows: readonly BuyRow[]) {
   return {
+    neededCopies: rows.reduce((n, r) => n + r.need, 0),
     missingCopies: rows.reduce((n, r) => n + r.missing, 0),
     missingCards: rows.filter((r) => r.missing > 0).length,
     upgradeCopies: rows.reduce((n, r) => n + r.belowTarget, 0),
