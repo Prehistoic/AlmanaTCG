@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Deck Builder: picking several colours (or aspects, domains) in the search now shows the cards that have any of them; the "only" checkbox still limits the result to cards with exactly the chosen colours.
+
 - Collection: removing the last copy of a card also removes its target rarity, so adding the card again makes the rarity you add its target. When saved data is opened, leftover targets of cards you do not own and quantities of 0 are cleaned up (a target set for a card you do not own is removed too). The data version is unchanged: older versions still read the cleaned data.
 
 ## 1.1.2 - 2026-12-29

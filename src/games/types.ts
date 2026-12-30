@@ -52,7 +52,8 @@ export interface FilterDef {
   primary?: boolean;
   /**
    * 'select' (default) lists the values found in the card database; 'text' is typed freely;
-   * 'colors' is a row of colour buttons, and a card matches when it has every colour picked.
+   * 'colors' is a row of colour buttons, and a card matches when it has any colour picked
+   * (exactly the colours picked when the filter's ':only' flag is set).
    */
   kind?: 'select' | 'text' | 'colors';
   /** The values to offer instead of the ones found in the card database. */
