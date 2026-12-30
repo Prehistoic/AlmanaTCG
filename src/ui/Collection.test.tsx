@@ -7,6 +7,9 @@ import { emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { CollectionInner, OwnedRow } from './Collection';
 import { DialogHost } from './dialog';
+import { download } from './download';
+
+vi.mock('./download', () => ({ download: vi.fn(() => Promise.resolve('saved.csv')) }));
 
 const scrollIntoView = vi.fn();
 Element.prototype.scrollIntoView = scrollIntoView;
@@ -169,5 +172,100 @@ describe('CollectionInner delete collection', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(useStore.getState().data.owned.swu).toEqual(owned.swu);
     expect(useStore.getState().data.targets.swu).toEqual({ a: 'C' });
+  });
+});
+
+describe('CollectionInner export CSV', () => {
+  const make = (name: string, category: string): Card => ({
+    id: name,
+    name,
+    category,
+    typeLine: '',
+    text: '',
+    imageUrl: '',
+    attrs: {},
+    subtypes: [],
+    section: 'main',
+  });
+  const cards = [make('Luke', 'Unit'), make('Vader', 'Unit'), make('Force Push', 'Event')];
+  const cardsState: CardsState = { status: 'ready', cards, index: buildIndex(cards) };
+
+  const swuOwned = {
+    Luke: { C: 2, R: 1 },
+    Vader: { R: 1 },
+    'Force Push': { C: 1 },
+  };
+
+  function start(
+    gameId = 'swu',
+    owned: Record<string, Record<string, number>> = swuOwned,
+    targets: Record<string, string> = { Luke: 'R' },
+  ) {
+    useStore.setState({
+      data: { ...emptyState(), owned: { [gameId]: owned }, targets: { [gameId]: targets } },
+    });
+    render(<CollectionInner gameId={gameId} cardsState={cardsState} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV…' }));
+  }
+
+  const dialog = () => screen.getByRole('dialog');
+  const exportButton = () => screen.getByRole('button', { name: 'Export' });
+
+  afterEach(() => {
+    useStore.setState({ data: emptyState() });
+    vi.mocked(download).mockClear();
+  });
+
+  it('opens a dialog with everything checked and the number of rows', () => {
+    start();
+    const boxes = [...dialog().querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+    expect(boxes.length).toBeGreaterThan(2);
+    expect(boxes.every((b) => b.checked)).toBe(true);
+    expect(dialog().textContent).toContain('Category');
+    expect(dialog().textContent).toContain('Rarity');
+    expect(dialog().textContent).toContain('4 rows will be exported');
+  });
+
+  it('updates the count with the checked categories and rarities', () => {
+    start();
+    fireEvent.click(screen.getByLabelText('Event'));
+    expect(dialog().textContent).toContain('3 rows will be exported');
+    fireEvent.click(screen.getByLabelText(/^C – /));
+    expect(dialog().textContent).toContain('2 rows will be exported');
+  });
+
+  it('selects all or none of a list and disables the export when nothing matches', () => {
+    start();
+    fireEvent.click(screen.getByRole('button', { name: 'Select none Category' }));
+    expect(dialog().textContent).toContain('0 rows will be exported');
+    expect(exportButton().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Select all Category' }));
+    expect(exportButton().hasAttribute('disabled')).toBe(false);
+  });
+
+  it('downloads the csv of the selection and ignores the filters of the screen', async () => {
+    start();
+    fireEvent.click(screen.getByLabelText('Event'));
+    fireEvent.click(exportButton());
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    expect(download).toHaveBeenCalledWith(
+      'collection-swu.csv',
+      'Card,Rarity,Quantity,Target\nLuke,C,2,R\nLuke,R,1,R\nVader,R,1,\n',
+      'text/csv',
+    );
+  });
+
+  it('exports the whole collection even when the screen is filtered', async () => {
+    start();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.change(screen.getByPlaceholderText('Name contains…'), { target: { value: 'Luke' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV…' }));
+    expect(dialog().textContent).toContain('4 rows will be exported');
+  });
+
+  it('hides the Rarity list for a game without rarities', () => {
+    start('pokemon', { Luke: { '': 2 }, Vader: { '': 1 }, 'Force Push': { '': 1 } }, {});
+    expect(dialog().textContent).not.toContain('Rarity');
+    expect(dialog().textContent).toContain('3 rows will be exported');
   });
 });
