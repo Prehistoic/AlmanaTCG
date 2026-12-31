@@ -414,7 +414,12 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                     <td>
                       <span className="tip">
                         {labelOf(index, r.cardId)}
-                        <span className="tt">Used in: {r.usedIn.join(', ')}</span>
+                        <span className="tt">
+                          <span>Used in:</span>
+                          {r.usedIn.map((name, i) => (
+                            <span key={i}>- {name}</span>
+                          ))}
+                        </span>
                       </span>
                     </td>
                     <td>{r.need}</td>

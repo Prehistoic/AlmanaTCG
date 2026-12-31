@@ -83,3 +83,29 @@ describe('Buy list surplus tab', () => {
     );
   });
 });
+
+describe('Buy list card name tooltip', () => {
+  it('lists the decks one per line, as text', () => {
+    useStore.setState({
+      data: {
+        ...emptyState(),
+        decks: ['<b>One</b>', 'Two'].map((name, i) => ({
+          id: `d${i}`,
+          game: 'fab',
+          name,
+          groupId: null,
+          sections: { main: { a: 1 } },
+          updatedAt: 0,
+        })),
+      },
+    });
+    render(<BuyListInner gameId="fab" cardsState={cardsState} />);
+    const tt = document.querySelector('.tt')!;
+    expect([...tt.children].map((el) => el.textContent)).toEqual([
+      'Used in:',
+      '- <b>One</b>',
+      '- Two',
+    ]);
+    expect(tt.querySelector('b')).toBeNull();
+  });
+});
