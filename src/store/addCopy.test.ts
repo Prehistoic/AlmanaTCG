@@ -52,6 +52,17 @@ describe('setCollectionPageSize', () => {
   });
 });
 
+describe('setRowScale', () => {
+  it('stores a size, clamped to the range', () => {
+    useStore.getState().setRowScale(150);
+    expect(state().settings.rowScale).toBe(150);
+    useStore.getState().setRowScale(10);
+    expect(state().settings.rowScale).toBe(100);
+    useStore.getState().setRowScale(999);
+    expect(state().settings.rowScale).toBe(200);
+  });
+});
+
 describe('removing the last copy', () => {
   it('removes the target too, so the next copy sets a new one', () => {
     const { addCopy, setOwned } = useStore.getState();

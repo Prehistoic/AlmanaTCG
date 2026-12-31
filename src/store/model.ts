@@ -33,20 +33,38 @@ export interface Scenario {
 export const COLLECTION_PAGE_SIZES = [25, 50, 100, 200] as const;
 export const DEFAULT_COLLECTION_PAGE_SIZE = 50;
 
+/** Size of the row content in the lists, in percent: it can only enlarge the default size. */
+export const ROW_SCALE_MIN = 100;
+export const ROW_SCALE_MAX = 200;
+export const ROW_SCALE_STEP = 25;
+
 export interface Settings {
-  /** Cards shown per page in the collection list. */
+  /** Cards shown per page in the collection and the buy list. */
   collectionPageSize: number;
+  /** Size of the row content in the collection and the buy list, in percent (100 = default). */
+  rowScale: number;
 }
 
 export const defaultSettings = (): Settings => ({
   collectionPageSize: DEFAULT_COLLECTION_PAGE_SIZE,
+  rowScale: ROW_SCALE_MIN,
 });
 
-/** Stored settings are not trusted: anything that is not an offered page size falls back. */
+/** The nearest allowed row size; anything that is not a number falls back to the default. */
+export function cleanRowScale(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ROW_SCALE_MIN;
+  const steps = Math.round((value - ROW_SCALE_MIN) / ROW_SCALE_STEP);
+  return Math.min(ROW_SCALE_MAX, Math.max(ROW_SCALE_MIN, ROW_SCALE_MIN + steps * ROW_SCALE_STEP));
+}
+
+/** Stored settings are not trusted: anything that is not an offered value falls back or is clamped. */
 export function cleanSettings(value: unknown): Settings {
-  const stored = (value as Partial<Settings> | null | undefined)?.collectionPageSize;
-  const size = COLLECTION_PAGE_SIZES.find((n) => n === stored);
-  return { collectionPageSize: size ?? DEFAULT_COLLECTION_PAGE_SIZE };
+  const stored = value as Partial<Settings> | null | undefined;
+  const size = COLLECTION_PAGE_SIZES.find((n) => n === stored?.collectionPageSize);
+  return {
+    collectionPageSize: size ?? DEFAULT_COLLECTION_PAGE_SIZE,
+    rowScale: cleanRowScale(stored?.rowScale),
+  };
 }
 
 export interface PersistedState {

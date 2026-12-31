@@ -122,12 +122,26 @@ describe('loadState settings', () => {
     expect(loadState({ ...emptyState(), settings: { collectionPageSize: 100 } })?.settings).toEqual(
       {
         collectionPageSize: 100,
+        rowScale: 100,
       },
     );
     for (const bad of [0, 7, -1, 'x', null, undefined])
       expect(
         loadState({ ...emptyState(), settings: { collectionPageSize: bad } })?.settings,
-      ).toEqual({ collectionPageSize: 50 });
+      ).toEqual({ collectionPageSize: 50, rowScale: 100 });
     expect(loadState({ ...emptyState(), settings: 'nope' })?.settings.collectionPageSize).toBe(50);
+  });
+  it('gives old data the default row size, and clamps or replaces any other value', () => {
+    expect(
+      loadState({ ...emptyState(), settings: { collectionPageSize: 25 } })?.settings.rowScale,
+    ).toBe(100);
+    const scaleOf = (rowScale: unknown) =>
+      loadState({ ...emptyState(), settings: { collectionPageSize: 50, rowScale } })?.settings
+        .rowScale;
+    expect(scaleOf(150)).toBe(150);
+    expect(scaleOf(50)).toBe(100);
+    expect(scaleOf(500)).toBe(200);
+    expect(scaleOf(137)).toBe(125);
+    for (const bad of ['x', null, NaN, Infinity, {}]) expect(scaleOf(bad)).toBe(100);
   });
 });

@@ -22,7 +22,7 @@ import { download } from './download';
 import { OpenIcon } from './icons';
 import { Pager } from './Pager';
 import { pageCountOf } from './pagination';
-import { SettingsBox } from './SettingsBox';
+import { SettingsBox, useRowScaleProps } from './SettingsBox';
 
 export function BuyList({ gameId }: { gameId: string }) {
   return (
@@ -71,6 +71,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<BuyTab>('missing');
   const [query, setQuery] = useState('');
+  const rowScale = useRowScaleProps();
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
   const [page, setPage] = useState(0);
 
@@ -382,7 +383,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
           {shown.length + shownSurplus.length === 0 ? (
             <p className="muted">{query.trim() ? 'No card matches.' : 'Nothing in this list.'}</p>
           ) : tab === 'surplus' ? (
-            <table>
+            <table {...rowScale}>
               <thead>
                 <tr>
                   <th />
@@ -409,7 +410,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
               </tbody>
             </table>
           ) : (
-            <table>
+            <table {...rowScale}>
               <thead>
                 <tr>
                   <th />

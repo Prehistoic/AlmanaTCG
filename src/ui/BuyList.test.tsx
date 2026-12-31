@@ -157,7 +157,7 @@ describe('Buy list pagination', () => {
     useStore.setState({
       data: {
         ...emptyState(),
-        settings: { collectionPageSize: pageSize },
+        settings: { collectionPageSize: pageSize, rowScale: 100 },
         decks: [
           {
             id: 'd',
@@ -228,5 +228,20 @@ describe('Buy list open in collection button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Card A in the collection' }));
     expect(useStore.getState().route).toEqual({ name: 'collection', game: 'fab' });
     expect(useStore.getState().collectionRequest).toEqual({ game: 'fab', cardId: 'a' });
+  });
+});
+
+describe('Buy list row size slider', () => {
+  it('sets the shared size, shown and applied to the table', () => {
+    useStore.setState({ data: emptyState() });
+    render(<BuyListInner gameId="fab" cardsState={cardsState} />);
+    const slider = screen.getByRole('slider', { name: 'Row size' }) as HTMLInputElement;
+    expect(slider.value).toBe('100');
+    expect(slider.min).toBe('100');
+    fireEvent.change(slider, { target: { value: '150' } });
+    expect(useStore.getState().data.settings.rowScale).toBe(150);
+    expect(screen.getByText('Row size: 150%')).not.toBeNull();
+    fireEvent.doubleClick(slider);
+    expect(useStore.getState().data.settings.rowScale).toBe(100);
   });
 });
