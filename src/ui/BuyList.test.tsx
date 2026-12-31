@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildIndex, type Card } from '../games/types';
-import { emptyState } from '../store/model';
+import { defaultSettings, emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { BuyListInner } from './BuyList';
 import { download } from './download';
@@ -157,7 +157,7 @@ describe('Buy list pagination', () => {
     useStore.setState({
       data: {
         ...emptyState(),
-        settings: { collectionPageSize: pageSize, rowScale: 100 },
+        settings: { ...defaultSettings(), buyListPageSize: pageSize },
         decks: [
           {
             id: 'd',
@@ -185,7 +185,7 @@ describe('Buy list pagination', () => {
   it('shares the page size with the settings and goes back to the first page', () => {
     start(25);
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    act(() => useStore.getState().setCollectionPageSize(50));
+    act(() => useStore.getState().setPageSize('buylist', 50));
     expect(names()).toHaveLength(30);
     expect(screen.queryByRole('navigation', { name: 'Result pages' })).toBeNull();
   });
@@ -231,17 +231,24 @@ describe('Buy list open in collection button', () => {
   });
 });
 
-describe('Buy list row size slider', () => {
-  it('sets the shared size, shown and applied to the table', () => {
+describe('Buy list settings', () => {
+  it('sets its own page size and row size, applied to the table', () => {
     useStore.setState({ data: emptyState() });
     render(<BuyListInner gameId="fab" cardsState={cardsState} />);
-    const slider = screen.getByRole('slider', { name: 'Row size' }) as HTMLInputElement;
-    expect(slider.value).toBe('100');
-    expect(slider.min).toBe('100');
-    fireEvent.change(slider, { target: { value: '150' } });
-    expect(useStore.getState().data.settings.rowScale).toBe(150);
-    expect(screen.getByText('Row size: 150%')).not.toBeNull();
-    fireEvent.doubleClick(slider);
-    expect(useStore.getState().data.settings.rowScale).toBe(100);
+    fireEvent.click(screen.getByLabelText('Row size'));
+    fireEvent.click(screen.getByText('150%'));
+    const { settings } = useStore.getState().data;
+    expect(settings.buyListRowScale).toBe(150);
+    expect(settings.collectionRowScale).toBe(100);
+    fireEvent.click(screen.getByLabelText('Cards per page'));
+    fireEvent.click(screen.getByText('100'));
+    expect(useStore.getState().data.settings.buyListPageSize).toBe(100);
+    expect(useStore.getState().data.settings.collectionPageSize).toBe(50);
+  });
+
+  it('puts the settings box last in the left column', () => {
+    render(<BuyListInner gameId="fab" cardsState={cardsState} />);
+    const boxes = document.querySelector('.split')!.firstElementChild!.children;
+    expect(boxes[boxes.length - 1]!.classList.contains('settings-box')).toBe(true);
   });
 });
