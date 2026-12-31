@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list: in the Missing and Upgrade tabs, the "Below target" column shows a rarity badge and a count for each rarity below the target, like "To sell" in the Surplus tab, instead of a single number with a tooltip.
+
 - Buy list: the tooltip of a card name lists the decks one per line (`Used in:` followed by `- deck`), and a long list scrolls inside the tooltip.
 
 ## 1.2.0 - 2026-12-30
