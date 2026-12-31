@@ -109,3 +109,40 @@ describe('Buy list card name tooltip', () => {
     expect(tt.querySelector('b')).toBeNull();
   });
 });
+
+describe('Buy list below target column', () => {
+  const below = (owned: Record<string, Record<string, number>>, tab: string) => {
+    useStore.setState({
+      data: {
+        ...emptyState(),
+        owned: { swu: owned },
+        targets: { swu: { a: 'R' } },
+        decks: [
+          {
+            id: 'd',
+            game: 'swu',
+            name: 'Deck',
+            groupId: null,
+            sections: { main: { a: 3 } },
+            updatedAt: 0,
+          },
+        ],
+      },
+    });
+    render(<BuyListInner gameId="swu" cardsState={cardsState} />);
+    fireEvent.click(screen.getByRole('button', { name: tab }));
+    return [...document.querySelectorAll('tbody tr:first-child td')].at(-1)!;
+  };
+
+  it('shows a rarity badge and count per rarity, in rarity order', () => {
+    const cell = below({ a: { U: 1, C: 2 } }, 'Upgrade');
+    expect(cell.querySelectorAll('.rar')).toHaveLength(2);
+    expect(cell.textContent).toMatch(/C ×2.*U ×1/);
+    expect(cell.querySelector('.tip')).toBeNull();
+  });
+
+  it('shows a dash when nothing is below the target', () => {
+    const cell = below({ a: { R: 1 } }, 'Missing');
+    expect(cell.textContent).toBe('–');
+  });
+});

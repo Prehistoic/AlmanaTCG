@@ -7,7 +7,6 @@ import {
   summarize,
   surplusToCsv,
   toCsv,
-  type BuyRow,
   type BuyTab,
 } from '../core/buylist';
 import { cardTotals } from '../core/deck';
@@ -147,12 +146,14 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
       decks: b.decks,
     }));
 
-  const tooltip = (r: BuyRow) =>
-    `Own below ${r.target}: ` +
-    Object.entries(r.belowTargetDetail)
-      .map(([c, n]) => `${n}× ${c}`)
-      .join(', ') +
-    ` → upgrade ${r.belowTarget} to ${r.target} or better`;
+  const rarityCounts = (counts: Record<string, number>) =>
+    order
+      .filter((c) => counts[c])
+      .map((c) => (
+        <span key={c} className="row">
+          <RarityBadge game={game} code={c} /> ×{counts[c]}
+        </span>
+      ));
 
   const named = <T extends { cardId: string }>(r: T): T => ({
     ...r,
@@ -371,19 +372,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                     <td>{labelOf(index, r.cardId)}</td>
                     <td>{r.need}</td>
                     <td>{r.owned}</td>
-                    <td>
-                      {rarities ? (
-                        order
-                          .filter((c) => r.byRarity[c])
-                          .map((c) => (
-                            <span key={c} className="row">
-                              <RarityBadge game={game} code={c} /> ×{r.byRarity[c]}
-                            </span>
-                          ))
-                      ) : (
-                        <b>{r.surplus}</b>
-                      )}
-                    </td>
+                    <td>{rarities ? rarityCounts(r.byRarity) : <b>{r.surplus}</b>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -430,16 +419,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                         <td>
                           <RarityBadge game={game} code={r.target} />
                         </td>
-                        <td>
-                          {r.belowTarget > 0 ? (
-                            <span className="tip">
-                              {r.belowTarget}
-                              <span className="tt">{tooltip(r)}</span>
-                            </span>
-                          ) : (
-                            '–'
-                          )}
-                        </td>
+                        <td>{r.belowTarget > 0 ? rarityCounts(r.belowTargetDetail) : '–'}</td>
                       </>
                     )}
                   </tr>
