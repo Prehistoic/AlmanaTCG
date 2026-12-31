@@ -21,8 +21,8 @@ import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
 import { CollectionExportDialog } from './CollectionExportDialog';
 import { Pager } from './Pager';
+import { SettingsBox } from './SettingsBox';
 import { pageCountOf, pageOfIndex } from './pagination';
-import { COLLECTION_PAGE_SIZES } from '../store/model';
 
 const NONE = {};
 const ADD_RESULTS = 60;
@@ -137,7 +137,7 @@ export function CollectionInner({
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
-  const { addCopy, setCollectionPageSize, clearCollection } = useStore.getState();
+  const { addCopy, clearCollection } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -325,18 +325,7 @@ export function CollectionInner({
               Reset filters
             </button>
           </div>
-          <div className="box settings-box">
-            <h3>Settings</h3>
-            <label className="field">
-              <span>Cards per page</span>
-              <Select
-                value={String(pageSize)}
-                onChange={(v) => setCollectionPageSize(Number(v))}
-                ariaLabel="Cards per page"
-                options={COLLECTION_PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
-              />
-            </label>
-          </div>
+          <SettingsBox />
         </div>
 
         <div className="box">

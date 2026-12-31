@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list: the lists are paginated like the Collection. A new "Settings" box has the same "Cards per page" choice, shared with the Collection (the saved value is kept), and a pager under each tab goes back to the first page when the tab, the search, the scenario or the page size changes. "Export CSV" still exports the whole tab.
+
 - Buy list: in the Missing and Upgrade tabs, the "Below target" column shows a rarity badge and a count for each rarity below the target, like "To sell" in the Surplus tab, instead of a single number with a tooltip.
 
 - Buy list: the tooltip of a card name lists the decks one per line (`Used in:` followed by `- deck`), and a long list scrolls inside the tooltip.

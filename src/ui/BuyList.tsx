@@ -19,6 +19,9 @@ import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { download } from './download';
+import { Pager } from './Pager';
+import { pageCountOf } from './pagination';
+import { SettingsBox } from './SettingsBox';
 
 export function BuyList({ gameId }: { gameId: string }) {
   return (
@@ -67,6 +70,8 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<BuyTab>('missing');
   const [query, setQuery] = useState('');
+  const pageSize = useStore((s) => s.data.settings.collectionPageSize);
+  const [page, setPage] = useState(0);
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
     const next = new Set(disabled);
@@ -111,6 +116,15 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
     () => (tab === 'surplus' ? searchRows(cards, surplusRows, query) : []),
     [cards, surplusRows, tab, query],
   );
+  const total = tab === 'surplus' ? shownSurplus.length : shown.length;
+  const pageCount = pageCountOf(total, pageSize);
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageRows = <T,>(list: T[]) =>
+    list.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  // Another tab, search, scenario or page size starts again from the first page.
+  useEffect(() => {
+    setPage(0);
+  }, [tab, query, scenario, pageSize]);
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
     return on === 0 ? 'none' : on === list.length ? 'all' : 'some';
@@ -165,6 +179,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
       <h1 style={{ marginBottom: 16 }}>Buy List</h1>
       <div className="split" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
         <div style={{ display: 'grid', gap: 16 }}>
+          <SettingsBox />
           <div className="box" style={{ display: 'grid', gap: 8 }}>
             <h3>Build mode</h3>
             {(
@@ -364,7 +379,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                 </tr>
               </thead>
               <tbody>
-                {shownSurplus.map((r) => (
+                {pageRows(shownSurplus).map((r) => (
                   <tr key={r.cardId}>
                     <td>
                       <CardThumb card={index.byId.get(r.cardId)} />
@@ -395,7 +410,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
+                {pageRows(shown).map((r) => (
                   <tr key={r.cardId}>
                     <td>
                       <CardThumb card={index.byId.get(r.cardId)} />
@@ -427,6 +442,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
               </tbody>
             </table>
           )}
+          <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </div>
       </div>
     </div>

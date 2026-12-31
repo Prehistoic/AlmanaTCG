@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildIndex, type Card } from '../games/types';
 import { emptyState } from '../store/model';
@@ -144,5 +144,62 @@ describe('Buy list below target column', () => {
   it('shows a dash when nothing is below the target', () => {
     const cell = below({ a: { R: 1 } }, 'Missing');
     expect(cell.textContent).toBe('–');
+  });
+});
+
+describe('Buy list pagination', () => {
+  const many = Array.from({ length: 30 }, (_, i) =>
+    card(`c${i}`, `Card ${String(i).padStart(2, '0')}`),
+  );
+  const manyState: CardsState = { status: 'ready', cards: many, index: buildIndex(many) };
+  const start = (pageSize: number) => {
+    useStore.setState({
+      data: {
+        ...emptyState(),
+        settings: { collectionPageSize: pageSize },
+        decks: [
+          {
+            id: 'd',
+            game: 'fab',
+            name: 'Deck',
+            groupId: null,
+            sections: { main: Object.fromEntries(many.map((c) => [c.id, 1])) },
+            updatedAt: 0,
+          },
+        ],
+      },
+    });
+    render(<BuyListInner gameId="fab" cardsState={manyState} />);
+  };
+  const names = () => [...document.querySelectorAll('tbody tr')].map((tr) => tr.textContent);
+
+  it('shows one page of rows with a pager', () => {
+    start(25);
+    expect(names()).toHaveLength(25);
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(names()).toHaveLength(5);
+    expect(names()[0]).toContain('Card 25');
+  });
+
+  it('shares the page size with the settings and goes back to the first page', () => {
+    start(25);
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    act(() => useStore.getState().setCollectionPageSize(50));
+    expect(names()).toHaveLength(30);
+    expect(screen.queryByRole('navigation', { name: 'Result pages' })).toBeNull();
+  });
+
+  it('goes back to the first page when the search changes', () => {
+    start(25);
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    fireEvent.change(screen.getByLabelText('Search this list'), { target: { value: 'Card' } });
+    expect(names()[0]).toContain('Card 00');
+  });
+
+  it('exports every row of the tab, not only the page', () => {
+    start(25);
+    fireEvent.click(screen.getByText('Export CSV'));
+    const csv = vi.mocked(download).mock.calls[0]![1] as string;
+    expect(csv.trim().split('\n')).toHaveLength(31);
   });
 });
