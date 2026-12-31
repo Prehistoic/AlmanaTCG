@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-31
+
 - Collection and Buy list: a "Row size" slider in the new Settings box enlarges the content of the rows (picture, text, rarity badges and buttons) from 100%, the current size, up to 200%. The size is one setting shared by both screens, kept between sessions; double-click the slider to go back to 100%. Saved data from before keeps the current size.
 
 - Buy list: a button at the end of each row (all tabs) opens the card in the Collection. If you own the card, the Collection opens on the page that holds it, scrolled to its row and highlighted; if not, the "Add cards" search is filled with the card name so you can add it right away.
