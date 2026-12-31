@@ -6,6 +6,7 @@ import { readSavedState, STATE_KEY } from './migrate';
 import { clearBackup, restoreAfterFailedUpdate } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
+  cleanRowScale,
   cleanSettings,
   defaultScenario,
   emptyState,
@@ -363,7 +364,7 @@ export const useStore = create<AppStore>((set, get) => ({
   },
 
   setRowScale(percent) {
-    get().update((d) => ({ ...d, settings: cleanSettings({ ...d.settings, rowScale: percent }) }));
+    get().update((d) => ({ ...d, settings: { ...d.settings, rowScale: cleanRowScale(percent) } }));
   },
 
   setScenario(game, patch) {

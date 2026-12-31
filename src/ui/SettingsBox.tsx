@@ -42,12 +42,9 @@ export function SettingsBox() {
   );
 }
 
-/** Props for the list tables: the class and the CSS variable that scale the row content. */
-export function useRowScaleProps(): { className: string; style: CSSProperties } {
+/** The CSS variable that scales the row content of a list table (class `rows-scaled`). */
+export function useRowScaleStyle(): CSSProperties {
   const percent = useStore((s) => s.data.settings.rowScale);
-  return {
-    className: 'rows-scaled',
-    // React accepts custom properties at run time, but its style type does not list them.
-    style: { '--row-scale': percent / 100 } as CSSProperties,
-  };
+  // React accepts custom properties at run time, but its style type does not list them.
+  return { '--row-scale': percent / 100 } as CSSProperties;
 }
