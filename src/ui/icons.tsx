@@ -46,3 +46,12 @@ export const CartIcon = () =>
       <path d="M2 3h3l2.4 11.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6" />
     </>,
   );
+
+/** Small arrow leaving a box, for "open this elsewhere" buttons; sized by the button. */
+export const OpenIcon = () => (
+  <svg {...base} width={16} height={16} aria-hidden>
+    <path d="M14 4h6v6" />
+    <path d="M20 4l-9 9" />
+    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </svg>
+);

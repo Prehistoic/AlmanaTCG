@@ -29,24 +29,57 @@ export interface Scenario {
   groupCounts?: Record<string, number>;
 }
 
-/** Choices of the number of cards per page in the collection. */
+/** Choices of the number of cards per page in the collection and the buy list. */
 export const COLLECTION_PAGE_SIZES = [25, 50, 100, 200] as const;
 export const DEFAULT_COLLECTION_PAGE_SIZE = 50;
+
+/** Choices of the size of the row content in the lists, in percent. */
+export const ROW_SCALES = [50, 75, 100, 125, 150] as const;
+export const DEFAULT_ROW_SCALE = 100;
+
+/** The screens that have their own display settings. */
+export type ListScreen = 'collection' | 'buylist';
 
 export interface Settings {
   /** Cards shown per page in the collection list. */
   collectionPageSize: number;
+  /** Cards shown per page in the buy list. */
+  buyListPageSize: number;
+  /** Size of the row content in the collection, in percent (100 = default). */
+  collectionRowScale: number;
+  /** Size of the row content in the buy list, in percent (100 = default). */
+  buyListRowScale: number;
 }
+
+/** The settings key of each screen's page size and row size. */
+export const SETTING_KEYS = {
+  collection: { pageSize: 'collectionPageSize', rowScale: 'collectionRowScale' },
+  buylist: { pageSize: 'buyListPageSize', rowScale: 'buyListRowScale' },
+} as const;
 
 export const defaultSettings = (): Settings => ({
   collectionPageSize: DEFAULT_COLLECTION_PAGE_SIZE,
+  buyListPageSize: DEFAULT_COLLECTION_PAGE_SIZE,
+  collectionRowScale: DEFAULT_ROW_SCALE,
+  buyListRowScale: DEFAULT_ROW_SCALE,
 });
 
-/** Stored settings are not trusted: anything that is not an offered page size falls back. */
+const cleanPageSize = (value: unknown): number =>
+  COLLECTION_PAGE_SIZES.find((n) => n === value) ?? DEFAULT_COLLECTION_PAGE_SIZE;
+
+/** An offered row size; anything else falls back to the default. */
+export const cleanRowScale = (value: unknown): number =>
+  ROW_SCALES.find((n) => n === value) ?? DEFAULT_ROW_SCALE;
+
+/** Stored settings are not trusted: anything that is not an offered value falls back. */
 export function cleanSettings(value: unknown): Settings {
-  const stored = (value as Partial<Settings> | null | undefined)?.collectionPageSize;
-  const size = COLLECTION_PAGE_SIZES.find((n) => n === stored);
-  return { collectionPageSize: size ?? DEFAULT_COLLECTION_PAGE_SIZE };
+  const stored = value as Partial<Record<keyof Settings, unknown>> | null | undefined;
+  return {
+    collectionPageSize: cleanPageSize(stored?.collectionPageSize),
+    buyListPageSize: cleanPageSize(stored?.buyListPageSize),
+    collectionRowScale: cleanRowScale(stored?.collectionRowScale),
+    buyListRowScale: cleanRowScale(stored?.buyListRowScale),
+  };
 }
 
 export interface PersistedState {

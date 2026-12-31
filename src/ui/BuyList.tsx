@@ -7,7 +7,6 @@ import {
   summarize,
   surplusToCsv,
   toCsv,
-  type BuyRow,
   type BuyTab,
 } from '../core/buylist';
 import { cardTotals } from '../core/deck';
@@ -20,6 +19,10 @@ import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { download } from './download';
+import { OpenIcon } from './icons';
+import { Pager } from './Pager';
+import { pageCountOf } from './pagination';
+import { SettingsBox, usePageSize, useRowScaleStyle } from './SettingsBox';
 
 export function BuyList({ gameId }: { gameId: string }) {
   return (
@@ -61,13 +64,16 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const scenario = useStore((s) => selectScenario(s.data, gameId));
-  const { setScenario } = useStore.getState();
+  const { setScenario, openInCollection } = useStore.getState();
   const decks = useMemo(() => forGame(allDecks, gameId), [allDecks, gameId]);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<BuyTab>('missing');
   const [query, setQuery] = useState('');
+  const rowScale = useRowScaleStyle('buylist');
+  const pageSize = usePageSize('buylist');
+  const [page, setPage] = useState(0);
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
     const next = new Set(disabled);
@@ -112,6 +118,15 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
     () => (tab === 'surplus' ? searchRows(cards, surplusRows, query) : []),
     [cards, surplusRows, tab, query],
   );
+  const total = tab === 'surplus' ? shownSurplus.length : shown.length;
+  const pageCount = pageCountOf(total, pageSize);
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageRows = <T,>(list: T[]) =>
+    list.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  // Another tab, search, scenario or page size starts again from the first page.
+  useEffect(() => {
+    setPage(0);
+  }, [tab, query, scenario, pageSize]);
   const stateOf = (list: Deck[]): 'all' | 'some' | 'none' => {
     const on = list.filter((d) => !disabled.has(d.id)).length;
     return on === 0 ? 'none' : on === list.length ? 'all' : 'some';
@@ -147,12 +162,27 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
       decks: b.decks,
     }));
 
-  const tooltip = (r: BuyRow) =>
-    `Own below ${r.target}: ` +
-    Object.entries(r.belowTargetDetail)
-      .map(([c, n]) => `${n}× ${c}`)
-      .join(', ') +
-    ` → upgrade ${r.belowTarget} to ${r.target} or better`;
+  const rarityCounts = (counts: Record<string, number>) =>
+    order
+      .filter((c) => counts[c])
+      .map((c) => (
+        <span key={c} className="row">
+          <RarityBadge game={game} code={c} /> ×{counts[c]}
+        </span>
+      ));
+
+  const openButton = (cardId: string) => (
+    <td className="narrow">
+      <button
+        className="ghost"
+        aria-label={`Open ${labelOf(index, cardId)} in the collection`}
+        title="Open in collection"
+        onClick={() => openInCollection(gameId, cardId)}
+      >
+        <OpenIcon />
+      </button>
+    </td>
+  );
 
   const named = <T extends { cardId: string }>(r: T): T => ({
     ...r,
@@ -290,6 +320,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
               ))
             )}
           </div>
+          <SettingsBox screen="buylist" />
         </div>
 
         <div className="box">
@@ -352,7 +383,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
           {shown.length + shownSurplus.length === 0 ? (
             <p className="muted">{query.trim() ? 'No card matches.' : 'Nothing in this list.'}</p>
           ) : tab === 'surplus' ? (
-            <table>
+            <table className="rows-scaled" style={rowScale}>
               <thead>
                 <tr>
                   <th />
@@ -360,10 +391,11 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                   <th>Need</th>
                   <th>Own</th>
                   <th>{rarities ? 'To sell' : 'Surplus'}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {shownSurplus.map((r) => (
+                {pageRows(shownSurplus).map((r) => (
                   <tr key={r.cardId}>
                     <td>
                       <CardThumb card={index.byId.get(r.cardId)} />
@@ -371,25 +403,14 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                     <td>{labelOf(index, r.cardId)}</td>
                     <td>{r.need}</td>
                     <td>{r.owned}</td>
-                    <td>
-                      {rarities ? (
-                        order
-                          .filter((c) => r.byRarity[c])
-                          .map((c) => (
-                            <span key={c} className="row">
-                              <RarityBadge game={game} code={c} /> ×{r.byRarity[c]}
-                            </span>
-                          ))
-                      ) : (
-                        <b>{r.surplus}</b>
-                      )}
-                    </td>
+                    <td>{rarities ? rarityCounts(r.byRarity) : <b>{r.surplus}</b>}</td>
+                    {openButton(r.cardId)}
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <table>
+            <table className="rows-scaled" style={rowScale}>
               <thead>
                 <tr>
                   <th />
@@ -403,10 +424,11 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                       <th>Below target</th>
                     </>
                   )}
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
+                {pageRows(shown).map((r) => (
                   <tr key={r.cardId}>
                     <td>
                       <CardThumb card={index.byId.get(r.cardId)} />
@@ -414,7 +436,12 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                     <td>
                       <span className="tip">
                         {labelOf(index, r.cardId)}
-                        <span className="tt">Used in: {r.usedIn.join(', ')}</span>
+                        <span className="tt">
+                          <span>Used in:</span>
+                          {r.usedIn.map((name, i) => (
+                            <span key={i}>- {name}</span>
+                          ))}
+                        </span>
                       </span>
                     </td>
                     <td>{r.need}</td>
@@ -425,23 +452,16 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                         <td>
                           <RarityBadge game={game} code={r.target} />
                         </td>
-                        <td>
-                          {r.belowTarget > 0 ? (
-                            <span className="tip">
-                              {r.belowTarget}
-                              <span className="tt">{tooltip(r)}</span>
-                            </span>
-                          ) : (
-                            '–'
-                          )}
-                        </td>
+                        <td>{r.belowTarget > 0 ? rarityCounts(r.belowTargetDetail) : '–'}</td>
                       </>
                     )}
+                    {openButton(r.cardId)}
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+          <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </div>
       </div>
     </div>

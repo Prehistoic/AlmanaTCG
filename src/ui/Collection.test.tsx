@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getGame } from '../games/registry';
 import { buildIndex, type Card } from '../games/types';
-import { emptyState } from '../store/model';
+import { defaultSettings, emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { CollectionInner, OwnedRow } from './Collection';
 import { DialogHost } from './dialog';
@@ -86,7 +86,7 @@ describe('CollectionInner pages', () => {
     useStore.setState({
       data: {
         ...emptyState(),
-        settings: { collectionPageSize: 25 },
+        settings: { ...defaultSettings(), collectionPageSize: 25 },
         owned: { swu: Object.fromEntries(owned.map((n) => [n, { C: 1 }])) },
       },
     });
@@ -116,6 +116,37 @@ describe('CollectionInner pages', () => {
     expect(highlighted?.textContent).toContain('Card 30');
     expect(scrollIntoView).toHaveBeenCalled();
   });
+  it('opens on the page of the card requested from the buy list, once', () => {
+    useStore.setState({ collectionRequest: { game: 'swu', cardId: 'Card 30' } });
+    start([...names.slice(0, 25), ...names.slice(40, 50), 'Card 30']);
+    expect(listed()).toContain('Card 30');
+    expect(document.querySelector('tr.last-changed')?.textContent).toContain('Card 30');
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(useStore.getState().collectionRequest).toBeNull();
+    cleanup();
+    render(<CollectionInner gameId="swu" cardsState={cardsState} />);
+    expect(document.querySelector('tr.last-changed')).toBeNull();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills the add search with the card requested from the buy list when not owned', () => {
+    useStore.setState({ collectionRequest: { game: 'swu', cardId: 'Card 30' } });
+    start(names.slice(0, 5));
+    expect((screen.getByPlaceholderText('Search a card…') as HTMLInputElement).value).toBe(
+      'Card 30',
+    );
+    expect(useStore.getState().collectionRequest).toBeNull();
+    cleanup();
+    render(<CollectionInner gameId="swu" cardsState={cardsState} />);
+    expect((screen.getByPlaceholderText('Search a card…') as HTMLInputElement).value).toBe('');
+  });
+
+  it('ignores a request made for another game', () => {
+    useStore.setState({ collectionRequest: { game: 'fab', cardId: 'Card 30' } });
+    start(names.slice(0, 5));
+    expect((screen.getByPlaceholderText('Search a card…') as HTMLInputElement).value).toBe('');
+  });
+
   it('scrolls the add results back to the top when the search changes, not on +1', () => {
     start([]);
     const search = screen.getByPlaceholderText('Search a card…');

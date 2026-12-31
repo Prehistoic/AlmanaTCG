@@ -7,11 +7,13 @@ import { clearBackup, restoreAfterFailedUpdate } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
   cleanSettings,
+  SETTING_KEYS,
   defaultScenario,
   emptyState,
   moveGroup,
   shiftGroup,
   type Deck,
+  type ListScreen,
   type PersistedState,
   type Scenario,
 } from './model';
@@ -57,6 +59,12 @@ interface AppStore {
   data: PersistedState;
   cards: Record<string, CardsState>;
   navigate(route: Route): void;
+  /** A card the Collection should show when it opens (set by `openInCollection`, taken once). */
+  collectionRequest: { game: string; cardId: string } | null;
+  /** Opens the Collection of the game on this card: its row if owned, else the add search. */
+  openInCollection(game: string, cardId: string): void;
+  /** Takes the pending request for the game, so it is applied only once. */
+  takeCollectionRequest(game: string): string | null;
   init(): Promise<void>;
   loadCards(game: string): Promise<void>;
   syncCards(game: string): Promise<void>;
@@ -84,7 +92,8 @@ interface AppStore {
   clearCollection(game: string): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
-  setCollectionPageSize(size: number): void;
+  setPageSize(screen: ListScreen, size: number): void;
+  setRowScale(screen: ListScreen, percent: number): void;
 }
 
 const SAVE_DELAY_MS = 1000;
@@ -123,6 +132,15 @@ export const useStore = create<AppStore>((set, get) => ({
   cards: {},
 
   navigate: (route) => set({ route }),
+  collectionRequest: null,
+  openInCollection: (game, cardId) =>
+    set({ route: { name: 'collection', game }, collectionRequest: { game, cardId } }),
+  takeCollectionRequest(game) {
+    const request = get().collectionRequest;
+    if (!request) return null;
+    set({ collectionRequest: null });
+    return request.game === game ? request.cardId : null;
+  },
 
   async init() {
     const kv = getKV();
@@ -339,10 +357,17 @@ export const useStore = create<AppStore>((set, get) => ({
     }));
   },
 
-  setCollectionPageSize(size) {
+  setPageSize(screen, size) {
     get().update((d) => ({
       ...d,
-      settings: cleanSettings({ ...d.settings, collectionPageSize: size }),
+      settings: cleanSettings({ ...d.settings, [SETTING_KEYS[screen].pageSize]: size }),
+    }));
+  },
+
+  setRowScale(screen, percent) {
+    get().update((d) => ({
+      ...d,
+      settings: cleanSettings({ ...d.settings, [SETTING_KEYS[screen].rowScale]: percent }),
     }));
   },
 

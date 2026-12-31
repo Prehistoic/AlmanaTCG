@@ -6,6 +6,18 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-31
+
+- Collection and Buy list: a "Row size" choice (50% to 150%, 100% by default) in the new Settings box scales the content of the rows (picture, text, rarity badges and buttons). Each screen keeps its own value, saved between sessions.
+
+- Buy list: a button at the end of each row (all tabs) opens the card in the Collection. If you own the card, the Collection opens on the page that holds it, scrolled to its row and highlighted; if not, the "Add cards" search is filled with the card name so you can add it right away.
+
+- Buy list: the lists are paginated like the Collection. A new "Settings" box, the last one of the left column, has a "Cards per page" choice (25, 50, 100 or 200) that is separate from the Collection's, and a pager under each tab goes back to the first page when the tab, the search, the scenario or the page size changes. "Export CSV" still exports the whole tab.
+
+- Buy list: in the Missing and Upgrade tabs, the "Below target" column shows a rarity badge and a count for each rarity below the target, like "To sell" in the Surplus tab, instead of a single number with a tooltip.
+
+- Buy list: the tooltip of a card name lists the decks one per line (`Used in:` followed by `- deck`), and a long list scrolls inside the tooltip.
+
 ## 1.2.0 - 2026-12-30
 
 - Collection: changing the search in "Add cards" scrolls the results list back to the top, so the first result (the one Enter adds) is visible. Adding a card with +1 keeps the scroll position.

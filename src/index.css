@@ -590,6 +590,10 @@ th {
   top: 0;
   background: var(--panel);
 }
+/* Row content grows with the "Row size" setting; headers are not scaled. */
+.rows-scaled tbody td {
+  zoom: var(--row-scale, 1);
+}
 .thumb {
   width: 46px;
   height: 68px;
@@ -634,6 +638,12 @@ th {
   min-width: 220px;
   white-space: normal;
   font-size: 12px;
+  max-height: 240px;
+  max-width: min(360px, 80vw);
+  overflow-y: auto;
+}
+.tip .tt > span {
+  display: block;
 }
 .tip:hover .tt {
   display: block;
@@ -658,6 +668,10 @@ th {
 .field {
   display: grid;
   gap: 3px;
+}
+.settings-box {
+  display: grid;
+  gap: 12px;
 }
 .field > span {
   font-size: 11px;
@@ -1133,14 +1147,9 @@ th.name-col {
   gap: 6px;
   align-items: center;
   justify-content: center;
-  /* Stays at the bottom of the scrolling results, so the pages are always within reach. */
-  position: sticky;
-  bottom: -12px;
   margin: 12px -12px -12px;
   padding: 10px 12px;
-  background: var(--panel);
   border-top: 1px solid var(--line);
-  z-index: 5;
 }
 .pager button {
   min-width: 34px;

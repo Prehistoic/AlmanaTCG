@@ -118,16 +118,39 @@ describe('loadState settings', () => {
     delete old.settings;
     expect(loadState(old)?.settings.collectionPageSize).toBe(50);
   });
-  it('keeps an offered page size and replaces anything else', () => {
-    expect(loadState({ ...emptyState(), settings: { collectionPageSize: 100 } })?.settings).toEqual(
-      {
-        collectionPageSize: 100,
-      },
-    );
+  it('keeps an offered page size and replaces anything else, per screen', () => {
+    expect(
+      loadState({
+        ...emptyState(),
+        settings: { collectionPageSize: 100, buyListPageSize: 25 },
+      })?.settings,
+    ).toEqual({
+      collectionPageSize: 100,
+      buyListPageSize: 25,
+      collectionRowScale: 100,
+      buyListRowScale: 100,
+    });
     for (const bad of [0, 7, -1, 'x', null, undefined])
       expect(
         loadState({ ...emptyState(), settings: { collectionPageSize: bad } })?.settings,
-      ).toEqual({ collectionPageSize: 50 });
+      ).toEqual({
+        collectionPageSize: 50,
+        buyListPageSize: 50,
+        collectionRowScale: 100,
+        buyListRowScale: 100,
+      });
     expect(loadState({ ...emptyState(), settings: 'nope' })?.settings.collectionPageSize).toBe(50);
+  });
+  it('gives old data the default row sizes, and replaces any value that is not offered', () => {
+    const scalesOf = (collectionRowScale: unknown, buyListRowScale: unknown = 100) => {
+      const settings = loadState({
+        ...emptyState(),
+        settings: { collectionPageSize: 50, collectionRowScale, buyListRowScale },
+      })?.settings;
+      return [settings?.collectionRowScale, settings?.buyListRowScale];
+    };
+    expect(scalesOf(undefined)).toEqual([100, 100]);
+    expect(scalesOf(50, 150)).toEqual([50, 150]);
+    for (const bad of [0, 137, 200, 'x', null, NaN]) expect(scalesOf(bad)[0]).toBe(100);
   });
 });
