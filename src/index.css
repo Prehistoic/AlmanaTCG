@@ -590,6 +590,10 @@ th {
   top: 0;
   background: var(--panel);
 }
+/* Row content grows with the "Row size" setting; headers are not scaled. */
+.rows-scaled tbody td {
+  zoom: var(--row-scale, 1);
+}
 .thumb {
   width: 46px;
   height: 68px;

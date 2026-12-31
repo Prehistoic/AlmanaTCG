@@ -86,7 +86,7 @@ describe('CollectionInner pages', () => {
     useStore.setState({
       data: {
         ...emptyState(),
-        settings: { collectionPageSize: 25 },
+        settings: { collectionPageSize: 25, rowScale: 100 },
         owned: { swu: Object.fromEntries(owned.map((n) => [n, { C: 1 }])) },
       },
     });

@@ -21,7 +21,7 @@ import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
 import { CollectionExportDialog } from './CollectionExportDialog';
 import { Pager } from './Pager';
-import { SettingsBox } from './SettingsBox';
+import { SettingsBox, useRowScaleProps } from './SettingsBox';
 import { pageCountOf, pageOfIndex } from './pagination';
 
 const NONE = {};
@@ -136,6 +136,7 @@ export function CollectionInner({
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
+  const rowScale = useRowScaleProps();
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
   const { addCopy, clearCollection, takeCollectionRequest } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
@@ -346,7 +347,7 @@ export function CollectionInner({
               Nothing here yet. Use “Add cards” on the right to record the cards you own.
             </p>
           ) : (
-            <table>
+            <table {...rowScale}>
               <thead>
                 <tr>
                   <th className="narrow" />
