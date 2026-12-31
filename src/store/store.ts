@@ -57,6 +57,12 @@ interface AppStore {
   data: PersistedState;
   cards: Record<string, CardsState>;
   navigate(route: Route): void;
+  /** A card the Collection should show when it opens (set by `openInCollection`, taken once). */
+  collectionRequest: { game: string; cardId: string } | null;
+  /** Opens the Collection of the game on this card: its row if owned, else the add search. */
+  openInCollection(game: string, cardId: string): void;
+  /** Takes the pending request for the game, so it is applied only once. */
+  takeCollectionRequest(game: string): string | null;
   init(): Promise<void>;
   loadCards(game: string): Promise<void>;
   syncCards(game: string): Promise<void>;
@@ -123,6 +129,15 @@ export const useStore = create<AppStore>((set, get) => ({
   cards: {},
 
   navigate: (route) => set({ route }),
+  collectionRequest: null,
+  openInCollection: (game, cardId) =>
+    set({ route: { name: 'collection', game }, collectionRequest: { game, cardId } }),
+  takeCollectionRequest(game) {
+    const request = get().collectionRequest;
+    if (!request) return null;
+    set({ collectionRequest: null });
+    return request.game === game ? request.cardId : null;
+  },
 
   async init() {
     const kv = getKV();

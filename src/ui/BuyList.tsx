@@ -19,6 +19,7 @@ import { forGame, groupDecks, toBuildMode, type Deck } from '../store/model';
 import { selectScenario, useStore, type CardsState } from '../store/store';
 import { CardThumb, GameShell, RarityBadge } from './common';
 import { download } from './download';
+import { OpenIcon } from './icons';
 import { Pager } from './Pager';
 import { pageCountOf } from './pagination';
 import { SettingsBox } from './SettingsBox';
@@ -63,7 +64,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const scenario = useStore((s) => selectScenario(s.data, gameId));
-  const { setScenario } = useStore.getState();
+  const { setScenario, openInCollection } = useStore.getState();
   const decks = useMemo(() => forGame(allDecks, gameId), [allDecks, gameId]);
   const groups = useMemo(() => forGame(allGroups, gameId), [allGroups, gameId]);
   const disabled = useMemo(() => new Set(scenario.disabledDeckIds), [scenario.disabledDeckIds]);
@@ -168,6 +169,19 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
           <RarityBadge game={game} code={c} /> ×{counts[c]}
         </span>
       ));
+
+  const openButton = (cardId: string) => (
+    <td className="narrow">
+      <button
+        className="ghost"
+        aria-label={`Open ${labelOf(index, cardId)} in the collection`}
+        title="Open in collection"
+        onClick={() => openInCollection(gameId, cardId)}
+      >
+        <OpenIcon />
+      </button>
+    </td>
+  );
 
   const named = <T extends { cardId: string }>(r: T): T => ({
     ...r,
@@ -376,6 +390,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                   <th>Need</th>
                   <th>Own</th>
                   <th>{rarities ? 'To sell' : 'Surplus'}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -388,6 +403,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                     <td>{r.need}</td>
                     <td>{r.owned}</td>
                     <td>{rarities ? rarityCounts(r.byRarity) : <b>{r.surplus}</b>}</td>
+                    {openButton(r.cardId)}
                   </tr>
                 ))}
               </tbody>
@@ -407,6 +423,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                       <th>Below target</th>
                     </>
                   )}
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -437,6 +454,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
                         <td>{r.belowTarget > 0 ? rarityCounts(r.belowTargetDetail) : '–'}</td>
                       </>
                     )}
+                    {openButton(r.cardId)}
                   </tr>
                 ))}
               </tbody>

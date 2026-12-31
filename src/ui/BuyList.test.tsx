@@ -11,6 +11,7 @@ vi.mock('./download', () => ({ download: vi.fn() }));
 
 afterEach(() => {
   cleanup();
+  useStore.setState({ collectionRequest: null, route: { name: 'home' } });
   useStore.setState({ data: emptyState() });
   vi.mocked(download).mockClear();
 });
@@ -131,7 +132,7 @@ describe('Buy list below target column', () => {
     });
     render(<BuyListInner gameId="swu" cardsState={cardsState} />);
     fireEvent.click(screen.getByRole('button', { name: tab }));
-    return [...document.querySelectorAll('tbody tr:first-child td')].at(-1)!;
+    return [...document.querySelectorAll('tbody tr:first-child td')].at(-2)!;
   };
 
   it('shows a rarity badge and count per rarity, in rarity order', () => {
@@ -201,5 +202,31 @@ describe('Buy list pagination', () => {
     fireEvent.click(screen.getByText('Export CSV'));
     const csv = vi.mocked(download).mock.calls[0]![1] as string;
     expect(csv.trim().split('\n')).toHaveLength(31);
+  });
+});
+
+describe('Buy list open in collection button', () => {
+  it.each(['Missing', 'Surplus'])('opens the card in the collection from the %s tab', (tab) => {
+    useStore.setState({
+      data: {
+        ...emptyState(),
+        owned: { fab: { a: { '': 3 } } },
+        decks: [
+          {
+            id: 'd',
+            game: 'fab',
+            name: 'Deck',
+            groupId: null,
+            sections: { main: { a: tab === 'Missing' ? 5 : 1 } },
+            updatedAt: 0,
+          },
+        ],
+      },
+    });
+    render(<BuyListInner gameId="fab" cardsState={cardsState} />);
+    fireEvent.click(screen.getByRole('button', { name: tab }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Card A in the collection' }));
+    expect(useStore.getState().route).toEqual({ name: 'collection', game: 'fab' });
+    expect(useStore.getState().collectionRequest).toEqual({ game: 'fab', cardId: 'a' });
   });
 });

@@ -137,7 +137,7 @@ export function CollectionInner({
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
   const pageSize = useStore((s) => s.data.settings.collectionPageSize);
-  const { addCopy, clearCollection } = useStore.getState();
+  const { addCopy, clearCollection, takeCollectionRequest } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
 
@@ -163,6 +163,18 @@ export function CollectionInner({
     addInput.current?.focus();
     addInput.current?.select();
   }, []);
+
+  // Opened from the Buy list: show the row of the card if owned, else search it to add it.
+  useEffect(() => {
+    const id = takeCollectionRequest(gameId);
+    if (!id) return;
+    if (sumQty(owned[id] ?? {}) > 0) {
+      setLast({ id, reveal: ++revealCount.current });
+      return;
+    }
+    const card = index.byId.get(id);
+    pickCard(card ? [card.name, card.variant].filter(Boolean).join(' ') : id);
+  }, [gameId, owned, index, pickCard, takeCollectionRequest]);
 
   const addResults = useMemo(
     () => (query.trim() ? searchCards(cards, query, false, {}).slice(0, ADD_RESULTS) : []),
