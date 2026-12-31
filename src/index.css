@@ -634,6 +634,12 @@ th {
   min-width: 220px;
   white-space: normal;
   font-size: 12px;
+  max-height: 240px;
+  max-width: min(360px, 80vw);
+  overflow-y: auto;
+}
+.tip .tt > span {
+  display: block;
 }
 .tip:hover .tt {
   display: block;

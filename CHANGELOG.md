@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Buy list: the tooltip of a card name lists the decks one per line (`Used in:` followed by `- deck`), and a long list scrolls inside the tooltip.
+
 ## 1.2.0 - 2026-12-30
 
 - Collection: changing the search in "Add cards" scrolls the results list back to the top, so the first result (the one Enter adds) is visible. Adding a card with +1 keeps the scroll position.
