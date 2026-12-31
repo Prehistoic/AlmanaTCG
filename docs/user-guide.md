@@ -23,7 +23,7 @@ Three columns: filters and settings, the cards you own, and "Add cards".
 
 - Owned copies are tracked per rarity, with a target rarity per card (a higher owned rarity satisfies it). Games where rarity does not matter only track quantities.
 - Click a card name to put it in the add box, so you can add another rarity of it.
-- The list is paginated. The **Settings** box sets the cards per page (25, 50, 100 or 200) and the **Row size** (100% to 200%, double-click to reset). Both settings are shared with the Buy list and kept between sessions.
+- The list is paginated. The **Settings** box sets the cards per page (25, 50, 100 or 200) and the **Row size** (50% to 150%, 100% by default). The Buy list has its own values; both are kept between sessions.
 - **Import CSV…** adds to the quantities you already own; rows that fail are listed in the dialog. **Export CSV…** saves the collection in the same columns. **Delete collection** removes the whole collection of the game after a confirmation.
 
 ### Collection CSV
@@ -45,7 +45,7 @@ Shows what you still need for the decks you select.
 - For games with rarities, **Below target** shows a rarity badge and a count for each rarity below the target.
 - Hovering a card name shows the decks that use it, one per line.
 - The button at the end of each row opens the card in the Collection: on its row if you own it, or in the Add cards search if you do not.
-- The lists are paginated with the same Settings box as the Collection.
+- The lists are paginated. Its own Settings box (the last one of the left column) has the same Cards per page and Row size choices, separate from the Collection's.
 - **Export CSV** saves the displayed tab (the whole tab, not just the page); the search box does not filter it.
 
 ### Buy list CSV

@@ -43,23 +43,25 @@ describe('addCopy', () => {
   });
 });
 
-describe('setCollectionPageSize', () => {
-  it('stores an offered size and ignores any other', () => {
-    useStore.getState().setCollectionPageSize(100);
-    expect(state().settings.collectionPageSize).toBe(100);
-    useStore.getState().setCollectionPageSize(13);
+describe('setPageSize', () => {
+  it('stores an offered size for one screen only and ignores any other', () => {
+    useStore.getState().setPageSize('buylist', 100);
+    expect(state().settings.buyListPageSize).toBe(100);
     expect(state().settings.collectionPageSize).toBe(50);
+    useStore.getState().setPageSize('buylist', 13);
+    expect(state().settings.buyListPageSize).toBe(50);
   });
 });
 
 describe('setRowScale', () => {
-  it('stores a size, clamped to the range', () => {
-    useStore.getState().setRowScale(150);
-    expect(state().settings.rowScale).toBe(150);
-    useStore.getState().setRowScale(10);
-    expect(state().settings.rowScale).toBe(100);
-    useStore.getState().setRowScale(999);
-    expect(state().settings.rowScale).toBe(200);
+  it('stores an offered size for one screen only and ignores any other', () => {
+    useStore.getState().setRowScale('collection', 150);
+    expect(state().settings.collectionRowScale).toBe(150);
+    expect(state().settings.buyListRowScale).toBe(100);
+    useStore.getState().setRowScale('collection', 50);
+    expect(state().settings.collectionRowScale).toBe(50);
+    useStore.getState().setRowScale('collection', 200);
+    expect(state().settings.collectionRowScale).toBe(100);
   });
 });
 

@@ -22,7 +22,7 @@ import { download } from './download';
 import { OpenIcon } from './icons';
 import { Pager } from './Pager';
 import { pageCountOf } from './pagination';
-import { SettingsBox, useRowScaleStyle } from './SettingsBox';
+import { SettingsBox, usePageSize, useRowScaleStyle } from './SettingsBox';
 
 export function BuyList({ gameId }: { gameId: string }) {
   return (
@@ -71,8 +71,8 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<BuyTab>('missing');
   const [query, setQuery] = useState('');
-  const rowScale = useRowScaleStyle();
-  const pageSize = useStore((s) => s.data.settings.collectionPageSize);
+  const rowScale = useRowScaleStyle('buylist');
+  const pageSize = usePageSize('buylist');
   const [page, setPage] = useState(0);
 
   const setDecksEnabled = (ids: string[], on: boolean) => {
@@ -194,7 +194,6 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
       <h1 style={{ marginBottom: 16 }}>Buy List</h1>
       <div className="split" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
         <div style={{ display: 'grid', gap: 16 }}>
-          <SettingsBox />
           <div className="box" style={{ display: 'grid', gap: 8 }}>
             <h3>Build mode</h3>
             {(
@@ -321,6 +320,7 @@ export function BuyListInner({ gameId, cardsState }: { gameId: string; cardsStat
               ))
             )}
           </div>
+          <SettingsBox screen="buylist" />
         </div>
 
         <div className="box">

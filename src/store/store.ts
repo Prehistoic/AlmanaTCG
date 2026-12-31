@@ -6,13 +6,14 @@ import { readSavedState, STATE_KEY } from './migrate';
 import { clearBackup, restoreAfterFailedUpdate } from '../update/safety';
 import { buildIndex, type Card, type CardIndex } from '../games/types';
 import {
-  cleanRowScale,
   cleanSettings,
+  SETTING_KEYS,
   defaultScenario,
   emptyState,
   moveGroup,
   shiftGroup,
   type Deck,
+  type ListScreen,
   type PersistedState,
   type Scenario,
 } from './model';
@@ -91,8 +92,8 @@ interface AppStore {
   clearCollection(game: string): void;
   setTarget(game: string, cardId: string, rarity: string): void;
   setScenario(game: string, patch: Partial<Scenario>): void;
-  setCollectionPageSize(size: number): void;
-  setRowScale(percent: number): void;
+  setPageSize(screen: ListScreen, size: number): void;
+  setRowScale(screen: ListScreen, percent: number): void;
 }
 
 const SAVE_DELAY_MS = 1000;
@@ -356,15 +357,18 @@ export const useStore = create<AppStore>((set, get) => ({
     }));
   },
 
-  setCollectionPageSize(size) {
+  setPageSize(screen, size) {
     get().update((d) => ({
       ...d,
-      settings: cleanSettings({ ...d.settings, collectionPageSize: size }),
+      settings: cleanSettings({ ...d.settings, [SETTING_KEYS[screen].pageSize]: size }),
     }));
   },
 
-  setRowScale(percent) {
-    get().update((d) => ({ ...d, settings: { ...d.settings, rowScale: cleanRowScale(percent) } }));
+  setRowScale(screen, percent) {
+    get().update((d) => ({
+      ...d,
+      settings: cleanSettings({ ...d.settings, [SETTING_KEYS[screen].rowScale]: percent }),
+    }));
   },
 
   setScenario(game, patch) {

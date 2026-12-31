@@ -24,19 +24,19 @@ The two hold the same keys and values; nothing in the app depends on which one i
 
 `PersistedState` (`src/store/model.ts`):
 
-| Field             | Meaning                                                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`         | The data version (currently `1`).                                                                                                            |
-| `groups`, `decks` | Deck groups and decks, each with its game id.                                                                                                |
-| `owned`           | game, card id, rarity, quantity.                                                                                                             |
-| `targets`         | game, card id, target rarity.                                                                                                                |
-| `scenarios`       | Per game: the buy list mode (all, any N, N per group), N, disabled decks, per-group counts.                                                  |
-| `settings`        | `collectionPageSize` (cards per page, shared by the Collection and the Buy list) and `rowScale` (the row size, in percent, from 100 to 200). |
+| Field             | Meaning                                                                                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`         | The data version (currently `1`).                                                                                                                                                            |
+| `groups`, `decks` | Deck groups and decks, each with its game id.                                                                                                                                                |
+| `owned`           | game, card id, rarity, quantity.                                                                                                                                                             |
+| `targets`         | game, card id, target rarity.                                                                                                                                                                |
+| `scenarios`       | Per game: the buy list mode (all, any N, N per group), N, disabled decks, per-group counts.                                                                                                  |
+| `settings`        | `collectionPageSize` and `buyListPageSize` (cards per page), `collectionRowScale` and `buyListRowScale` (row size in percent: 50, 75, 100, 125 or 150). Each list screen has its own values. |
 
 ## Versioning and migrations
 
 - `loadState` validates stored or imported data, fills fields added since it was saved, maps removed rarity codes (`legacyRarities` of the game) and cleans the collection (quantities of 0, cards without a quantity, targets of cards that are not owned).
-- `cleanSettings` makes every setting valid: an unknown page size falls back to 50, a row size is rounded to a step of 25 and clamped to 100 to 200, and a missing value gets the default. Old saved data therefore opens with the defaults.
+- `cleanSettings` makes every setting valid: a page size or row size that is not offered falls back to its default (50 cards, 100%), and a missing value gets the default. Old saved data therefore opens with the defaults.
 - A new field is added with a default and a cleaning rule, without changing `version`, so older versions keep reading the data (they ignore the field).
 - Data with a higher `version` is never opened or overwritten (see [Updates](updates-and-installation.md)).
 - Cached cards carry the game's `cardSchemaVersion`; a different one is recomputed with `enrich` on load.

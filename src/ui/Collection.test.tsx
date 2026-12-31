@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getGame } from '../games/registry';
 import { buildIndex, type Card } from '../games/types';
-import { emptyState } from '../store/model';
+import { defaultSettings, emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { CollectionInner, OwnedRow } from './Collection';
 import { DialogHost } from './dialog';
@@ -86,7 +86,7 @@ describe('CollectionInner pages', () => {
     useStore.setState({
       data: {
         ...emptyState(),
-        settings: { collectionPageSize: 25, rowScale: 100 },
+        settings: { ...defaultSettings(), collectionPageSize: 25 },
         owned: { swu: Object.fromEntries(owned.map((n) => [n, { C: 1 }])) },
       },
     });

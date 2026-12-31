@@ -21,7 +21,7 @@ import { confirmDanger } from './dialog';
 import { CollectionImportDialog } from './CollectionImportDialog';
 import { CollectionExportDialog } from './CollectionExportDialog';
 import { Pager } from './Pager';
-import { SettingsBox, useRowScaleStyle } from './SettingsBox';
+import { SettingsBox, usePageSize, useRowScaleStyle } from './SettingsBox';
 import { pageCountOf, pageOfIndex } from './pagination';
 
 const NONE = {};
@@ -136,8 +136,8 @@ export function CollectionInner({
   const { cards, index } = cardsState;
   const owned = useStore((s) => s.data.owned[gameId]) ?? NONE;
   const targets = useStore((s) => s.data.targets[gameId]) ?? NONE;
-  const rowScale = useRowScaleStyle();
-  const pageSize = useStore((s) => s.data.settings.collectionPageSize);
+  const rowScale = useRowScaleStyle('collection');
+  const pageSize = usePageSize('collection');
   const { addCopy, clearCollection, takeCollectionRequest } = useStore.getState();
   const order = useMemo(() => rarityOrder(game), [game]);
   const rarities = hasRarities(game);
@@ -338,7 +338,7 @@ export function CollectionInner({
               Reset filters
             </button>
           </div>
-          <SettingsBox />
+          <SettingsBox screen="collection" />
         </div>
 
         <div className="box">
