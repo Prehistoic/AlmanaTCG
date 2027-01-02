@@ -1,6 +1,14 @@
 /** True for a picture wider than it is tall: a card printed sideways (battlefield, base, plane...). */
 export const isLandscape = (width: number, height: number): boolean => width > height && height > 0;
 
+/**
+ * True for a Riftbound battlefield whose picture is stored upright (portrait) with the card drawn
+ * sideways in it, as some sets' files are; it has to be turned a quarter turn to read. The other
+ * battlefields are stored as landscape pictures (see `isLandscape`).
+ */
+export const isSidewaysBattlefield = (category: string, width: number, height: number): boolean =>
+  category === 'Battlefield' && height > width && width > 0;
+
 /** The same URL with the other of the .png / .jpg extensions, or undefined for other formats. */
 export function alternateImageUrl(url: string): string | undefined {
   const m = /^(.*)\.(png|jpg)(\?.*)?$/.exec(url);
