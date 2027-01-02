@@ -8,6 +8,8 @@ notes are generated from the merged pull requests.
 
 - Riftbound: the deck builder now reports a card in the wrong section: a card that is not a Legend in the Legend section, a card that is not a rune in the Rune Deck, a card that is not a battlefield in the Battlefields section, or a Legend, rune or battlefield in the main deck or the sideboard. Dragging a card onto any section was already allowed, but only some of these cases showed an error, by chance.
 
+- Deck Builder (all games): a left click on a card in the deck no longer adds a copy. It opens a dialog with a bigger picture and the same information as the preview box at the bottom right (name, type, owned, target, limit and text). The dialog closes with its Close button, a click outside it or Escape. Right-click still removes a copy; clicks on the search results still add.
+
 ## 1.3.1 - 2027-01-02
 
 - Riftbound: the cards now come from RiftHunt instead of Riftcodex, which had stopped at the Vendetta set, so the newest sets (Radiance and the later ones) are included. Card names change from the "Name - Title" form to "Name, Title", so a Riftbound deck or text list made before must be rebuilt. Sync Riftbound again to get the new cards.
