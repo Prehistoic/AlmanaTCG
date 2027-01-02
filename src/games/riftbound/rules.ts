@@ -34,7 +34,6 @@ export function validateRiftbound(deck: DeckSections, index: CardIndex): string[
     cardsIn(deck, section, index)
       .filter(([c]) => wrong(c))
       .map(([c]) => c.name);
-  const isType = (type: string) => (c: Card) => c.category === type;
   const notType = (type: string) => (c: Card) => c.category !== type;
   const place = (message: string, names: string[]) => {
     if (names.length) issues.push(`${message}: ${names.join(', ')}`);
@@ -47,7 +46,7 @@ export function validateRiftbound(deck: DeckSections, index: CardIndex): string[
   );
   // The main deck and the sideboard take neither of these.
   const inDeck = ['main', 'side'];
-  if (inDeck.some((s) => misplaced(s, isType('Legend')).length)) {
+  if (inDeck.some((s) => misplaced(s, (c) => c.category === 'Legend').length)) {
     issues.push('A Legend belongs in the Legend section, not in the deck');
   }
   place(
