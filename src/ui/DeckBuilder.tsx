@@ -137,7 +137,7 @@ const CardTile = memo(function CardTile(props: {
       onClick={(e) => {
         if (props.pickCover) actions.cover(card);
         else if (section) actions.inspect(card);
-        else actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section);
+        else actions.add(card, e.shiftKey ? props.shiftSection : undefined);
       }}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -541,6 +541,7 @@ function Builder({
   }, [cursor]);
 
   const ownedTotal = (c: Card) => sumQty(owned?.[c.id] ?? {});
+  const targetOf = (c: Card) => targets?.[c.id] ?? game.defaultTarget;
   const sorted = useMemo(() => {
     return Object.fromEntries(
       rules.sections.map((s) => [
@@ -603,8 +604,6 @@ function Builder({
     const card = index.byId.get(e.dataTransfer.getData('text/card'));
     if (card) add(card, section);
   };
-
-  const target = preview ? (targets?.[preview.id] ?? game.defaultTarget) : '';
 
   return (
     <div className="builder">
@@ -873,7 +872,7 @@ function Builder({
               game={game}
               copyLimit={rules.copyLimit}
               owned={ownedTotal(preview)}
-              target={target}
+              target={targetOf(preview)}
             />
           ) : (
             <span className="hint">Hover a card to preview it.</span>
@@ -888,7 +887,7 @@ function Builder({
               game={game}
               copyLimit={rules.copyLimit}
               owned={ownedTotal(inspected)}
-              target={targets?.[inspected.id] ?? game.defaultTarget}
+              target={targetOf(inspected)}
             />
           </div>
           <div className="modal-actions">
