@@ -28,8 +28,8 @@ const domainsOf = (card: Card): string[] =>
  * - one Champion Legend, in the Legend section only;
  * - domain identity: every card of the main deck and every rune is of the Legend's domains
  *   (Colorless cards go in any deck);
- * - a Chosen Champion, in the Champion section: a Champion unit of the Legend's champion, that is
- *   with the same main name as the Legend ("Kennen" for "Kennen, Heart of the Tempest");
+ * - a Chosen Champion, in the Champion section: a Champion unit with the same main name as the
+ *   Legend ("Kennen" for "Kennen, Heart of the Tempest");
  * - signature cards belong to the Legend's champion, at most three in all.
  *
  * Not checked: how the Chosen Champion is set aside at the start of a game, and whether two
@@ -87,6 +87,7 @@ export function validateRiftbound(deck: DeckSections, index: CardIndex): string[
 
   const tags = new Set(legend.subtypes);
   const shares = (c: Card) => c.subtypes.some((t) => tags.has(t));
+  // A card that is not a Champion unit is reported as misplaced above, not a second time here.
   const foreignChampion = champion.filter(
     ([c]) => isChampionUnit(c) && mainName(c.name) !== mainName(legend.name),
   );
