@@ -4,15 +4,17 @@ Module: `src/games/riftbound/`. Game id: `riftbound`.
 
 ## Data source
 
-- **Riftcodex**: `https://api.riftcodex.com` (OpenAPI document at `/openapi.json`, version 0.2.0 when checked).
-- Terms (checked 2026-12, recorded in `sync.ts`): free, no key or account; no terms of use or rate limits are published. It is a fan project; Riftbound and the card art belong to Riot Games and the app is unofficial. The API is community run and versioned 0.x, so every payload is validated.
-- Strategy: `GET /cards?size=100&page=n` (100 is the maximum), about 15 requests for about 1,450 printings, fetched a few at a time with a short pause between batches. The version check is `GET /sets`.
+- **RiftHunt**: `https://api.rifthunt.com` (documented at `https://rifthunt.com/api/`). It replaces Riftcodex, which stopped at the Vendetta set.
+- Terms (checked 2027-01, recorded in `sync.ts`): free for any use, no key or account; it asks for bursts under about 10 requests per second and at most one bulk download a day. It is a fan project; Riftbound and the card art belong to Riot Games and the app is unofficial. The API is community run, so every payload is validated.
+- Strategy: `GET /bulk/cards` returns every printing in one file (about 300 KB compressed), downloaded only when the user syncs. The version check is `GET /bulk-data` (the card and set counts).
 
 ### Mapping
 
-- Every printing is its own record, with a suffix for variants ("(Alternate Art)", "(Overnumbered)", "(Signature)", "(Metal)") and the same name in each set it was reprinted in. They collapse to one card by name, preferring the plain printing. Tokens are skipped.
+- Every printing is its own record, flagged by `variant` and with a parenthesised suffix on the name ("(Alternate Art)", "(Metal)", "(Heartsteel Overnumbered)", ...), and the same name in each set it was reprinted in. The trailing parenthesis is stripped and the printings collapse to one card by name, preferring the `base` variant. Tokens are skipped.
 - A dual-domain card keeps both domains in `attrs.domain`.
-- Pictures: the PNG on Riot's CDN is requested through Sanity's image pipeline as a 400 px JPEG (WebKitGTK shows it); the original PNG is the fallback.
+- The rules text has `:rb_*:` symbols, shown as `(1)`, `(Fury)`, `(Any)`, `(Might)` and `(Exhaust)`.
+- Pictures: a PNG on Riot's CDN is requested through Sanity's image pipeline as a 400 px JPEG (WebKitGTK shows it); the original is the fallback. Pictures on other hosts are used as they are.
+- Card names changed from Riftcodex's `Name - Title` to RiftHunt's `Name, Title`, so decks and text lists made from the old data no longer match.
 
 ## Rarities
 
@@ -42,7 +44,7 @@ Type (primary), Domain, Energy (text) and Might (text).
 
 ## Known limitations
 
-Community API at version 0.x: it may change; the sync fails loudly.
+Community API: it may change; the sync fails loudly.
 
 ## Tests
 

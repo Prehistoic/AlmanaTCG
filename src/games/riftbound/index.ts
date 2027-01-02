@@ -45,7 +45,7 @@ export const riftbound: GameModule = {
   ],
   formats: [createTextListFormat(sections)],
   importExample:
-    'Legend:\n1 Vi - Piltover Enforcer\n\nMain Deck:\n3 Vi - Peacekeeper\n\nRune Deck:\n6 Fury Rune\n6 Order Rune',
+    'Legend:\n1 Vi, Piltover Enforcer\n\nMain Deck:\n3 Vi, Peacekeeper\n\nRune Deck:\n6 Fury Rune\n6 Order Rune',
   syncCards: syncRiftbound,
   checkVersion: checkRiftboundVersion,
 };

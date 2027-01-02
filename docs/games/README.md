@@ -11,7 +11,7 @@ One page per game, all with the same sections: data source, mapping, rarities, d
 | Digimon Card Game    | digimoncard.io       | no             | [digimon](digimon.md)                 |
 | Star Wars: Unlimited | SWU API              | yes            | [swu](swu.md)                         |
 | Flesh and Blood      | the-fab-cube dataset | no             | [fab](fab.md)                         |
-| Riftbound            | Riftcodex            | no             | [riftbound](riftbound.md)             |
+| Riftbound            | RiftHunt             | no             | [riftbound](riftbound.md)             |
 | Pokémon TCG          | pokemon-tcg-data     | no             | [pokemon](pokemon.md)                 |
 | One Piece Card Game  | OPTCG Records        | no             | [onepiece](onepiece.md)               |
 | Cardfight!! Vanguard | none yet             | n/a            | see below                             |
