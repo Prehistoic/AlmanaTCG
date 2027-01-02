@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.4.0 - 2027-01-02
+
 - Deck Builder (all games): the card information dialog has an "Add copies" button. It fills the search box with the name of the card (and clears the filters), closes the dialog and puts the focus in the search box, so another copy is one click away.
 
 - Riftbound: the text import reads the lists players share, with the headers `Legend:`, `Champion:`, `MainDeck:`, `Battlefields:`, `Runes:` and `Sideboard:`. Until now `MainDeck:` was not recognised and the cards that followed ended up in the wrong section. Headers are read without spaces or case in every game, and the Riftbound export writes the same headers.
