@@ -372,6 +372,16 @@ function Builder({
     });
   };
 
+  /** Searches for the card by name, so that another copy is one click away, and closes the dialog. */
+  const searchForCopies = (card: Card) => {
+    setInspected(null);
+    setQ(card.name);
+    setFilters({});
+    setCursor(null);
+    setPage(0);
+    setTimeout(() => searchRef.current?.focus(), 0);
+  };
+
   const remove = (card: Card, section?: string) => {
     const from =
       section ??
@@ -891,6 +901,9 @@ function Builder({
             />
           </div>
           <div className="modal-actions">
+            <button className="primary" onClick={() => searchForCopies(inspected)}>
+              Add copies
+            </button>
             <button onClick={() => setInspected(null)}>Close</button>
           </div>
         </Modal>
