@@ -108,8 +108,7 @@ export function readableText(text: string): string {
     const energy = /^energy_(\d+)$/.exec(code);
     if (energy) return `(${energy[1]})`;
     if (code === 'rune_rainbow') return '(Any)';
-    const rune = /^rune_(\w+)$/.exec(code);
-    const word = rune ? rune[1] : code;
+    const word = code.replace(/^rune_/, '');
     return `(${word.charAt(0).toUpperCase()}${word.slice(1)})`;
   });
 }
@@ -134,7 +133,7 @@ export function toCard(c: ApiCard): Card | null {
   if (c.might != null) attrs.might = String(c.might);
   if (c.setName) attrs.set = c.setName;
   const original = c.imgUrl ?? '';
-  const jpeg = original ? jpegUrl(original) : undefined;
+  const jpeg = jpegUrl(original);
   const limit = COPY_LIMIT_BY_TYPE[type];
   return {
     id: baseName(c.name),
