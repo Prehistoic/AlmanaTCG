@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.3.1 - 2027-01-02
+
 - Riftbound: the cards now come from RiftHunt instead of Riftcodex, which had stopped at the Vendetta set, so the newest sets (Radiance and the later ones) are included. Card names change from the "Name - Title" form to "Name, Title", so a Riftbound deck or text list made before must be rebuilt. Sync Riftbound again to get the new cards.
 
 ## 1.3.0 - 2026-12-31
