@@ -863,6 +863,17 @@ button.danger-fill {
 .deck-sections > .drop {
   flex: none;
 }
+.deck-pair {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.deck-pair > .drop {
+  margin-bottom: 0;
+  min-width: 0;
+}
 .deck-sections > .drop.sec-main {
   flex: 1 0 auto;
 }

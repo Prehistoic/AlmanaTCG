@@ -31,6 +31,7 @@ import {
   type DeckSections,
   type GameModule,
   type ImportResult,
+  type SectionDef,
 } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
 import { thumbnailUrl } from './imageSources';
@@ -615,6 +616,68 @@ function Builder({
     if (card) add(card, section);
   };
 
+  const renderSection = (s: SectionDef) => {
+    const issue = report.sectionIssues[s.id];
+    const list = sorted[s.id];
+    return (
+      <div
+        key={s.id}
+        className={`drop sec-${s.id} ${dropOver === s.id ? 'over' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDropOver(s.id);
+        }}
+        onDragLeave={() => setDropOver(null)}
+        onDrop={(e) => dropOn(e, s.id)}
+      >
+        <div className="section-head">
+          <span>
+            {s.label}{' '}
+            <span className="muted">
+              {report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}
+            </span>
+          </span>
+          {issue && <span className="badge-bad">{issue}</span>}
+        </div>
+        {(() => {
+          const tiles = list.map((c) => (
+            <CardTile
+              key={c.id}
+              card={c}
+              qty={sections[s.id][c.id]}
+              used={c.limitKey ? usedOf(c) : undefined}
+              limit={cardLimit(c, rules.copyLimit)}
+              section={s.id}
+              cover={c.id === cover}
+              pickCover={pickingCover}
+              actions={actions}
+            />
+          ));
+          if (list.length === 0) {
+            return (
+              <div className="cards deck-cards">
+                <span className="hint">Click or drag cards here</span>
+              </div>
+            );
+          }
+          return s.singleRow ? (
+            <OverlapRow items={tiles} />
+          ) : (
+            <div className="cards deck-cards">{tiles}</div>
+          );
+        })()}
+      </div>
+    );
+  };
+
+  // Sections marked `withNext` share a row with the section that follows them.
+  const sectionRows = rules.sections.reduce<SectionDef[][]>((rows, s, i) => {
+    const previous = rules.sections[i - 1];
+    if (previous?.withNext) rows[rows.length - 1].push(s);
+    else rows.push([s]);
+    return rows;
+  }, []);
+
   return (
     <div className="builder">
       {/* DECK (left) */}
@@ -728,57 +791,14 @@ function Builder({
           </div>
         </div>
         <div className="box scroll grow deck-sections">
-          {rules.sections.map((s) => {
-            const issue = report.sectionIssues[s.id];
-            const list = sorted[s.id];
-            return (
-              <div
-                key={s.id}
-                className={`drop sec-${s.id} ${dropOver === s.id ? 'over' : ''}`}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDropOver(s.id);
-                }}
-                onDragLeave={() => setDropOver(null)}
-                onDrop={(e) => dropOn(e, s.id)}
-              >
-                <div className="section-head">
-                  <span>
-                    {s.label}{' '}
-                    <span className="muted">
-                      {report.counts[s.id]} / {s.min === 0 ? `max ${s.max}` : `${s.min}–${s.max}`}
-                    </span>
-                  </span>
-                  {issue && <span className="badge-bad">{issue}</span>}
-                </div>
-                {(() => {
-                  const tiles = list.map((c) => (
-                    <CardTile
-                      key={c.id}
-                      card={c}
-                      qty={sections[s.id][c.id]}
-                      used={c.limitKey ? usedOf(c) : undefined}
-                      limit={cardLimit(c, rules.copyLimit)}
-                      section={s.id}
-                      cover={c.id === cover}
-                      pickCover={pickingCover}
-                      actions={actions}
-                    />
-                  ));
-                  if (list.length === 0) {
-                    return (
-                      <div className="cards deck-cards">
-                        <span className="hint">Click or drag cards here</span>
-                      </div>
-                    );
-                  }
-                  return s.singleRow ? (
-                    <OverlapRow items={tiles} />
-                  ) : (
-                    <div className="cards deck-cards">{tiles}</div>
-                  );
-                })()}
+          {sectionRows.map((row) => {
+            const drops = row.map(renderSection);
+            return row.length > 1 ? (
+              <div key={row[0].id} className="deck-pair">
+                {drops}
               </div>
+            ) : (
+              drops[0]
             );
           })}
           {report.overLimit.length > 0 && (
