@@ -4,13 +4,17 @@ import { validateRiftbound } from './rules';
 import { checkRiftboundVersion, syncRiftbound } from './sync';
 
 const sections: SectionDef[] = [
-  { id: 'legend', label: 'Legend', min: 1, max: 1, singleRow: true },
-  // The Chosen Champion is one of the main deck cards. There is no upper limit on the size.
-  { id: 'main', label: 'Main Deck', min: 40, max: 999 },
+  { id: 'legend', label: 'Legend', min: 1, max: 1, singleRow: true, withNext: true },
+  { id: 'champion', label: 'Champion', min: 1, max: 1, singleRow: true },
+  // The Chosen Champion counts as one of the 40 cards of the main deck. There is no upper limit.
+  { id: 'main', label: 'Main Deck', min: 39, max: 999 },
   { id: 'runes', label: 'Rune Deck', min: 12, max: 12 },
   { id: 'battlefields', label: 'Battlefields', min: 3, max: 3, singleRow: true },
-  { id: 'side', label: 'Sideboard', min: 0, max: 8 },
+  { id: 'side', label: 'Sideboard', min: 0, max: 10 },
 ];
+
+/** The section headers of the text lists players share, written on export. */
+const EXPORT_HEADERS: Record<string, string> = { main: 'MainDeck', runes: 'Runes' };
 
 export const riftbound: GameModule = {
   id: 'riftbound',
@@ -43,9 +47,9 @@ export const riftbound: GameModule = {
     { key: 'cost', label: 'Energy', kind: 'text', span: 2, independent: true },
     { key: 'might', label: 'Might', kind: 'text', span: 2, independent: true },
   ],
-  formats: [createTextListFormat(sections)],
+  formats: [createTextListFormat(sections, EXPORT_HEADERS)],
   importExample:
-    'Legend:\n1 Vi, Piltover Enforcer\n\nMain Deck:\n3 Vi, Peacekeeper\n\nRune Deck:\n6 Fury Rune\n6 Order Rune',
+    'Legend:\n1 Vi, Piltover Enforcer\n\nChampion:\n1 Vi, Peacekeeper\n\nMainDeck:\n3 Rally\n\nBattlefields:\n1 Star Spring\n\nRunes:\n6 Fury Rune\n6 Order Rune',
   syncCards: syncRiftbound,
   checkVersion: checkRiftboundVersion,
 };

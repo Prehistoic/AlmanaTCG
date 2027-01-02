@@ -43,6 +43,8 @@ export interface SectionDef {
   max: number;
   /** Show the cards on one row, overlapping them when they do not fit. */
   singleRow?: boolean;
+  /** Show this section and the next one side by side, in two columns. */
+  withNext?: boolean;
 }
 
 export interface FilterDef {

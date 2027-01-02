@@ -3,13 +3,22 @@ import type { CardIndex, DeckFormat, DeckSections, SectionDef } from './types';
 
 const LINE = /^(\d+)\s*x?\s+(.+)$/i;
 
-/** Plain "3x Card Name" lists with optional "Main Deck:" style section headers. */
-export function createTextListFormat(sections: SectionDef[]): DeckFormat {
+/** A header without its punctuation, spaces and case: "Main Deck:" and "MainDeck" are the same. */
+const squash = (text: string): string => text.replace(/[:#!\s]/g, '').toLowerCase();
+
+/**
+ * Plain "3x Card Name" lists with optional "Main Deck:" style section headers. `headers` gives the
+ * header written on export for a section, when it differs from the label of the section.
+ */
+export function createTextListFormat(
+  sections: SectionDef[],
+  headers: Record<string, string> = {},
+): DeckFormat {
   const headerToSection = (line: string): string | null => {
-    const cleaned = line.replace(/[:#!]/g, '').trim().toLowerCase();
+    const cleaned = squash(line);
     for (const s of sections) {
-      const label = s.label.toLowerCase();
-      if (cleaned === label || cleaned === s.id || cleaned === `${label} deck`) return s.id;
+      const label = squash(s.label);
+      if (cleaned === label || cleaned === s.id || cleaned === `${label}deck`) return s.id;
     }
     return null;
   };
@@ -47,7 +56,7 @@ export function createTextListFormat(sections: SectionDef[]): DeckFormat {
       for (const s of sections) {
         const entries = Object.entries(deck[s.id] ?? {}).filter(([, q]) => q > 0);
         if (!entries.length) continue;
-        out.push(`${s.label}:`);
+        out.push(`${headers[s.id] ?? s.label}:`);
         for (const [id, qty] of entries) out.push(`${qty}x ${index.byId.get(id)?.name ?? id}`);
         out.push('');
       }

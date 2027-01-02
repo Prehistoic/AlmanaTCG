@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseImport } from '../import';
 import { buildIndex, type DeckSections } from '../types';
 import { riftbound } from './index';
-import { validateRiftbound } from './rules';
+import { mainName, validateRiftbound } from './rules';
 import {
   baseName,
   checkRiftboundVersionWith,
@@ -69,6 +69,7 @@ const printings = [
   api('Chaos Rune', 'Rune', ['Chaos'], { supertype: 'Basic' }),
   api('Star Spring', 'Battlefield', ['Colorless']),
   api('Recruit (DE)', 'Unit', ['Fury'], { supertype: 'Token', variant: null }),
+  api('Jinx, Loose Cannon', 'Unit', ['Fury'], { supertype: 'Champion', tags: ['Jinx'] }),
   api('Noimage', 'Gear', ['Fury'], { image: null, text: null }),
 ];
 
@@ -103,6 +104,7 @@ describe('parsing', () => {
       'Order Rune',
       'Chaos Rune',
       'Star Spring',
+      'Jinx, Loose Cannon',
       'Noimage',
     ]);
     expect(index.byId.get('Vi, Peacekeeper')?.subtypes).toEqual(['Vi', 'Piltover']);
@@ -218,6 +220,7 @@ describe('sync', () => {
 describe('deck rules', () => {
   const deck = (over: Partial<DeckSections> = {}): DeckSections => ({
     legend: names(['Vi, Piltover Enforcer']),
+    champion: names(['Vi, Peacekeeper']),
     main: names(['Vi, Peacekeeper', 'Vault Breaker', 'Rally']),
     runes: names(['Fury Rune', 'Order Rune']),
     battlefields: names(['Star Spring']),
@@ -227,10 +230,11 @@ describe('deck rules', () => {
   it('has the section sizes, side section and copy limit of the game', () => {
     expect(riftbound.sections.map((s) => [s.id, s.min, s.max])).toEqual([
       ['legend', 1, 1],
-      ['main', 40, 999],
+      ['champion', 1, 1],
+      ['main', 39, 999],
       ['runes', 12, 12],
       ['battlefields', 3, 3],
-      ['side', 0, 8],
+      ['side', 0, 10],
     ]);
     expect(riftbound.sideSection).toBe('side');
     expect(riftbound.copyLimit).toBe(3);
@@ -250,10 +254,42 @@ describe('deck rules', () => {
     expect(issues.some((i) => /Runes outside.*Chaos Rune/.test(i))).toBe(true);
   });
 
-  it('requires a Chosen Champion of the Legend', () => {
-    expect(validateRiftbound(deck({ main: names(['Rally']) }), index)).toEqual([
-      "The deck needs a Chosen Champion unit of Vi, Piltover Enforcer's champion",
+  it('takes the Chosen Champion from the Champion section, not from the main deck', () => {
+    expect(validateRiftbound(deck({ champion: {}, main: names(['Rally']) }), index)).toEqual([]);
+  });
+
+  it('requires the Champion to share the main name of the Legend', () => {
+    expect(validateRiftbound(deck({ champion: names(['Jinx, Loose Cannon']) }), index)).toEqual([
+      'The Champion must be a Vi card: Jinx, Loose Cannon',
     ]);
+    expect(mainName('Kennen, Heart of the Tempest')).toBe('Kennen');
+    expect(mainName('Rally')).toBe('Rally');
+  });
+
+  it('accepts only a Champion unit in the Champion section', () => {
+    expect(validateRiftbound(deck({ champion: names(['Rally']) }), index)).toEqual([
+      'Only a Champion unit belongs in the Champion section: Rally',
+    ]);
+    expect(validateRiftbound(deck({ champion: names(['Vi, Piltover Enforcer']) }), index)).toEqual([
+      'Only a Champion unit belongs in the Champion section: Vi, Piltover Enforcer',
+    ]);
+  });
+
+  it('applies the domains of the Legend to the Champion too', () => {
+    const issues = validateRiftbound(deck({ champion: names(['Jinx, Loose Cannon']) }), index);
+    expect(issues.some((i) => /outside/.test(i))).toBe(false);
+    const wrong = buildIndex(
+      collapseCards([
+        api('Vi, Piltover Enforcer', 'Legend', ['Order'], { tags: ['Vi'] }),
+        api('Vi, Peacekeeper', 'Unit', ['Fury'], { supertype: 'Champion', tags: ['Vi'] }),
+      ]),
+    );
+    expect(
+      validateRiftbound(
+        { legend: names(['Vi, Piltover Enforcer']), champion: names(['Vi, Peacekeeper']) },
+        wrong,
+      ),
+    ).toEqual(["Cards outside Vi, Piltover Enforcer's domains: Vi, Peacekeeper"]);
   });
 
   it('rejects signature cards of another champion', () => {
@@ -309,13 +345,16 @@ describe('text list format', () => {
   it('round-trips a deck through export and import', () => {
     const original: DeckSections = {
       legend: { 'Vi, Piltover Enforcer': 1 },
-      main: { 'Vi, Peacekeeper': 3, Rally: 2 },
+      champion: { 'Vi, Peacekeeper': 1 },
+      main: { 'Vi, Peacekeeper': 2, Rally: 2 },
       runes: { 'Fury Rune': 6, 'Order Rune': 6 },
       battlefields: { 'Star Spring': 1 },
       side: { 'Vault Breaker': 2 },
     };
     const text = format.export(original, index);
-    expect(text).toContain('Rune Deck:\n6x Fury Rune');
+    expect(text).toContain('Champion:\n1x Vi, Peacekeeper');
+    expect(text).toContain('MainDeck:\n2x Vi, Peacekeeper');
+    expect(text).toContain('Runes:\n6x Fury Rune');
     expect(format.import(text, index)).toEqual({ sections: original, unknown: [] });
   });
 
@@ -330,18 +369,49 @@ describe('text list format', () => {
 
   it('resolves the import example', () => {
     const lines = (riftbound.importExample ?? '').split('\n').filter((l) => /^\d+x?\s+\S/.test(l));
-    const ex = buildIndex(
-      collapseCards([
-        api('Vi, Piltover Enforcer', 'Legend', ['Fury', 'Order']),
-        api('Vi, Peacekeeper', 'Unit', ['Order']),
-        api('Fury Rune', 'Rune', ['Fury']),
-        api('Order Rune', 'Rune', ['Order']),
-      ]),
-    );
-    const result = parseImport(riftbound, ex, riftbound.importExample ?? '');
-    expect(lines.length).toBe(4);
+    const result = parseImport(riftbound, index, riftbound.importExample ?? '');
+    expect(lines.length).toBe(6);
     expect(result.unknown).toEqual([]);
-    expect(result.sections.runes).toEqual({ 'Fury Rune': 6, 'Order Rune': 6 });
-    expect(result.sections.legend).toEqual({ 'Vi, Piltover Enforcer': 1 });
+    expect(result.sections).toEqual({
+      legend: { 'Vi, Piltover Enforcer': 1 },
+      champion: { 'Vi, Peacekeeper': 1 },
+      main: { Rally: 3 },
+      battlefields: { 'Star Spring': 1 },
+      runes: { 'Fury Rune': 6, 'Order Rune': 6 },
+    });
+  });
+
+  it('imports the list players share, with its section headers', () => {
+    const list = [
+      'Legend:',
+      '1 Vi, Piltover Enforcer',
+      '',
+      'Champion:',
+      '1 Vi, Peacekeeper',
+      '',
+      'MainDeck:',
+      '3 Rally',
+      '1 Vault Breaker',
+      '',
+      'Battlefields:',
+      '1 Star Spring',
+      '',
+      'Runes:',
+      '6 Fury Rune',
+      '6 Order Rune',
+      '',
+      'Sideboard:',
+      '2 Rally',
+    ].join('\n');
+    const result = parseImport(riftbound, index, list);
+    expect(result.unknown).toEqual([]);
+    expect(result.sections).toEqual({
+      legend: { 'Vi, Piltover Enforcer': 1 },
+      champion: { 'Vi, Peacekeeper': 1 },
+      main: { Rally: 3, 'Vault Breaker': 1 },
+      battlefields: { 'Star Spring': 1 },
+      runes: { 'Fury Rune': 6, 'Order Rune': 6 },
+      side: { Rally: 2 },
+    });
   });
 });

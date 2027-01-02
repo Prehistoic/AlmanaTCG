@@ -153,6 +153,19 @@ describe('a card in the deck', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('searches for the card and closes the dialog with "Add copies"', async () => {
+    const tile = startWithCard();
+    const search = screen.getByPlaceholderText('Search cards…') as HTMLInputElement;
+    fireEvent.change(search, { target: { value: 'something else' } });
+    fireEvent.click(tile);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add copies' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(search.value).toBe('Luke');
+    await waitFor(() => expect(document.activeElement).toBe(search));
+    expect(document.querySelector('[data-index="0"] [data-card="Luke"]')).not.toBeNull();
+    expect(qty(tile)).toBe('2');
+  });
+
   it('closes with the Close button, a click outside the box or Escape', () => {
     const tile = startWithCard();
     fireEvent.click(tile);
@@ -168,5 +181,29 @@ describe('a card in the deck', () => {
     fireEvent.click(tile);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('the Riftbound deck sections', () => {
+  it('shows the Legend and the Champion side by side, then the other sections', () => {
+    useStore.setState({ route: { name: 'builder', game: 'riftbound', deckId: null } });
+    render(<DeckBuilderInner gameId="riftbound" deckId={null} cardsState={cardsState} />);
+    const pair = document.querySelector('.deck-pair')!;
+    expect([...pair.children].map((c) => c.className)).toEqual([
+      expect.stringContaining('sec-legend'),
+      expect.stringContaining('sec-champion'),
+    ]);
+    const all = [...document.querySelectorAll('.deck-sections .drop')].map((d) =>
+      [...d.classList].find((c) => c.startsWith('sec-')),
+    );
+    expect(all).toEqual([
+      'sec-legend',
+      'sec-champion',
+      'sec-main',
+      'sec-runes',
+      'sec-battlefields',
+      'sec-side',
+    ]);
+    expect(document.querySelectorAll('.deck-pair')).toHaveLength(1);
   });
 });

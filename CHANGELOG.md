@@ -6,6 +6,16 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.4.0 - 2027-01-02
+
+- Riftbound: the sideboard holds up to 10 cards, not 8, as in the tournament rules since July 2026.
+
+- Deck Builder (all games): the card information dialog has an "Add copies" button. It fills the search box with the name of the card (and clears the filters), closes the dialog and puts the focus in the search box, so another copy is one click away.
+
+- Riftbound: the text import reads the lists players share, with the headers `Legend:`, `Champion:`, `MainDeck:`, `Battlefields:`, `Runes:` and `Sideboard:`. Until now `MainDeck:` was not recognised and the cards that followed ended up in the wrong section. Headers are read without spaces or case in every game, and the Riftbound export writes the same headers.
+
+- Riftbound: the Chosen Champion has its own "Champion" box, next to the Legend. It takes exactly one Champion unit with the same main name as the Legend (a Kennen card for "Kennen, Heart of the Tempest"); it counts as the 40th card, so the main deck needs 39 cards. The deck no longer asks for a Chosen Champion in the main deck. A Riftbound deck saved before keeps its cards but has an empty Champion box, which shows as an error until one is chosen.
+
 ## 1.3.1 - 2027-01-02
 
 - Riftbound: the deck builder now reports a card in the wrong section: a card that is not a Legend in the Legend section, a card that is not a rune in the Rune Deck, a card that is not a battlefield in the Battlefields section, or a Legend, rune or battlefield in the main deck or the sideboard. Dragging a card onto any section was already allowed, but only some of these cases showed an error, by chance.
