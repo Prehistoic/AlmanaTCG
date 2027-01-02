@@ -16,6 +16,9 @@ const sections: SectionDef[] = [
 /** The section headers of the text lists players share, written on export. */
 const EXPORT_HEADERS: Record<string, string> = { main: 'MainDeck', runes: 'Runes' };
 
+/** Other headers the import reads: some sites call the Rune Deck "Rune Pool". */
+const IMPORT_ALIASES: Record<string, string[]> = { runes: ['Rune Pool'] };
+
 export const riftbound: GameModule = {
   id: 'riftbound',
   name: 'Riftbound',
@@ -47,7 +50,7 @@ export const riftbound: GameModule = {
     { key: 'cost', label: 'Energy', kind: 'text', span: 2, independent: true },
     { key: 'might', label: 'Might', kind: 'text', span: 2, independent: true },
   ],
-  formats: [createTextListFormat(sections, EXPORT_HEADERS)],
+  formats: [createTextListFormat(sections, EXPORT_HEADERS, IMPORT_ALIASES)],
   importExample:
     'Legend:\n1 Vi, Piltover Enforcer\n\nChampion:\n1 Vi, Peacekeeper\n\nMainDeck:\n3 Rally\n\nBattlefields:\n1 Star Spring\n\nRunes:\n6 Fury Rune\n6 Order Rune',
   syncCards: syncRiftbound,

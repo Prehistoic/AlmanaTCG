@@ -8,17 +8,20 @@ const squash = (text: string): string => text.replace(/[:#!\s]/g, '').toLowerCas
 
 /**
  * Plain "3x Card Name" lists with optional "Main Deck:" style section headers. `headers` gives the
- * header written on export for a section, when it differs from the label of the section.
+ * header written on export for a section, when it differs from the label of the section, and
+ * `aliases` gives other headers that the import reads as that section.
  */
 export function createTextListFormat(
   sections: SectionDef[],
   headers: Record<string, string> = {},
+  aliases: Record<string, string[]> = {},
 ): DeckFormat {
   const headerToSection = (line: string): string | null => {
     const cleaned = squash(line);
     for (const s of sections) {
       const label = squash(s.label);
       if (cleaned === label || cleaned === s.id || cleaned === `${label}deck`) return s.id;
+      if (aliases[s.id]?.some((alias) => squash(alias) === cleaned)) return s.id;
     }
     return null;
   };
