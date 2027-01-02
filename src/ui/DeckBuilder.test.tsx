@@ -153,6 +153,19 @@ describe('a card in the deck', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('searches for the card and closes the dialog with "Add copies"', async () => {
+    const tile = startWithCard();
+    const search = screen.getByPlaceholderText('Search cards…') as HTMLInputElement;
+    fireEvent.change(search, { target: { value: 'something else' } });
+    fireEvent.click(tile);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add copies' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(search.value).toBe('Luke');
+    await waitFor(() => expect(document.activeElement).toBe(search));
+    expect(document.querySelector('[data-index="0"] [data-card="Luke"]')).not.toBeNull();
+    expect(qty(tile)).toBe('2');
+  });
+
   it('closes with the Close button, a click outside the box or Escape', () => {
     const tile = startWithCard();
     fireEvent.click(tile);

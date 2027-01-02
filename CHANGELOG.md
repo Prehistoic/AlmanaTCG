@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Deck Builder (all games): the card information dialog has an "Add copies" button. It fills the search box with the name of the card (and clears the filters), closes the dialog and puts the focus in the search box, so another copy is one click away.
+
 ## 1.3.1 - 2027-01-02
 
 - Riftbound: the deck builder now reports a card in the wrong section: a card that is not a Legend in the Legend section, a card that is not a rune in the Rune Deck, a card that is not a battlefield in the Battlefields section, or a Legend, rune or battlefield in the main deck or the sideboard. Dragging a card onto any section was already allowed, but only some of these cases showed an error, by chance.

@@ -15,7 +15,7 @@ Decks are organised in groups you create; drag a deck to move it between groups.
 
 ## Deck Builder
 
-The deck is on the left, the filters and results on the right. On the results, a click adds a copy, right-click adds one too and shift-click sends it to the side section. On a card in the deck, a click opens a dialog with the picture and the information of the card (the same as the box at the bottom right; it closes with its Close button, a click outside it or Escape) and right-click removes a copy; drag and drop works too. Keyboard: `/` searches, arrows move, Enter or `+` adds, `-` removes, `Ctrl+S` saves. The toolbar has New deck, Save, Import, Export, Deck image, Clear and Delete. A deck that breaks a rule shows a message for each broken rule.
+The deck is on the left, the filters and results on the right. On the results, a click adds a copy, right-click adds one too and shift-click sends it to the side section. On a card in the deck, a click opens a dialog with the picture and the information of the card (the same as the box at the bottom right, with an "Add copies" button that searches for the card; it closes with its Close button, a click outside it or Escape) and right-click removes a copy; drag and drop works too. Keyboard: `/` searches, arrows move, Enter or `+` adds, `-` removes, `Ctrl+S` saves. The toolbar has New deck, Save, Import, Export, Deck image, Clear and Delete. A deck that breaks a rule shows a message for each broken rule.
 
 ## Collection
 
