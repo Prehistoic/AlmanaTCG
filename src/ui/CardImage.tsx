@@ -36,10 +36,9 @@ function Picture({
 }) {
   const candidates = imageCandidates(card, !!full);
   const [attempt, setAttempt] = useState(0);
-  // Known once the picture is loaded; sideways cards are shown whole instead of cropped to portrait.
-  const [landscape, setLandscape] = useState(false);
-  // A battlefield stored as a portrait picture is turned a quarter turn (CSS `.rotated`).
-  const [rotated, setRotated] = useState(false);
+  // Known once the picture is loaded: sideways cards are shown whole instead of cropped to portrait,
+  // and a battlefield stored as a portrait picture is turned a quarter turn (CSS `.rotated`).
+  const [shape, setShape] = useState<'landscape' | 'rotated'>();
   const src = candidates[attempt];
   if (src === undefined)
     return (
@@ -49,19 +48,15 @@ function Picture({
     );
   return (
     <img
-      className={
-        `${className ?? ''} ${landscape ? 'landscape' : ''} ${rotated ? 'rotated' : ''}`
-          .replace(/\s+/g, ' ')
-          .trim() || undefined
-      }
+      className={[className, shape].filter(Boolean).join(' ') || undefined}
       src={src}
       alt={alt}
       loading="lazy"
       decoding="async"
       onLoad={(e) => {
         const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-        setLandscape(isLandscape(w, h));
-        setRotated(isSidewaysBattlefield(card.category, w, h));
+        if (isLandscape(w, h)) setShape('landscape');
+        else setShape(isSidewaysBattlefield(card.category, w, h) ? 'rotated' : undefined);
       }}
       onError={() => setAttempt(attempt + 1)}
     />
