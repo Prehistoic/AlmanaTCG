@@ -1,13 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildIndex } from '../games/types';
+import { buildIndex, type Card } from '../games/types';
 import { emptyState } from '../store/model';
 import { useStore, type CardsState } from '../store/store';
 import { DeckBuilderInner } from './DeckBuilder';
 import { DialogHost } from './dialog';
 
 const cardsState: CardsState = { status: 'ready', cards: [], index: buildIndex([]) };
+
+const luke: Card = {
+  id: 'Luke',
+  name: 'Luke',
+  category: 'Unit',
+  typeLine: 'Unit · Rebel',
+  text: 'When played: draw a card.',
+  imageUrl: '',
+  attrs: {},
+  subtypes: [],
+  section: 'main',
+};
 
 function start(deckId: string | null) {
   useStore.setState({
@@ -87,5 +99,74 @@ describe('DeckBuilder "New deck" button', () => {
     fireEvent.click(newDeck());
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
     await waitFor(() => expect(nameBox().value).toBe(''));
+  });
+});
+
+describe('a card in the deck', () => {
+  const startWithCard = () => {
+    const cards = [luke];
+    useStore.setState({
+      route: { name: 'builder', game: 'swu', deckId: 'd1' },
+      data: {
+        ...emptyState(),
+        owned: { swu: { Luke: { common: 2 } } },
+        decks: [
+          {
+            id: 'd1',
+            game: 'swu',
+            name: 'Saved deck',
+            groupId: null,
+            ruleset: 'standard',
+            sections: { main: { Luke: 2 } },
+            updatedAt: 1,
+          },
+        ],
+      },
+    });
+    render(
+      <DeckBuilderInner
+        gameId="swu"
+        deckId="d1"
+        cardsState={{ status: 'ready', cards, index: buildIndex(cards) }}
+      />,
+    );
+    return document.querySelector<HTMLElement>('.deck-sections [data-card="Luke"]')!;
+  };
+  const qty = (tile: HTMLElement) => tile.querySelector('.qty')?.textContent;
+
+  it('opens the card information on a left click, without adding a copy', () => {
+    const tile = startWithCard();
+    fireEvent.click(tile);
+    const dialog = screen.getByRole('dialog', { name: 'Card information' });
+    expect(dialog.textContent).toContain('Luke');
+    expect(dialog.textContent).toContain('Unit · Rebel');
+    expect(dialog.textContent).toContain('Owned: 2');
+    expect(dialog.textContent).toContain('Limit 3');
+    expect(dialog.textContent).toContain('When played: draw a card.');
+    expect(qty(tile)).toBe('2');
+  });
+
+  it('removes a copy on a right click, without opening the dialog', () => {
+    const tile = startWithCard();
+    fireEvent.contextMenu(tile);
+    expect(qty(tile)).toBe('1');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes with the Close button, a click outside the box or Escape', () => {
+    const tile = startWithCard();
+    fireEvent.click(tile);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(tile);
+    fireEvent.mouseDown(screen.getByRole('dialog'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.mouseDown(document.querySelector('.modal-overlay')!);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(tile);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

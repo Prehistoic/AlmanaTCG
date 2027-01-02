@@ -29,7 +29,7 @@ The screens are described in the [user guide](docs/user-guide.md).
 | [Digimon Card Game](docs/games/digimon.md)        | digimoncard.io       | no             |
 | [Star Wars: Unlimited](docs/games/swu.md)         | SWU API              | yes            |
 | [Flesh and Blood](docs/games/fab.md)              | the-fab-cube dataset | no             |
-| [Riftbound](docs/games/riftbound.md)              | Riftcodex            | no             |
+| [Riftbound](docs/games/riftbound.md)              | RiftHunt             | no             |
 | [Pokémon TCG](docs/games/pokemon.md)              | pokemon-tcg-data     | no             |
 | [One Piece Card Game](docs/games/onepiece.md)     | OPTCG Records        | no             |
 | Cardfight!! Vanguard                              | coming soon          |                |

@@ -5,9 +5,11 @@ import { riftbound } from './index';
 import { validateRiftbound } from './rules';
 import {
   baseName,
+  checkRiftboundVersionWith,
   collapseCards,
   isApiCard,
   jpegUrl,
+  readableText,
   syncRiftboundWith,
   toCard,
   versionOf,
@@ -18,37 +20,46 @@ const PNG = 'https://cmsassets.rgpub.io/sanity/images/ds/live/abc-744x1039.png?a
 const api = (
   name: string,
   type: string,
-  domain: string[],
+  domains: string[],
   extra: {
     supertype?: string;
     tags?: string[];
     energy?: number;
     might?: number;
     image?: string | null;
+    variant?: string | null;
+    text?: string | null;
   } = {},
 ) => ({
   name,
-  classification: { type, supertype: extra.supertype ?? null, rarity: 'Rare', domain },
-  attributes: { energy: extra.energy ?? null, might: extra.might ?? null, power: null },
-  text: { plain: `${name} text` },
-  set: { set_id: 'UNL', label: 'Unleashed' },
-  media: { image_url: extra.image === undefined ? PNG : extra.image },
+  type,
+  supertype: extra.supertype ?? null,
+  variant: extra.variant === undefined ? 'base' : extra.variant,
+  domains,
+  energy: extra.energy ?? null,
+  might: extra.might ?? null,
+  text: extra.text === undefined ? `${name} text` : extra.text,
+  setName: 'Unleashed',
   tags: extra.tags ?? [],
-  metadata: { alternate_art: false, overnumbered: false, signature: false },
+  imgUrl: extra.image === undefined ? PNG : extra.image,
 });
 
 const printings = [
-  api('Vi - Piltover Enforcer (Signature)', 'Legend', ['Fury', 'Order'], { tags: ['Vi'] }),
-  api('Vi - Piltover Enforcer', 'Legend', ['Fury', 'Order'], { tags: ['Vi'] }),
-  api('Vi - Peacekeeper', 'Unit', ['Order'], {
+  api('Vi, Piltover Enforcer (Signature)', 'Legend', ['Fury', 'Order'], {
+    tags: ['Vi'],
+    variant: 'signature',
+  }),
+  api('Vi, Piltover Enforcer', 'Legend', ['Fury', 'Order'], { tags: ['Vi'] }),
+  api('Vi, Peacekeeper', 'Unit', ['Order'], {
     supertype: 'Champion',
     tags: ['Vi', 'Piltover'],
     energy: 5,
     might: 4,
   }),
-  api('Vi - Peacekeeper (Alternate Art)', 'Unit', ['Order'], {
+  api('Vi, Peacekeeper (Alternate Art)', 'Unit', ['Order'], {
     supertype: 'Champion',
     tags: ['Vi'],
+    variant: 'alternate',
   }),
   api('Vault Breaker', 'Spell', ['Fury'], { supertype: 'Signature', tags: ['Vi'], energy: 2 }),
   api('Pyke Hook', 'Spell', ['Chaos'], { supertype: 'Signature', tags: ['Pyke'], energy: 2 }),
@@ -57,8 +68,8 @@ const printings = [
   api('Order Rune', 'Rune', ['Order'], { supertype: 'Basic' }),
   api('Chaos Rune', 'Rune', ['Chaos'], { supertype: 'Basic' }),
   api('Star Spring', 'Battlefield', ['Colorless']),
-  api('Recruit (271) // Buff', 'Unit', ['Fury'], { supertype: 'Token' }),
-  api('Noimage', 'Gear', ['Fury'], { image: null }),
+  api('Recruit (DE)', 'Unit', ['Fury'], { supertype: 'Token', variant: null }),
+  api('Noimage', 'Gear', ['Fury'], { image: null, text: null }),
 ];
 
 const cards = collapseCards(printings);
@@ -70,20 +81,21 @@ describe('parsing', () => {
     expect(printings.every(isApiCard)).toBe(true);
     expect(isApiCard({ name: 'x' })).toBe(false);
     expect(isApiCard({ ...printings[0], tags: 'Vi' })).toBe(false);
-    expect(isApiCard({ ...printings[0], attributes: { energy: 'a' } })).toBe(false);
+    expect(isApiCard({ ...printings[0], energy: 'a' })).toBe(false);
     expect(isApiCard(null)).toBe(false);
   });
 
   it('strips variant suffixes from names', () => {
-    expect(baseName('Vi - Peacekeeper (Alternate Art)')).toBe('Vi - Peacekeeper');
-    expect(baseName('Ahri - Nine-Tailed Fox (Metal)')).toBe('Ahri - Nine-Tailed Fox');
+    expect(baseName('Vi, Peacekeeper (Alternate Art)')).toBe('Vi, Peacekeeper');
+    expect(baseName('Ahri, Nine-Tailed Fox (Metal)')).toBe('Ahri, Nine-Tailed Fox');
+    expect(baseName('Jinx, Loose Cannon (Heartsteel Overnumbered)')).toBe('Jinx, Loose Cannon');
     expect(baseName('Rally')).toBe('Rally');
   });
 
-  it('collapses printings to one card per name, preferring the plain printing, and skips tokens', () => {
+  it('collapses printings to one card per name, preferring the base printing, and skips tokens', () => {
     expect(cards.map((c) => c.name)).toEqual([
-      'Vi - Piltover Enforcer',
-      'Vi - Peacekeeper',
+      'Vi, Piltover Enforcer',
+      'Vi, Peacekeeper',
       'Vault Breaker',
       'Pyke Hook',
       'Rally',
@@ -93,11 +105,11 @@ describe('parsing', () => {
       'Star Spring',
       'Noimage',
     ]);
-    expect(index.byId.get('Vi - Peacekeeper')?.subtypes).toEqual(['Vi', 'Piltover']);
+    expect(index.byId.get('Vi, Peacekeeper')?.subtypes).toEqual(['Vi', 'Piltover']);
   });
 
   it('maps fields, sections and copy limits', () => {
-    expect(index.byId.get('Vi - Peacekeeper')).toMatchObject({
+    expect(index.byId.get('Vi, Peacekeeper')).toMatchObject({
       category: 'Unit',
       typeLine: 'Champion Unit',
       section: 'main',
@@ -110,7 +122,7 @@ describe('parsing', () => {
         set: 'Unleashed',
       },
     });
-    expect(index.byId.get('Vi - Piltover Enforcer')).toMatchObject({
+    expect(index.byId.get('Vi, Piltover Enforcer')).toMatchObject({
       section: 'legend',
       copyLimit: 1,
       attrs: { domain: 'Fury / Order' },
@@ -130,72 +142,83 @@ describe('parsing', () => {
     expect(index.byId.get('Noimage')?.imageUrl).toBe('');
   });
 
-  it('builds a version from the sets', () => {
+  it('keeps a base printing that has a suffix, and a variant with no base of its own', () => {
+    const starter = api('Annie, Dark Child (Starter)', 'Legend', ['Fury'], { tags: ['Annie'] });
+    const promo = api('Annie, Dark Child (Metal)', 'Legend', ['Fury'], { variant: null });
+    const result = collapseCards([promo, starter]);
+    expect(result.map((c) => c.name)).toEqual(['Annie, Dark Child']);
+    expect(result[0].subtypes).toEqual(['Annie']);
+    expect(collapseCards([promo]).map((c) => c.name)).toEqual(['Annie, Dark Child']);
+  });
+
+  it('makes the rules text symbols readable', () => {
     expect(
-      versionOf([
-        { set_id: 'A', card_count: 3, published_on: '2026-01-01' },
-        { set_id: 'B', card_count: 4, published_on: '2026-05-01' },
-      ]),
-    ).toBe('r1:2:7:2026-05-01');
+      readableText(':rb_exhaust:: Deal 2. Pay :rb_energy_1::rb_rune_fury: or :rb_rune_rainbow:'),
+    ).toBe('(Exhaust): Deal 2. Pay (1)(Fury) or (Any)');
+    expect(readableText('Has :rb_might: more')).toBe('Has (Might) more');
+    expect(index.byId.get('Noimage')?.text).toBe('');
+  });
+
+  it('builds a version from the counts of sets and printings', () => {
+    expect(versionOf(14, 1758)).toBe('r2:14:1758');
   });
 });
 
 describe('sync', () => {
-  const page = (items: unknown[], pages: number) =>
-    new Response(JSON.stringify({ items, pages }), { status: 200 });
+  const bulk = (cardList: unknown[]) =>
+    new Response(JSON.stringify({ sets: [{ id: 'UNL' }, { id: 'VEN' }], cards: cardList }), {
+      status: 200,
+    });
 
-  it('reads the sets, then every page of cards', async () => {
+  it('downloads the bulk file once and builds the cards and the version', async () => {
     const urls: string[] = [];
     const fetchFn = async (url: string) => {
       urls.push(url);
-      if (url.endsWith('/sets')) return page([{ set_id: 'UNL', card_count: 5 }], 1);
-      return url.includes('page=1') ? page(printings.slice(0, 5), 2) : page(printings.slice(5), 2);
+      return bulk(printings);
     };
-    const result = await syncRiftboundWith(fetchFn, 0);
-    expect(urls).toEqual([
-      'https://api.riftcodex.com/sets',
-      'https://api.riftcodex.com/cards?size=100&page=1',
-      'https://api.riftcodex.com/cards?size=100&page=2',
-    ]);
+    const result = await syncRiftboundWith(fetchFn);
+    expect(urls).toEqual(['https://api.rifthunt.com/bulk/cards']);
     expect(result.cards).toHaveLength(cards.length);
-    expect(result.version).toBe('r1:1:5:');
+    expect(result.version).toBe(`r2:2:${printings.length}`);
   });
 
-  it('fetches the pages after the first a few at a time and keeps their order', async () => {
-    const pages = 6;
-    let running = 0;
-    let peak = 0;
-    const fetchFn = async (url: string) => {
-      if (url.endsWith('/sets')) return page([{ set_id: 'UNL', card_count: 6 }], 1);
-      const n = Number(/page=(\d+)/.exec(url)?.[1]);
-      running++;
-      peak = Math.max(peak, running);
-      await new Promise((r) => setTimeout(r, 5));
-      running--;
-      return page([api(`Card ${n}`, 'Unit', ['Fury'])], pages);
+  it('gives the same version from the bulk-data index as from the bulk file', async () => {
+    const index = {
+      data: [
+        { type: 'all_prices', card_count: 9, set_count: 9 },
+        { type: 'all_cards', card_count: printings.length, set_count: 2 },
+      ],
     };
-    const result = await syncRiftboundWith(fetchFn, 0);
-    expect(result.cards.map((c) => c.name).sort()).toEqual(
-      Array.from({ length: pages }, (_, i) => `Card ${i + 1}`),
-    );
-    expect(peak).toBeGreaterThan(1);
-    expect(peak).toBeLessThanOrEqual(4);
+    const urls: string[] = [];
+    const version = await checkRiftboundVersionWith(async (url) => {
+      urls.push(url);
+      return new Response(JSON.stringify(index), { status: 200 });
+    });
+    expect(urls).toEqual(['https://api.rifthunt.com/bulk-data']);
+    expect(version).toBe((await syncRiftboundWith(async () => bulk(printings))).version);
+    await expect(
+      checkRiftboundVersionWith(async () => new Response('{"data":[]}', { status: 200 })),
+    ).rejects.toThrow(/Unexpected/);
   });
 
-  it('fails on an HTTP error or an unexpected payload', async () => {
+  it('fails on an HTTP error, an unexpected payload or no cards', async () => {
+    await expect(syncRiftboundWith(async () => new Response('', { status: 500 }))).rejects.toThrow(
+      /500/,
+    );
+    await expect(syncRiftboundWith(async () => bulk([{ name: 'x' }]))).rejects.toThrow(
+      /Unexpected/,
+    );
     await expect(
-      syncRiftboundWith(async () => new Response('', { status: 500 }), 0),
-    ).rejects.toThrow(/500/);
-    const bad = async (url: string) =>
-      url.endsWith('/sets') ? page([], 1) : page([{ name: 'x' }], 1);
-    await expect(syncRiftboundWith(bad, 0)).rejects.toThrow(/Unexpected/);
+      syncRiftboundWith(async () => new Response('{"cards":[]}', { status: 200 })),
+    ).rejects.toThrow(/Unexpected/);
+    await expect(syncRiftboundWith(async () => bulk([]))).rejects.toThrow(/no cards/);
   });
 });
 
 describe('deck rules', () => {
   const deck = (over: Partial<DeckSections> = {}): DeckSections => ({
-    legend: names(['Vi - Piltover Enforcer']),
-    main: names(['Vi - Peacekeeper', 'Vault Breaker', 'Rally']),
+    legend: names(['Vi, Piltover Enforcer']),
+    main: names(['Vi, Peacekeeper', 'Vault Breaker', 'Rally']),
     runes: names(['Fury Rune', 'Order Rune']),
     battlefields: names(['Star Spring']),
     ...over,
@@ -220,7 +243,7 @@ describe('deck rules', () => {
 
   it('rejects cards and runes outside the Legend domains, but not Colorless ones', () => {
     const issues = validateRiftbound(
-      deck({ main: names(['Vi - Peacekeeper', 'Pyke Hook']), runes: names(['Chaos Rune']) }),
+      deck({ main: names(['Vi, Peacekeeper', 'Pyke Hook']), runes: names(['Chaos Rune']) }),
       index,
     );
     expect(issues.some((i) => /outside.*domains: Pyke Hook/.test(i))).toBe(true);
@@ -229,13 +252,13 @@ describe('deck rules', () => {
 
   it('requires a Chosen Champion of the Legend', () => {
     expect(validateRiftbound(deck({ main: names(['Rally']) }), index)).toEqual([
-      "The deck needs a Chosen Champion unit of Vi - Piltover Enforcer's champion",
+      "The deck needs a Chosen Champion unit of Vi, Piltover Enforcer's champion",
     ]);
   });
 
   it('rejects signature cards of another champion', () => {
     const issues = validateRiftbound(
-      deck({ main: names(['Vi - Peacekeeper', 'Pyke Hook']) }),
+      deck({ main: names(['Vi, Peacekeeper', 'Pyke Hook']) }),
       index,
     );
     expect(issues.some((i) => /another champion: Pyke Hook/.test(i))).toBe(true);
@@ -243,18 +266,38 @@ describe('deck rules', () => {
 
   it('allows at most three signature cards', () => {
     const issues = validateRiftbound(
-      deck({ main: { 'Vi - Peacekeeper': 1, 'Vault Breaker': 4 } }),
+      deck({ main: { 'Vi, Peacekeeper': 1, 'Vault Breaker': 4 } }),
       index,
     );
     expect(issues).toEqual(['At most 3 signature cards (found 4)']);
   });
 
+  it('keeps each kind of card in its own section', () => {
+    const issues = (d: DeckSections) => validateRiftbound(d, index);
+    expect(issues(deck({ legend: names(['Rally']) }))).toEqual([
+      'Only a Legend belongs in the Legend section: Rally',
+    ]);
+    expect(issues(deck({ legend: names(['Vi, Piltover Enforcer', 'Vi, Peacekeeper']) }))).toEqual([
+      'Only a Legend belongs in the Legend section: Vi, Peacekeeper',
+    ]);
+    expect(issues(deck({ runes: names(['Fury Rune', 'Vi, Piltover Enforcer']) }))).toEqual([
+      'Only runes belong in the Rune Deck: Vi, Piltover Enforcer',
+    ]);
+    expect(issues(deck({ battlefields: names(['Star Spring', 'Rally']) }))).toEqual([
+      'Only battlefields belong in the Battlefields section: Rally',
+    ]);
+    expect(issues(deck({ main: names(['Vi, Peacekeeper', 'Fury Rune', 'Star Spring']) }))).toEqual([
+      'Runes and battlefields belong in their own sections, not in the deck: Fury Rune, Star Spring',
+    ]);
+    expect(issues(deck({ side: names(['Star Spring']) }))).toEqual([
+      'Runes and battlefields belong in their own sections, not in the deck: Star Spring',
+    ]);
+    expect(issues(deck({ side: names(['Rally']) }))).toEqual([]);
+  });
+
   it('keeps a Legend out of the main deck, and says nothing without a Legend', () => {
     expect(
-      validateRiftbound(
-        deck({ main: names(['Vi - Piltover Enforcer', 'Vi - Peacekeeper']) }),
-        index,
-      ),
+      validateRiftbound(deck({ main: names(['Vi, Piltover Enforcer', 'Vi, Peacekeeper']) }), index),
     ).toEqual(['A Legend belongs in the Legend section, not in the deck']);
     expect(validateRiftbound({ main: names(['Rally']) }, index)).toEqual([]);
   });
@@ -265,8 +308,8 @@ describe('text list format', () => {
 
   it('round-trips a deck through export and import', () => {
     const original: DeckSections = {
-      legend: { 'Vi - Piltover Enforcer': 1 },
-      main: { 'Vi - Peacekeeper': 3, Rally: 2 },
+      legend: { 'Vi, Piltover Enforcer': 1 },
+      main: { 'Vi, Peacekeeper': 3, Rally: 2 },
       runes: { 'Fury Rune': 6, 'Order Rune': 6 },
       battlefields: { 'Star Spring': 1 },
       side: { 'Vault Breaker': 2 },
@@ -277,9 +320,9 @@ describe('text list format', () => {
   });
 
   it('puts headerless lines in each card default section', () => {
-    const result = parseImport(riftbound, index, '1 Vi - Piltover Enforcer\n3 Rally\n6 Fury Rune');
+    const result = parseImport(riftbound, index, '1 Vi, Piltover Enforcer\n3 Rally\n6 Fury Rune');
     expect(result.sections).toEqual({
-      legend: { 'Vi - Piltover Enforcer': 1 },
+      legend: { 'Vi, Piltover Enforcer': 1 },
       main: { Rally: 3 },
       runes: { 'Fury Rune': 6 },
     });
@@ -289,8 +332,8 @@ describe('text list format', () => {
     const lines = (riftbound.importExample ?? '').split('\n').filter((l) => /^\d+x?\s+\S/.test(l));
     const ex = buildIndex(
       collapseCards([
-        api('Vi - Piltover Enforcer', 'Legend', ['Fury', 'Order']),
-        api('Vi - Peacekeeper', 'Unit', ['Order']),
+        api('Vi, Piltover Enforcer', 'Legend', ['Fury', 'Order']),
+        api('Vi, Peacekeeper', 'Unit', ['Order']),
         api('Fury Rune', 'Rune', ['Fury']),
         api('Order Rune', 'Rune', ['Order']),
       ]),
@@ -299,6 +342,6 @@ describe('text list format', () => {
     expect(lines.length).toBe(4);
     expect(result.unknown).toEqual([]);
     expect(result.sections.runes).toEqual({ 'Fury Rune': 6, 'Order Rune': 6 });
-    expect(result.sections.legend).toEqual({ 'Vi - Piltover Enforcer': 1 });
+    expect(result.sections.legend).toEqual({ 'Vi, Piltover Enforcer': 1 });
   });
 });

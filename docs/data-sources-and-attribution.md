@@ -13,7 +13,7 @@ The project has no `LICENSE` file yet: the licence is the maintainer's decision.
 | Digimon Card Game    | digimoncard.io public API                   | Public without a key; 15 requests per window; fan database.                                                                  |
 | Star Wars: Unlimited | SWU API                                     | No licence or terms published; 2000 requests per minute.                                                                     |
 | Flesh and Blood      | the-fab-cube/flesh-and-blood-cards (GitHub) | No licence file; the README allows use "for whatever projects you like"; art belongs to Legend Story Studios.                |
-| Riftbound            | Riftcodex API                               | No terms or limits published; fan project; art belongs to Riot Games.                                                        |
+| Riftbound            | RiftHunt API                                | Free, no key; fan project; asks for under about 10 requests per second; art belongs to Riot Games.                           |
 | Pokémon TCG          | PokemonTCG/pokemon-tcg-data (GitHub)        | MIT licence; images from images.pokemontcg.io and images.scrydex.com.                                                        |
 | One Piece Card Game  | OPTCG Records API                           | MIT-licensed source; 120 requests per minute; text and pictures come from Bandai.                                            |
 
