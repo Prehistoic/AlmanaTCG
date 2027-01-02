@@ -29,6 +29,7 @@ import {
   rulesFor,
   type Card,
   type DeckSections,
+  type GameModule,
   type ImportResult,
 } from '../games/types';
 import { newId, useStore, type CardsState } from '../store/store';
@@ -36,7 +37,7 @@ import { thumbnailUrl } from './imageSources';
 import { CardImage } from './CardImage';
 import { GameShell, RarityBadge } from './common';
 import { download } from './download';
-import { confirmDanger, confirmDelete, dialogs } from './dialog';
+import { confirmDanger, confirmDelete, dialogs, Modal } from './dialog';
 import { GroupSelect } from './GroupSelect';
 import { Select } from './Select';
 import { Dropdown } from './Dropdown';
@@ -94,12 +95,14 @@ interface TileActions {
   add(card: Card, section?: string): void;
   remove(card: Card, section?: string): void;
   hover(card: Card): void;
+  /** Opens the card information dialog. */
+  inspect(card: Card): void;
   cover(card: Card): void;
 }
 
 /**
- * A card in the deck (`section` set: click adds, right-click removes) or in the results (click
- * adds, shift-click adds to `shiftSection`, draggable).
+ * A card in the deck (`section` set: click shows the card, right-click removes a copy) or in the
+ * results (click adds, shift-click adds to `shiftSection`, draggable).
  */
 const CardTile = memo(function CardTile(props: {
   card: Card;
@@ -131,11 +134,11 @@ const CardTile = memo(function CardTile(props: {
         setTipAt(e.currentTarget.getBoundingClientRect());
       }}
       onMouseLeave={() => setTipAt(null)}
-      onClick={(e) =>
-        props.pickCover
-          ? actions.cover(card)
-          : actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section)
-      }
+      onClick={(e) => {
+        if (props.pickCover) actions.cover(card);
+        else if (section) actions.inspect(card);
+        else actions.add(card, e.shiftKey && props.shiftSection ? props.shiftSection : section);
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         if (section) actions.remove(card, section);
@@ -155,6 +158,44 @@ const CardTile = memo(function CardTile(props: {
     </div>
   );
 });
+
+/** The picture of a card with its name, type, ownership, copy limit and text. */
+function CardInfo({
+  card,
+  game,
+  copyLimit,
+  owned,
+  target,
+}: {
+  card: Card;
+  game: GameModule;
+  copyLimit: number;
+  owned: number;
+  target: string;
+}) {
+  return (
+    <>
+      <CardImage card={card} alt="" full />
+      <div>
+        <b>{cardLabel(card)}</b> <span className="muted">· {card.typeLine}</span>
+        <div className="row" style={{ margin: '4px 0' }}>
+          <span>
+            Owned: <b>{owned}</b>
+          </span>
+          {hasRarities(game) && (
+            <span>
+              Target: <RarityBadge game={game} code={target} />
+            </span>
+          )}
+          <span className="muted">Limit {cardLimit(card, copyLimit)}</span>
+        </div>
+        <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
+          {card.text}
+        </div>
+      </div>
+    </>
+  );
+}
 
 /** The card name under a tile, kept inside the window however long it is or near which edge. */
 function NameTip({ name, anchor }: { name: string; anchor: DOMRect }) {
@@ -259,6 +300,7 @@ function Builder({
   const [page, setPage] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
+  const [inspected, setInspected] = useState<Card | null>(null);
   const [msg, setMsg] = useState('');
   const [dropOver, setDropOver] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -521,6 +563,7 @@ function Builder({
       add: (c, s) => keyState.current.add(c, s),
       remove: (c, s) => keyState.current.remove(c, s),
       hover: setPreview,
+      inspect: setInspected,
       cover: (c) => {
         setCoverId(c.id);
         setPickingCover(false);
@@ -825,31 +868,34 @@ function Builder({
         </div>
         <div className="box preview">
           {preview ? (
-            <>
-              <CardImage card={preview} alt="" full />
-              <div>
-                <b>{cardLabel(preview)}</b> <span className="muted">· {preview.typeLine}</span>
-                <div className="row" style={{ margin: '4px 0' }}>
-                  <span>
-                    Owned: <b>{ownedTotal(preview)}</b>
-                  </span>
-                  {hasRarities(game) && (
-                    <span>
-                      Target: <RarityBadge game={game} code={target} />
-                    </span>
-                  )}
-                  <span className="muted">Limit {cardLimit(preview, rules.copyLimit)}</span>
-                </div>
-                <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>
-                  {preview.text}
-                </div>
-              </div>
-            </>
+            <CardInfo
+              card={preview}
+              game={game}
+              copyLimit={rules.copyLimit}
+              owned={ownedTotal(preview)}
+              target={target}
+            />
           ) : (
             <span className="hint">Hover a card to preview it.</span>
           )}
         </div>
       </div>
+      {inspected && (
+        <Modal title="Card information" onClose={() => setInspected(null)} width={640}>
+          <div className="card-dialog">
+            <CardInfo
+              card={inspected}
+              game={game}
+              copyLimit={rules.copyLimit}
+              owned={ownedTotal(inspected)}
+              target={targets?.[inspected.id] ?? game.defaultTarget}
+            />
+          </div>
+          <div className="modal-actions">
+            <button onClick={() => setInspected(null)}>Close</button>
+          </div>
+        </Modal>
+      )}
       {importing && (
         <ImportDialog
           game={game}
