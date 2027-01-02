@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+## 1.4.1 - 2027-01-02
+
 - Riftbound: the text import reads `Rune Pool:` as the Rune Deck. Until now this header was not recognised, so the runes that followed it ended up in the Battlefields section.
 
 - Riftbound: every battlefield is now shown sideways (landscape) in search results, decks, thumbnails and dialogs. Some battlefields, such as Minefield and Emperor's Dais, have their picture stored upright with the art turned a quarter turn, so they showed up vertical and unreadable.
