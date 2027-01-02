@@ -6,6 +6,8 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Riftbound: the sideboard holds up to 10 cards, not 8, as in the tournament rules since July 2026.
+
 ## 1.4.0 - 2027-01-02
 
 - Deck Builder (all games): the card information dialog has an "Add copies" button. It fills the search box with the name of the card (and clears the filters), closes the dialog and puts the focus in the search box, so another copy is one click away.

@@ -29,7 +29,7 @@ Not tracked.
 | Main Deck    | at least 39 |
 | Rune Deck    | exactly 12  |
 | Battlefields | exactly 3   |
-| Sideboard    | 0 to 8      |
+| Sideboard    | 0 to 10     |
 
 Three copies. `rules.ts` adds: each kind of card in its own section (only a Legend in the Legend section, only runes in the Rune Deck, only battlefields in the Battlefields section, and none of them in the main deck or the sideboard); one Champion Legend, only in the Legend section; domain identity (every main-deck card and rune is of the Legend's domains; Colorless goes anywhere); the Chosen Champion in its own Champion section, next to the Legend: a Champion unit with the same main name as the Legend (the text before the comma: "Kennen" for "Kennen, Heart of the Tempest"); it counts as the 40th card of the deck, so the main deck needs 39, and it counts for the three copies like any other card; the domains of the Legend apply to it too; signature cards belong to the Legend's champion, at most three in all.
 
