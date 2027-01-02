@@ -234,7 +234,7 @@ describe('deck rules', () => {
       ['main', 39, 999],
       ['runes', 12, 12],
       ['battlefields', 3, 3],
-      ['side', 0, 8],
+      ['side', 0, 10],
     ]);
     expect(riftbound.sideSection).toBe('side');
     expect(riftbound.copyLimit).toBe(3);

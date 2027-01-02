@@ -10,7 +10,7 @@ const sections: SectionDef[] = [
   { id: 'main', label: 'Main Deck', min: 39, max: 999 },
   { id: 'runes', label: 'Rune Deck', min: 12, max: 12 },
   { id: 'battlefields', label: 'Battlefields', min: 3, max: 3, singleRow: true },
-  { id: 'side', label: 'Sideboard', min: 0, max: 8 },
+  { id: 'side', label: 'Sideboard', min: 0, max: 10 },
 ];
 
 /** The section headers of the text lists players share, written on export. */
