@@ -16,6 +16,9 @@ const domainsOf = (card: Card): string[] =>
 
 /**
  * Deck-building rules beyond the section sizes and the copy limits:
+ * - each kind of card in its own section: only a Legend in the Legend section, only runes in the
+ *   Rune Deck, only battlefields in the Battlefields section, and none of them in the main deck or
+ *   the sideboard;
  * - one Champion Legend, in the Legend section only;
  * - domain identity: every card of the main deck and every rune is of the Legend's domains
  *   (Colorless cards go in any deck);
@@ -27,11 +30,33 @@ const domainsOf = (card: Card): string[] =>
  */
 export function validateRiftbound(deck: DeckSections, index: CardIndex): string[] {
   const issues: string[] = [];
-  const misplaced = Object.keys(deck.main ?? {}).filter(
-    (id) => index.byId.get(id)?.category === 'Legend',
+  const misplaced = (section: string, wrong: (c: Card) => boolean): string[] =>
+    cardsIn(deck, section, index)
+      .filter(([c]) => wrong(c))
+      .map(([c]) => c.name);
+  const isType = (type: string) => (c: Card) => c.category === type;
+  const notType = (type: string) => (c: Card) => c.category !== type;
+  const place = (message: string, names: string[]) => {
+    if (names.length) issues.push(`${message}: ${names.join(', ')}`);
+  };
+  place('Only a Legend belongs in the Legend section', misplaced('legend', notType('Legend')));
+  place('Only runes belong in the Rune Deck', misplaced('runes', notType('Rune')));
+  place(
+    'Only battlefields belong in the Battlefields section',
+    misplaced('battlefields', notType('Battlefield')),
   );
-  if (misplaced.length) issues.push('A Legend belongs in the Legend section, not in the deck');
-  const legend = cardsIn(deck, 'legend', index)[0]?.[0];
+  // The main deck and the sideboard take neither of these.
+  const inDeck = ['main', 'side'];
+  if (inDeck.some((s) => misplaced(s, isType('Legend')).length)) {
+    issues.push('A Legend belongs in the Legend section, not in the deck');
+  }
+  place(
+    'Runes and battlefields belong in their own sections, not in the deck',
+    inDeck.flatMap((s) =>
+      misplaced(s, (c) => c.category === 'Rune' || c.category === 'Battlefield'),
+    ),
+  );
+  const legend = cardsIn(deck, 'legend', index).find(([c]) => c.category === 'Legend')?.[0];
   if (!legend) return issues;
 
   const identity = new Set(domainsOf(legend));

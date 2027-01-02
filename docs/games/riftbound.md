@@ -30,7 +30,7 @@ Not tracked.
 | Battlefields | exactly 3   |
 | Sideboard    | 0 to 8      |
 
-Three copies. `rules.ts` adds: one Champion Legend, only in the Legend section; domain identity (every main-deck card and rune is of the Legend's domains; Colorless goes anywhere); a Chosen Champion (at least one Champion unit sharing a tag with the Legend); signature cards belong to the Legend's champion, at most three in all.
+Three copies. `rules.ts` adds: each kind of card in its own section (only a Legend in the Legend section, only runes in the Rune Deck, only battlefields in the Battlefields section, and none of them in the main deck or the sideboard); one Champion Legend, only in the Legend section; domain identity (every main-deck card and rune is of the Legend's domains; Colorless goes anywhere); a Chosen Champion (at least one Champion unit sharing a tag with the Legend); signature cards belong to the Legend's champion, at most three in all.
 
 Not checked: how the Chosen Champion is set aside at the start of a game; the app allows each battlefield once.
 
