@@ -414,4 +414,21 @@ describe('text list format', () => {
       side: { Rally: 2 },
     });
   });
+
+  it('reads "Rune Pool:" as the Rune Deck, as some list sites write it', () => {
+    const list = [
+      'Battlefields:',
+      '1 Star Spring',
+      '',
+      'Rune Pool:',
+      '6 Fury Rune',
+      '6 Order Rune',
+    ];
+    const result = parseImport(riftbound, index, list.join('\n'));
+    expect(result.unknown).toEqual([]);
+    expect(result.sections).toEqual({
+      battlefields: { 'Star Spring': 1 },
+      runes: { 'Fury Rune': 6, 'Order Rune': 6 },
+    });
+  });
 });

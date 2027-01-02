@@ -484,6 +484,22 @@ html.linux .shell.desktop .titlebar {
 .thumb.landscape {
   object-fit: contain;
 }
+/*
+ * A battlefield stored as a portrait picture has its art turned a quarter turn (text reading bottom
+ * to top). It is turned back, clockwise, and scaled by the picture's width/height ratio so that it
+ * fills the width of the slot. In a fixed slot (tile, thumbnail) the picture sits whole in the
+ * middle; the preview and the dialog, whose height follows the width, pull the empty space in.
+ */
+img.rotated {
+  object-fit: contain;
+  transform: rotate(90deg) scale(0.716);
+}
+.preview img.rotated {
+  margin: -30px 0; /* (90 px * 1.397 - 90 px * 0.716) / 2 */
+}
+.card-dialog img.rotated {
+  margin: -102px 0; /* (300 px * 1.397 - 300 px * 0.716) / 2 */
+}
 .ct.sel {
   border-color: var(--accent2);
 }
