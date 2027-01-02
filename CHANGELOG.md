@@ -6,6 +6,10 @@ notes are generated from the merged pull requests.
 
 ## Unreleased
 
+- Riftbound: the text import reads `Rune Pool:` as the Rune Deck. Until now this header was not recognised, so the runes that followed it ended up in the Battlefields section.
+
+- Riftbound: every battlefield is now shown sideways (landscape) in search results, decks, thumbnails and dialogs. Some battlefields, such as Minefield and Emperor's Dais, have their picture stored upright with the art turned a quarter turn, so they showed up vertical and unreadable.
+
 ## 1.4.0 - 2027-01-02
 
 - Riftbound: the sideboard holds up to 10 cards, not 8, as in the tournament rules since July 2026.
