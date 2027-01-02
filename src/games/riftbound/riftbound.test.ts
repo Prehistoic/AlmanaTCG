@@ -272,6 +272,29 @@ describe('deck rules', () => {
     expect(issues).toEqual(['At most 3 signature cards (found 4)']);
   });
 
+  it('keeps each kind of card in its own section', () => {
+    const issues = (d: DeckSections) => validateRiftbound(d, index);
+    expect(issues(deck({ legend: names(['Rally']) }))).toEqual([
+      'Only a Legend belongs in the Legend section: Rally',
+    ]);
+    expect(issues(deck({ legend: names(['Vi, Piltover Enforcer', 'Vi, Peacekeeper']) }))).toEqual([
+      'Only a Legend belongs in the Legend section: Vi, Peacekeeper',
+    ]);
+    expect(issues(deck({ runes: names(['Fury Rune', 'Vi, Piltover Enforcer']) }))).toEqual([
+      'Only runes belong in the Rune Deck: Vi, Piltover Enforcer',
+    ]);
+    expect(issues(deck({ battlefields: names(['Star Spring', 'Rally']) }))).toEqual([
+      'Only battlefields belong in the Battlefields section: Rally',
+    ]);
+    expect(issues(deck({ main: names(['Vi, Peacekeeper', 'Fury Rune', 'Star Spring']) }))).toEqual([
+      'Runes and battlefields belong in their own sections, not in the deck: Fury Rune, Star Spring',
+    ]);
+    expect(issues(deck({ side: names(['Star Spring']) }))).toEqual([
+      'Runes and battlefields belong in their own sections, not in the deck: Star Spring',
+    ]);
+    expect(issues(deck({ side: names(['Rally']) }))).toEqual([]);
+  });
+
   it('keeps a Legend out of the main deck, and says nothing without a Legend', () => {
     expect(
       validateRiftbound(deck({ main: names(['Vi, Piltover Enforcer', 'Vi, Peacekeeper']) }), index),
