@@ -170,3 +170,27 @@ describe('a card in the deck', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('the Riftbound deck sections', () => {
+  it('shows the Legend and the Champion side by side, then the other sections', () => {
+    useStore.setState({ route: { name: 'builder', game: 'riftbound', deckId: null } });
+    render(<DeckBuilderInner gameId="riftbound" deckId={null} cardsState={cardsState} />);
+    const pair = document.querySelector('.deck-pair')!;
+    expect([...pair.children].map((c) => c.className)).toEqual([
+      expect.stringContaining('sec-legend'),
+      expect.stringContaining('sec-champion'),
+    ]);
+    const all = [...document.querySelectorAll('.deck-sections .drop')].map((d) =>
+      [...d.classList].find((c) => c.startsWith('sec-')),
+    );
+    expect(all).toEqual([
+      'sec-legend',
+      'sec-champion',
+      'sec-main',
+      'sec-runes',
+      'sec-battlefields',
+      'sec-side',
+    ]);
+    expect(document.querySelectorAll('.deck-pair')).toHaveLength(1);
+  });
+});
